@@ -111,8 +111,8 @@ sed -i 's/ubus_parallel_req 2/ubus_parallel_req 6/g' feeds/packages/net/nginx/fi
 sed -i '/ubus_parallel_req/a\        ubus_script_timeout 300;' feeds/packages/net/nginx/files-luci-support/60_nginx-luci-support
 
 # Nginx - 更新 LuCI 配置模板
-curl -s $mirror/openwrt/nginx/luci.locations > feeds/packages/net/nginx/files-luci-support/luci.locations
-curl -s $mirror/openwrt/nginx/uci.conf.template > feeds/packages/net/nginx-util/files/uci.conf.template
+curl -s $mirror/zerowrt/nginx/luci.locations > feeds/packages/net/nginx/files-luci-support/luci.locations
+curl -s $mirror/zerowrt/nginx/uci.conf.template > feeds/packages/net/nginx-util/files/uci.conf.template
 
 # Nginx-util - 移除重复配置模板安装项
 sed -i '/\/etc\/nginx\/uci.conf.template/d' feeds/packages/net/nginx-util/Makefile
@@ -146,8 +146,8 @@ sed -i '/ENV/i\export TERM=xterm-color' package/base-files/files/etc/profile
 sed -i 's#ash#bash#g' package/base-files/files/etc/passwd
 sed -i '\#export ENV=/etc/shinit#a export HISTCONTROL=ignoredups' package/base-files/files/etc/profile
 mkdir -p files/root
-curl -so files/root/.bash_profile $mirror/openwrt/files/root/.bash_profile
-curl -so files/root/.bashrc $mirror/openwrt/files/root/.bashrc
+curl -so files/root/.bash_profile $mirror/zerowrt/files/root/.bash_profile
+curl -so files/root/.bashrc $mirror/zerowrt/files/root/.bashrc
 
 # 移除 BusyBox 的 profile.d 配置
 sed -i '/profile\.d/d' package/utils/busybox/Makefile

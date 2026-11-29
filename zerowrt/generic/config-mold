@@ -1,0 +1,3 @@
+
+### 使用 Mold 链接器 ###
+CONFIG_USE_MOLD=y

@@ -115,17 +115,21 @@ fi
 python3 - <<'PY' || echo "  note: kernel-defaults.mk olddefconfig hook skipped"
 p = "include/kernel-defaults.mk"
 s = open(p).read()
-anchor = "\tgrep '=[ym]' $(LINUX_DIR)/.config.set"
 if "ZeroWrt: olddefconfig" in s:
     print("  olddefconfig hook: already present")
 else:
-    add = ("\t# ZeroWrt: olddefconfig -- 补全所有内核符号, 避免 syncconfig 交互提问\n"
-           "\t$(KERNEL_MAKE) olddefconfig >/dev/null 2>&1 || true\n"
-           "\tcp $(LINUX_DIR)/.config $(LINUX_DIR)/.config.set\n")
-    if anchor not in s:
-        raise SystemExit("  note: anchor not found in kernel-defaults.mk")
-    open(p, "w").write(s.replace(anchor, add + anchor, 1))
-    print("  olddefconfig hook: inserted")
+    add = ("\t# ZeroWrt: olddefconfig -- 补全内核符号, 避免 syncconfig 交互提问\n"
+           "\t$(KERNEL_MAKE) olddefconfig >/dev/null 2>&1 || true\n")
+    n = 0
+    for name in ("Kernel/CompileModules/Default", "Kernel/CompileImage/Default"):
+        head = "define %s\n" % name
+        if head in s:
+            s = s.replace(head, head + add, 1)
+            n += 1
+    if not n:
+        raise SystemExit("  note: Kernel/Compile defines not found")
+    open(p, "w").write(s)
+    print("  olddefconfig hook: inserted into %d define(s)" % n)
 PY
 
 # BTF: 关掉 BTF 模块告警 + 跳过 struct module 尺寸校验

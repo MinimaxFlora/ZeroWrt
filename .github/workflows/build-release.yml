@@ -206,7 +206,19 @@ jobs:
         esac
         [ -d "$TARGET" ] || { echo "::error::$TARGET not found"; exit 1; }
 
-        cp -a "$TARGET"/*.img.gz rom/
+        # 镜像统一改成 zerowrt-<board>-<profile>-... 的命名 (去掉 openwrt-<版本>- 前缀),
+        # 这样 release 里的名字、release notes 里写的名字、以及历史版本保持一致
+        for f in "$TARGET"/*.img.gz; do
+          [ -e "$f" ] || continue
+          n=$(basename "$f" | sed -E 's/^openwrt-[0-9][0-9.]*-//')
+          cp -a "$f" "rom/zerowrt-$n"
+        done
+        for f in "$TARGET"/*-kernel.bin; do
+          [ -e "$f" ] && cp -a "$f" rom/zerowrt-x86-64-generic-kernel.bin
+        done
+        cp -a "$TARGET"/*.manifest rom/zerowrt-x86-64-generic.manifest
+        cp -a "$TARGET"/config.buildinfo rom/build.config 2>/dev/null || true
+        cp -a "$TARGET"/profiles.json rom/profiles.json 2>/dev/null || true
         cp -a "$TARGET"/*.manifest info/manifest.txt
         cp -a "$TARGET"/config.buildinfo info/config.buildinfo 2>/dev/null || true
         [ -f "$TARGET"/config.seed ] && cp -a "$TARGET"/config.seed info/config.seed || true
@@ -222,8 +234,8 @@ jobs:
           x86_64) TARGET="openwrt/bin/targets/x86/64" ;;
           *) echo "no OTA index rule for $DEVICE, skip"; exit 0 ;;
         esac
-        python3 ZeroWrt/zerowrt/scripts/gen_ota_index.py \
-          --dir "/builder/$TARGET" \
+        python3 "$GITHUB_WORKSPACE/ZeroWrt/zerowrt/scripts/gen_ota_index.py" \
+          --dir /builder/rom \
           --tag "$RELEASE_TAG" \
           --merge "$OTA_INDEX_URL" \
           --out /builder/rom/ota.json

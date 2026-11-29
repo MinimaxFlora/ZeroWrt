@@ -2,24 +2,28 @@
 
 [简体中文](README_zh.md) · English
 
-Lean's LEDE based OpenWrt firmware, built from source by GitHub Actions for **x86_64**, with an
-**online update (OTA) page** baked in. Prebuilt images and update metadata are published to
-[Releases](https://github.com/MinimaxFlora/ZeroWrt/releases); the download site is
-[ota.tatalvpai.vip](https://ota.tatalvpai.vip/).
+OpenWrt **25.12** firmware built from [openwrt/openwrt](https://github.com/openwrt/openwrt) by
+GitHub Actions for **x86_64**, with an **online update (OTA) page** baked in. Prebuilt images and
+update metadata are published to [Releases](https://github.com/MinimaxFlora/ZeroWrt/releases);
+the download site is [ota.tatalvpai.vip](https://ota.tatalvpai.vip/).
 
-[![Build](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/Trigger-All-Workflows.yml/badge.svg)](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/Trigger-All-Workflows.yml)
+[![Build](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build-release.yml/badge.svg)](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build-release.yml)
 [![Release](https://img.shields.io/github/v/release/MinimaxFlora/ZeroWrt?label=release)](https://github.com/MinimaxFlora/ZeroWrt/releases)
 
 ## What this repository is
 
 This is the **build configuration**, not a copy of the OpenWrt tree. A workflow clones
-[coolsnowwolf/lede](https://github.com/coolsnowwolf/lede) at build time, applies
-[`diy-script.sh`](diy-script.sh), drops in the selected packages, compiles, and uploads the result
-to a release.
+[openwrt/openwrt](https://github.com/openwrt/openwrt) at build time, runs
+[`zerowrt/build.sh`](zerowrt/build.sh) to patch the tree and swap in extra package sources,
+compiles, and uploads the result to a release. The layout mirrors
+[sbwml/r4s_build_script](https://github.com/sbwml/r4s_build_script).
 
-- Base: `coolsnowwolf/lede` (`master`), Linux **7.3.x**
+- Base: `openwrt/openwrt` — `release` tracks the latest `v25.12.x` tag, `snapshot` tracks the
+  `openwrt-25.12` branch
+- Kernel: **6.12**
 - Target: `x86/64` (generic, EFI), image `*-squashfs-combined-efi.img.gz`
-- Build time: GitHub Actions, weekly schedule plus manual dispatch
+- Toolchain: **gcc 13 / 14 / 15 / 16** selectable (default 15), musl
+- Build time: GitHub Actions, weekly schedule (Friday 18:00 UTC) plus manual dispatch
 - Default address `10.0.0.1`, user `root`, password `password`
   (change it right after the first login)
 
@@ -85,9 +89,9 @@ Every build writes its own identity into the image and publishes an index entry:
 
 | Piece | Written by | Purpose |
 | --- | --- | --- |
-| `/etc/ota/build.json` | `diy-script.sh` via `luci-app-ota/tools/embed_ota_meta.py` | device key, target, build timestamp |
-| `/etc/uci-defaults/90-luci-app-ota` | `diy-script.sh` | default index URL (only when unset; user changes win) |
-| `ota.json` (release asset) | [`scripts/gen_ota_index.py`](scripts/gen_ota_index.py) | merged index for all devices |
+| `/etc/ota/build.json` | `zerowrt/build.sh` via `luci-app-ota/tools/embed_ota_meta.py` | device key, target, build timestamp |
+| `/etc/uci-defaults/90-luci-app-ota` | same call (`--api-url`) | default index URL (only when unset; user changes win) |
+| `ota.json` (release asset) | [`zerowrt/scripts/gen_ota_index.py`](zerowrt/scripts/gen_ota_index.py) | merged index for all devices |
 | `ota.json` (site) | [Zerowrt-Website](https://github.com/MinimaxFlora/Zerowrt-Website) workflow | what devices actually fetch |
 
 The device key must match between `build.json` and the index — for x86 that is `x86_64` with an
@@ -96,30 +100,66 @@ The device key must match between `build.json` and the index — for x86 that is
 ## Build it yourself
 
 1. Fork this repository.
-2. Edit [`configs/x86_64.config`](configs/x86_64.config) (packages, target) or
-   [`diy-script.sh`](diy-script.sh) (source tweaks, extra repositories).
-3. Run **Actions → Trigger-All-Workflows → Run workflow** (it also runs every Friday at 18:00 UTC).
-4. The job publishes to the `X86_64` release tag; build logs are attached to the run.
+2. Edit [`zerowrt/25-config-musl-x86`](zerowrt/25-config-musl-x86) (target/partitions),
+   [`zerowrt/25-config-common`](zerowrt/25-config-common) (packages) or
+   [`zerowrt/scripts/`](zerowrt/scripts) (source patches, extra repositories).
+3. Run **Actions → Build release → Run workflow**. Inputs: `device` (`x86_64`), `version`
+   (`release` / `snapshot-25.12`), `gcc_version` (`13` / `14` / `15` / `16`), `ccache`,
+   `build_options`, `lan_addr`, `root_password`, `release_tag`.
+4. The job publishes to the selected release tag (default `X86_64`); build logs stay with the run.
 
-Notes:
+Local build (Linux):
 
-- The toolchain cache is keyed per source/target, so the first run is slow and later ones fast.
-- `diy-script.sh` runs inside the OpenWrt tree; it also sets the hostname, LAN address, default
-  password, banner, and swaps in the Brutal theme.
-- Adding a device means adding a config plus a workflow that calls `Build-Release.yml` with
-  `CONFIG_FILE`, `FIRMWARE_TAG`, `OTA_DEVICE` and `OTA_TARGET`.
+```sh
+mkdir -p ~/build && cd ~/build
+USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_MOLD=y \
+  bash /path/to/ZeroWrt/zerowrt/build.sh release x86_64
+```
+
+### Toolchain cache
+
+Prebuilt toolchains live in **[MinimaxFlora/openwrt_caches](https://github.com/MinimaxFlora/openwrt_caches)**:
+
+```
+toolchain_{musl|glibc}_{x86_64|aarch64_generic}_gcc-{13|14|15|16}[_ccache].tar.zst
+```
+
+With `BUILD_FAST=y`, `build.sh` tries the matching archive from release tag `openwrt-25.12` first.
+A cache miss only prints a warning and falls back to a full build — it never fails the run.
+Override the location with `ZEROWRT_TOOLCHAIN_URL`.
+
+### About gcc 16
+
+The 25.12 tree ships gcc 13/14/15; gcc 16 needs
+[`zerowrt/patch/generic-25.12/0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/generic-25.12/0013-toolchain-gcc-add-support-for-GCC-16.patch),
+applied unconditionally by `00-prepare_base.sh` (same approach as upstream sbwml).
+[`05-fix-source.sh`](zerowrt/scripts/05-fix-source.sh) adds the gcc 15/16 fixes for xl2tpd,
+elfutils, libwebsockets and bash. After `make defconfig`, `build.sh` verifies that the requested
+gcc version really landed in `.config` and aborts otherwise, instead of silently building with the
+default.
 
 ## Repository layout
 
 ```
-.github/workflows/Build-Release.yml   # the actual build: clone → configure → compile → release
-.github/workflows/X86_64.yml          # x86_64 entry point (config + OTA identity)
-.github/workflows/Trigger-All-Workflows.yml
-configs/x86_64.config                 # kernel/packages for x86_64
-diy-script.sh                         # patches, package sources, OTA metadata, branding
-scripts/feeds.conf.default            # Lean's package feeds
-scripts/gen_ota_index.py              # builds/merges ota.json from a firmware directory
-images/                               # theme background
+.github/workflows/build-release.yml   # build → package → ota.json → release
+build.sh                              # entry point (forwards to zerowrt/build.sh)
+zerowrt/
+  build.sh                            # clone/patch/configure/compile
+  scripts/
+    00-prepare_base.sh                # base system, drivers, nginx, defaults
+    01-prepare_base-mainline.sh       # AutoCore, kernel vermagic
+    02-prepare_package.sh             # packages, themes, OTA plugin
+    05-fix-source.sh                  # gcc 15/16, LTO, mold, musl fixes
+    10-custom.sh                      # optional personal hook
+    gen_ota_index.py                  # builds/merges ota.json from a firmware directory
+  25-config-musl-x86                  # x86_64 platform config
+  25-config-common                    # shared package config
+  generic/                            # bpf / lto / mold / dpdk / wwan fragments
+  files/                              # files baked into the image (banner, bashrc, sysctl)
+  nginx/                              # LuCI nginx templates
+  patch/                              # gcc16, frpc, natmap patches
+tags/openwrt-tag.sh                   # fetch the latest v25.12.x tag
+tags/v25                              # tag currently in use
 ```
 
 ## FAQ
@@ -137,9 +177,14 @@ image in the release, so boot the target with UEFI enabled.
 read *Device key*, then check that the same key exists in
 <https://ota.tatalvpai.vip/ota.json>; you can also set it manually under OTA → Configuration.
 
+**How do I add another device?** Drop a `25-config-musl-<device>` into `zerowrt/`, add a `case`
+branch and the device name in `build.sh` (`SUPPORTED_BOARDS`), and add it to the `device` options
+of `.github/workflows/build-release.yml`.
+
 ## Credits
 
-Built on [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede). Packages come from
+Built on [openwrt/openwrt](https://github.com/openwrt/openwrt); the script layout follows
+[sbwml/r4s_build_script](https://github.com/sbwml/r4s_build_script). Packages come from
 PassWall, [nikkinikki-org/OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki),
 [sbwml](https://github.com/sbwml) (mosdns, openlist2, diskman, airconnect, golang/rust),
 [gdy666/luci-app-lucky](https://github.com/gdy666/luci-app-lucky),

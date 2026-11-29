@@ -1,4 +1,14 @@
 #!/bin/bash -e
+#
+# 00-prepare_base.sh
+# 在 OpenWrt 源码树里执行: 基础系统、驱动、Web 服务、默认配置
+#
+
+# ---------------------------------------------------------------------------
+# 工具链: 给 25.12 补上 GCC 16 支持 (gcc 13/14/15 由源码自带)
+# ---------------------------------------------------------------------------
+curl -fsS "$mirror/zerowrt/patch/generic-25.12/0013-toolchain-gcc-add-support-for-GCC-16.patch" \
+    | patch -p1 --forward || echo "warning: GCC-16 toolchain patch did not apply cleanly"
 
 # 优化 LTO 并行编译
 sed -i 's/-flto=auto/-flto=jobserver/g' include/package.mk
@@ -7,19 +17,26 @@ sed -i 's/-flto=auto/-flto=jobserver/g' include/package.mk
 sed -i '/PKG_BUILD_PARALLEL/aPKG_BUILD_FLAGS:=no-mold' feeds/packages/utils/attr/Makefile
 
 # 关闭 CPU 安全缓解措施
-sed -i 's/noinitrd/noinitrd mitigations=off/g' target/linux/x86/image/grub-efi.cfg
+[ -f target/linux/x86/image/grub-efi.cfg ] && \
+    sed -i 's/noinitrd/noinitrd mitigations=off/g' target/linux/x86/image/grub-efi.cfg
 
-# 修改默认 LAN IP 地址为 10.0.0.1
-sed -i "s/192.168.1.1/10.0.0.1/g" package/base-files/files/bin/config_generate
+# 默认 LAN IP
+sed -i "s/192\.168\.1\.1/${LAN:-10.0.0.1}/g" package/base-files/files/bin/config_generate
 
-# 修改系统默认名称为 ZeroWrt
+# 默认主机名 ZeroWrt
 sed -i "s/OpenWrt/ZeroWrt/g" package/base-files/files/bin/config_generate
 
-# 设置默认 root 密码为 password
-default_password=$(openssl passwd -5 password)
+# 版本/发行版标识: 只改 VERSION_DIST / VERSION_MANUFACTURER 的默认值,
+# /etc/openwrt_release 和 /etc/os-release 里的 %D / %M 会自动渲染成 ZeroWrt
+sed -i 's/,OpenWrt)/,ZeroWrt)/g' include/version.mk
+
+# 默认 root 密码 (ROOT_PASSWORD 为空时保持 password)
+default_password=$(openssl passwd -5 "${ROOT_PASSWORD:-password}")
 sed -i "s|^root:[^:]*:|root:${default_password}:|" package/base-files/files/etc/shadow
 
-# 将 LuCI 默认 Web 服务由 uhttpd 替换为 Nginx
+# ---------------------------------------------------------------------------
+# Web 服务: uhttpd -> nginx
+# ---------------------------------------------------------------------------
 sed -i 's/+uhttpd /+luci-nginx /g' feeds/luci/collections/luci/Makefile
 sed -i 's/+uhttpd-mod-ubus //' feeds/luci/collections/luci/Makefile
 
@@ -39,7 +56,10 @@ sed -i '/uhttpd-mod-ubus/d' feeds/luci/collections/luci-light/Makefile
 # 修正 LuCI Nginx 依赖配置
 sed -i 's/+luci-nginx \\$/+luci-nginx/' feeds/luci/collections/luci-light/Makefile
 
-# 替换 Realtek 有线网卡驱动（R8168、R8125、R8126、R8127、R8152、R8101）
+# ---------------------------------------------------------------------------
+# 内核驱动
+# ---------------------------------------------------------------------------
+# 替换 Realtek 有线网卡驱动 (R8168/8101/8125/8126/8127/8152)
 rm -rf package/kernel/{r8168,r8101,r8125,r8126,r8127}
 git clone --depth=1 https://github.com/sbwml/package_kernel_r8168 package/kernel/r8168
 git clone --depth=1 https://github.com/sbwml/package_kernel_r8152 package/kernel/r8152
@@ -48,111 +68,116 @@ git clone --depth=1 https://github.com/sbwml/package_kernel_r8125 package/kernel
 git clone --depth=1 https://github.com/sbwml/package_kernel_r8126 package/kernel/r8126
 git clone --depth=1 https://github.com/sbwml/package_kernel_r8127 package/kernel/r8127
 
-# 添加 Realtek 无线网卡驱动（RTL8822CS、RTL8852AU）
+# Realtek 无线网卡驱动 (RTL8822CS / RTL8852AU)
 git clone --depth=1 https://github.com/sbwml/package_kernel_rtl8822cs package/kernel/rtl8822cs
 git clone --depth=1 https://github.com/sbwml/package_kernel_rtl8852au package/kernel/rtl8852au
 
-# 为 libubox 添加 -O2 编译优化选项
+# TCP Brutal 拥塞控制
+git clone --depth=1 https://github.com/sbwml/package_kernel_tcp-brutal package/kernel/tcp-brutal
+
+# ---------------------------------------------------------------------------
+# 基础库 / 网络库
+# ---------------------------------------------------------------------------
+# libubox -O2
 sed -i '/TARGET_CFLAGS/ s/$/ -O2/' package/libs/libubox/Makefile
 
-# 启用 OpenSSL KTLS 并指定随机数设备
+# OpenSSL: KTLS + 固定随机数设备 + LTO
 sed -i "/-openwrt/iOPENSSL_OPTIONS += enable-ktls '-DDEVRANDOM=\"\\\\\"/dev/urandom\\\\\"\"\'\n" package/libs/openssl/Makefile
-
-# 启用 OpenSSL LTO 编译优化
 sed -i "s/ no-lto//g" package/libs/openssl/Makefile
-
-# 添加 Fat LTO 对象文件支持
 sed -i "/TARGET_CFLAGS +=/ s/\$/ -ffat-lto-objects/" package/libs/openssl/Makefile
 
-# nghttp3：HTTP/3 协议库
+# nghttp3 / ngtcp2: HTTP/3
 rm -rf feeds/packages/libs/nghttp3
 git clone --depth=1 https://github.com/sbwml/package_libs_nghttp3 package/libs/nghttp3
-
-# ngtcp2：QUIC 协议库
 rm -rf feeds/packages/libs/ngtcp2
 git clone --depth=1 https://github.com/sbwml/package_libs_ngtcp2 package/libs/ngtcp2
 
-# curl：启用 HTTP/3，修复 Passwall time_pretransfer 检测
+# curl: HTTP/3, 修复 Passwall time_pretransfer 检测
 rm -rf feeds/packages/net/curl
 git clone --depth=1 https://github.com/sbwml/feeds_packages_net_curl feeds/packages/net/curl
 
-# 替换 Docker 管理界面及核心组件
+# ---------------------------------------------------------------------------
+# Docker
+# ---------------------------------------------------------------------------
 rm -rf feeds/luci/applications/luci-app-dockerman
 git clone --depth=1 -b openwrt-25.12 https://github.com/sbwml/luci-app-dockerman feeds/luci/applications/luci-app-dockerman
 
-# 替换 Docker 核心组件
 rm -rf feeds/packages/utils/{docker,dockerd,containerd,runc}
 git clone --depth=1 https://github.com/sbwml/packages_utils_docker feeds/packages/utils/docker
 git clone --depth=1 https://github.com/sbwml/packages_utils_dockerd feeds/packages/utils/dockerd
 git clone --depth=1 https://github.com/sbwml/packages_utils_containerd feeds/packages/utils/containerd
 git clone --depth=1 https://github.com/sbwml/packages_utils_runc feeds/packages/utils/runc
 
-# 将 ttyd 菜单移动到 LuCI 系统分类
+# ---------------------------------------------------------------------------
+# ttyd
+# ---------------------------------------------------------------------------
+sed -i 's|/bin/login|/bin/login -f root|g' feeds/packages/utils/ttyd/files/ttyd.config 2>/dev/null || true
 sed -i 's/services/system/g' feeds/luci/applications/luci-app-ttyd/root/usr/share/luci/menu.d/luci-app-ttyd.json
-
-# 设置 ttyd 菜单排序位置
 sed -i '3 a\\t\t"order": 50,' feeds/luci/applications/luci-app-ttyd/root/usr/share/luci/menu.d/luci-app-ttyd.json
-
-# 禁用 ttyd 服务标准输出日志
 sed -i 's/procd_set_param stdout 1/procd_set_param stdout 0/g' feeds/packages/utils/ttyd/files/ttyd.init
-
-# 禁用 ttyd 服务错误输出日志
 sed -i 's/procd_set_param stderr 1/procd_set_param stderr 0/g' feeds/packages/utils/ttyd/files/ttyd.init
 
-# Nginx - 更新至最新版本
+# ---------------------------------------------------------------------------
+# Nginx
+# ---------------------------------------------------------------------------
 rm -rf feeds/packages/net/nginx
 git clone --depth=1 -b openwrt-25.12 https://github.com/MinimaxFlora/feeds_packages_net_nginx feeds/packages/net/nginx
 
-# 禁用 Nginx 服务标准输出和错误输出日志
 sed -i 's/procd_set_param stdout 1/procd_set_param stdout 0/g;s/procd_set_param stderr 1/procd_set_param stderr 0/g' feeds/packages/net/nginx/files/nginx.init
-
-# Nginx - 优化 Ubus 配置
 sed -i 's/ubus_parallel_req 2/ubus_parallel_req 6/g' feeds/packages/net/nginx/files-luci-support/60_nginx-luci-support
 sed -i '/ubus_parallel_req/a\        ubus_script_timeout 300;' feeds/packages/net/nginx/files-luci-support/60_nginx-luci-support
 
-# Nginx - 更新 LuCI 配置模板
-curl -s $mirror/zerowrt/nginx/luci.locations > feeds/packages/net/nginx/files-luci-support/luci.locations
-curl -s $mirror/zerowrt/nginx/uci.conf.template > feeds/packages/net/nginx-util/files/uci.conf.template
+curl -fsS "$mirror/zerowrt/nginx/luci.locations" > feeds/packages/net/nginx/files-luci-support/luci.locations
+curl -fsS "$mirror/zerowrt/nginx/uci.conf.template" > feeds/packages/net/nginx-util/files/uci.conf.template
 
-# Nginx-util - 移除重复配置模板安装项
 sed -i '/\/etc\/nginx\/uci.conf.template/d' feeds/packages/net/nginx-util/Makefile
 
-# uWSGI - 修复 CGI 超时
+# uWSGI
 sed -i '$a cgi-timeout = 600' feeds/packages/net/uwsgi/files-luci-support/luci-*.ini
 sed -i '/limit-as/c\limit-as = 5000' feeds/packages/net/uwsgi/files-luci-support/luci-webui.ini
-
-# 禁用 uWSGI 错误日志输出
 sed -i "s/procd_set_param stderr 1/procd_set_param stderr 0/g" feeds/packages/net/uwsgi/files/uwsgi.init
-
-# uWSGI - 优化 WebUI 性能
 sed -i 's/threads = 1/threads = 2/g' feeds/packages/net/uwsgi/files-luci-support/luci-webui.ini
 sed -i 's/processes = 3/processes = 4/g' feeds/packages/net/uwsgi/files-luci-support/luci-webui.ini
 sed -i 's/cheaper = 1/cheaper = 2/g' feeds/packages/net/uwsgi/files-luci-support/luci-webui.ini
 sed -i 's/cheaper-initial = 1/cheaper-initial = 2/g' feeds/packages/net/uwsgi/files-luci-support/luci-webui.ini
 
-# rpcd - 延长 RPC 请求超时时间
+# ---------------------------------------------------------------------------
+# rpcd / LuCI
+# ---------------------------------------------------------------------------
 sed -i 's/option timeout 30/option timeout 60/g' package/system/rpcd/files/rpcd.config
 sed -i 's#20) \* 1000#60) \* 1000#g' feeds/luci/modules/luci-base/htdocs/luci-static/resources/rpc.js
 
 # 移除 LuCI 描述中的多余换行
 sed -i '/<br \/>/d' feeds/luci/modules/luci-compat/luasrc/view/cbi/full_valuefooter.htm
 
-# profile
+# ---------------------------------------------------------------------------
+# Shell / profile / 字体
+# ---------------------------------------------------------------------------
 sed -i 's#\\u@\\h:\\w\\\$#\\[\\e[32;1m\\][\\u@\\h\\[\\e[0m\\] \\[\\033[01;34m\\]\\W\\[\\033[00m\\]\\[\\e[32;1m\\]]\\[\\e[0m\\]\\\$#g' package/base-files/files/etc/profile
 sed -ri 's/(export PATH=")[^"]*/\1%PATH%:\/opt\/bin:\/opt\/sbin:\/opt\/usr\/bin:\/opt\/usr\/sbin/' package/base-files/files/etc/profile
 sed -i '/ENV/i\export TERM=xterm-color' package/base-files/files/etc/profile
 
-# bash
+# bash 作为默认 shell
 sed -i 's#ash#bash#g' package/base-files/files/etc/passwd
 sed -i '\#export ENV=/etc/shinit#a export HISTCONTROL=ignoredups' package/base-files/files/etc/profile
 mkdir -p files/root
-curl -so files/root/.bash_profile $mirror/zerowrt/files/root/.bash_profile
-curl -so files/root/.bashrc $mirror/zerowrt/files/root/.bashrc
+curl -fsS "$mirror/zerowrt/files/root/.bash_profile" -o files/root/.bash_profile
+curl -fsS "$mirror/zerowrt/files/root/.bashrc" -o files/root/.bashrc
 
-# 移除 BusyBox 的 profile.d 配置
+# BusyBox 的 profile.d
 sed -i '/profile\.d/d' package/utils/busybox/Makefile
 
-# NTP - 替换默认时间同步服务器为国内服务
+# 登录横幅
+mkdir -p files/etc
+curl -fsS "$mirror/zerowrt/files/etc/banner" -o files/etc/banner
+
+# sysctl / 内核参数
+mkdir -p files/etc/sysctl.d
+for conf in 10-default.conf 15-vm-swappiness.conf 16-udp-buffer-size.conf; do
+    curl -fsS "$mirror/zerowrt/files/etc/sysctl.d/$conf" -o "files/etc/sysctl.d/$conf"
+done
+
+# NTP: 国内时间服务器
 sed -i 's/0.openwrt.pool.ntp.org/ntp1.aliyun.com/g' package/base-files/files/bin/config_generate
 sed -i 's/1.openwrt.pool.ntp.org/ntp2.aliyun.com/g' package/base-files/files/bin/config_generate
 sed -i 's/2.openwrt.pool.ntp.org/time1.cloud.tencent.com/g' package/base-files/files/bin/config_generate

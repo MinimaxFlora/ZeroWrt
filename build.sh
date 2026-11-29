@@ -1,1 +1,1 @@
-.github/scripts/build.sh
+zerowrt/build.sh

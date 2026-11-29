@@ -20,7 +20,7 @@ the plain key would make a legacy-BIOS board flash a firmware it cannot boot.
 
 Usage::
 
-    python3 scripts/gen_ota_index.py --dir bin/targets/x86/64 \\
+    python3 zerowrt/scripts/gen_ota_index.py --dir bin/targets/x86/64 \\
         --tag X86_64 --repo MinimaxFlora/ZeroWrt \\
         --merge https://ota.tatalvpai.vip/ota.json \\
         --changelog-file changelog.md --out bin/targets/x86/64/ota.json

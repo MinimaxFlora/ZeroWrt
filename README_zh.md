@@ -2,22 +2,26 @@
 
 简体中文 · [English](README.md)
 
-基于 Lean's LEDE 源码、由 GitHub Actions 自动编译的 **x86_64** 固件，**内置在线升级（OTA）**。
-成品镜像与更新索引发布在 [Releases](https://github.com/MinimaxFlora/ZeroWrt/releases)，
-下载站是 [ota.tatalvpai.vip](https://ota.tatalvpai.vip/)。
+基于 [openwrt/openwrt](https://github.com/openwrt/openwrt) **25.12** 源码、由 GitHub Actions
+自动编译的 **x86_64** 固件，**内置在线升级（OTA）**。成品镜像与更新索引发布在
+[Releases](https://github.com/MinimaxFlora/ZeroWrt/releases)，下载站是
+[ota.tatalvpai.vip](https://ota.tatalvpai.vip/)。
 
-[![Build](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/Trigger-All-Workflows.yml/badge.svg)](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/Trigger-All-Workflows.yml)
+[![Build](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build-release.yml/badge.svg)](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build-release.yml)
 [![Release](https://img.shields.io/github/v/release/MinimaxFlora/ZeroWrt?label=release)](https://github.com/MinimaxFlora/ZeroWrt/releases)
 
 ## 这个仓库是什么
 
 这里是**编译配置**，不是 OpenWrt 源码副本。构建时工作流会拉取
-[coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)，执行
-[`diy-script.sh`](diy-script.sh) 打补丁、加软件源，再按配置编译并发布到 Release。
+[openwrt/openwrt](https://github.com/openwrt/openwrt)，用 [`zerowrt/build.sh`](zerowrt/build.sh)
+打补丁、换软件源，再按配置编译并发布到 Release。脚本布局参照
+[sbwml/r4s_build_script](https://github.com/sbwml/r4s_build_script)。
 
-- 源码：`coolsnowwolf/lede`（`master`），Linux **7.3.x**
+- 源码：`openwrt/openwrt`，`release` 用最新的 `v25.12.x` tag，`snapshot` 跟 `openwrt-25.12` 分支
+- 内核：**6.12**
 - 目标：`x86/64`（generic，EFI），产物 `*-squashfs-combined-efi.img.gz`
-- 构建：GitHub Actions，每周定时 + 手动触发
+- 工具链：**gcc 13 / 14 / 15 / 16** 可选（默认 15），musl
+- 构建：GitHub Actions，每周五 18:00 UTC 定时 + 手动触发
 - 默认地址 `10.0.0.1`，用户名 `root`，密码 `password`（首次登录后请立刻改掉）
 
 ## 包含什么
@@ -26,9 +30,9 @@
 | --- | --- |
 | 代理 / 分流 | PassWall、PassWall2（nftables TProxy）、nikki（mihomo-meta）、sing-box、Xray-core、shadowsocks-rust、ShadowsocksR-libev、simple-obfs、v2ray-plugin、microsocks、ipt2socks、dns2socks、Haproxy、geoview |
 | DNS | mosdns、smartdns、chinadns-ng、v2ray-geoip / geosite，分流开箱可用 |
-| 服务 | OpenList2、Lucky、frpc、ZeroTier、WireGuard、Samba4、SQM（CAKE）、DDNS（Cloudflare / GoDaddy / FreeDNS）、USB 打印机、AirConnect |
+| 服务 | OpenList2、Lucky、frpc、ZeroTier、WireGuard、Samba4、SQM（CAKE）、DDNS（Cloudflare / GoDaddy / FreeDNS）、USB 打印机、AirConnect、qBittorrent |
 | 存储 | DiskMan、btrfs / XFS / exFAT / F2FS 工具、parted、smartmontools、zram-swap |
-| 系统 | ttyd（局域网免登录）、Argon 与 Brutal 主题（默认 Brutal）、nano、yq、coreutils、ramfree |
+| 系统 | ttyd（局域网免登录）、Argon 与 Brutal 主题（默认 Brutal）、nano、yq、coreutils、Docker |
 | 升级 | **luci-app-ota**：检查、SHA256 校验下载、`sysupgrade -T` 预检、保留配置安装，另带命令行 `ota` |
 
 以上插件均编译了简体中文语言包。
@@ -50,7 +54,7 @@
 4. 磁盘比镜像大时扩容：**系统 → Disk Man** 选中根分区执行扩容（或 `cfdisk` + `resize2fs` /
    `mkfs.f2fs`），然后重启。
 
-刷机前请用 Release 里的 `sha256sums` 校验镜像。
+刷机前请用 Release 里的 `sha256sums.txt` 校验镜像。
 
 ## 在线升级（OTA）
 
@@ -81,9 +85,9 @@ GitHub 下载慢可以在 **在线升级 → 配置** 里换加速站，默认 `
 
 | 产物 | 由谁生成 | 作用 |
 | --- | --- | --- |
-| `/etc/ota/build.json` | `diy-script.sh` 调 `luci-app-ota/tools/embed_ota_meta.py` | 设备 key、目标平台、构建时间 |
-| `/etc/uci-defaults/90-luci-app-ota` | `diy-script.sh` | 默认索引地址（仅在未配置时写入，用户改过的值优先） |
-| `ota.json`（Release 附件） | [`scripts/gen_ota_index.py`](scripts/gen_ota_index.py) | 合并所有设备的索引 |
+| `/etc/ota/build.json` | `zerowrt/build.sh` 调 `luci-app-ota/tools/embed_ota_meta.py` | 设备 key、目标平台、构建时间 |
+| `/etc/uci-defaults/90-luci-app-ota` | 同上（`--api-url`） | 默认索引地址（仅在未配置时写入，用户改过的值优先） |
+| `ota.json`（Release 附件） | [`zerowrt/scripts/gen_ota_index.py`](zerowrt/scripts/gen_ota_index.py) | 合并所有设备的索引 |
 | `ota.json`（站点） | [Zerowrt-Website](https://github.com/MinimaxFlora/Zerowrt-Website) 的定时工作流 | 设备实际拉取的那份 |
 
 设备 key 必须两边一致：x86 是 `x86_64` 加 `+efi` 启动变体，路由器用 profile 名
@@ -92,30 +96,75 @@ GitHub 下载慢可以在 **在线升级 → 配置** 里换加速站，默认 `
 ## 自己编译
 
 1. Fork 本仓库。
-2. 改 [`configs/x86_64.config`](configs/x86_64.config)（软件包、目标平台）或
-   [`diy-script.sh`](diy-script.sh)（源码补丁、额外软件源）。
-3. 运行 **Actions → Trigger-All-Workflows → Run workflow**（每周五 18:00 UTC 也会自动跑）。
-4. 产物发布到 `X86_64` 这个 Release tag，构建日志在 Actions 运行记录里。
+2. 改 [`zerowrt/25-config-musl-x86`](zerowrt/25-config-musl-x86)（目标平台/分区）、
+   [`zerowrt/25-config-common`](zerowrt/25-config-common)（软件包）或
+   [`zerowrt/scripts/`](zerowrt/scripts)（源码补丁、额外软件源）。
+3. 运行 **Actions → Build release → Run workflow**，可选参数：
 
-说明：
+   | 参数 | 说明 |
+   | --- | --- |
+   | `device` | 设备，目前只有 `x86_64` |
+   | `version` | `release`（最新 v25.12.x tag）或 `snapshot-25.12`（跟随分支） |
+   | `gcc_version` | `13` / `14` / `15` / `16` |
+   | `ccache` | 是否启用 ccache |
+   | `build_options` | 额外开关，默认 `BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y` |
+   | `lan_addr` / `root_password` | 默认 LAN 地址与 root 密码 |
+   | `release_tag` | 发布到哪个 tag，留空则 release→`X86_64`、snapshot→`X86_64-snapshot` |
 
-- 工具链缓存按源码/目标区分，第一次构建慢，之后快很多。
-- `diy-script.sh` 在 OpenWrt 源码树里执行，同时设置主机名、LAN 地址、默认密码、登录横幅，
-  并把默认主题换成 Brutal。
-- 加新设备 = 加一份 config + 一个调用 `Build-Release.yml` 的工作流，传入 `CONFIG_FILE`、
-  `FIRMWARE_TAG`、`OTA_DEVICE`、`OTA_TARGET`。
+4. 产物发布到对应 Release tag（默认 `X86_64`），构建日志在 Actions 运行记录里。
+
+本地编译（Linux）：
+
+```sh
+mkdir -p ~/build && cd ~/build
+USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_MOLD=y \
+  bash /path/to/ZeroWrt/zerowrt/build.sh release x86_64
+```
+
+### 工具链缓存
+
+工具链单独放在 **[MinimaxFlora/openwrt_caches](https://github.com/MinimaxFlora/openwrt_caches)**
+里预编译，命名规则：
+
+```
+toolchain_{musl|glibc}_{x86_64|aarch64_generic}_gcc-{13|14|15|16}[_ccache].tar.zst
+```
+
+`BUILD_FAST=y` 时 `build.sh` 会先尝试下载对应的包（release tag `openwrt-25.12`），
+命中就跳过 30~50 分钟的工具链编译；没命中会打印一行提示并退回完整编译，不会让构建失败。
+换地址用 `ZEROWRT_TOOLCHAIN_URL` 覆盖。
+
+### 关于 gcc 16
+
+25.12 源码自带 gcc 13/14/15，gcc 16 需要
+[`zerowrt/patch/generic-25.12/0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/generic-25.12/0013-toolchain-gcc-add-support-for-GCC-16.patch)，
+这个补丁由 `00-prepare_base.sh` 无条件应用（和上游 sbwml 的做法一致）。另外
+[`05-fix-source.sh`](zerowrt/scripts/05-fix-source.sh) 会针对 gcc 15/16 补上 xl2tpd、elfutils、
+libwebsockets、bash 的兼容补丁。`build.sh` 在 `make defconfig` 之后会校验 `.config` 里
+确实选中了请求的 gcc 版本，选不上就立刻报错，不会静默按默认版本编译。
 
 ## 目录结构
 
 ```
-.github/workflows/Build-Release.yml   # 真正的构建：拉源码 → 配置 → 编译 → 发布
-.github/workflows/X86_64.yml          # x86_64 入口（config 与 OTA 标识）
-.github/workflows/Trigger-All-Workflows.yml
-configs/x86_64.config                 # x86_64 的内核/软件包
-diy-script.sh                         # 补丁、软件源、OTA 元数据、品牌信息
-scripts/feeds.conf.default            # Lean 的软件源
-scripts/gen_ota_index.py              # 由固件目录生成/合并 ota.json
-images/                               # 主题背景图
+.github/workflows/build-release.yml   # 构建 → 打包 → 生成 ota.json → 发布 Release
+build.sh                              # 入口(转发到 zerowrt/build.sh)
+zerowrt/
+  build.sh                            # 真正干活: 拉源码/feeds/打补丁/配 .config/编译
+  scripts/
+    00-prepare_base.sh                # 基础系统、驱动、Nginx、默认配置
+    01-prepare_base-mainline.sh       # AutoCore、kernel vermagic
+    02-prepare_package.sh             # 软件包、主题、OTA 插件
+    05-fix-source.sh                  # gcc 15/16、LTO、mold、musl 修补
+    10-custom.sh                      # 个人自定义钩子(可选)
+    gen_ota_index.py                  # 由固件目录生成/合并 ota.json
+  25-config-musl-x86                  # x86_64 平台配置
+  25-config-common                    # 通用软件包配置
+  generic/                            # bpf / lto / mold / dpdk / wwan 片段
+  files/                              # 打进固件的文件(banner、bashrc、sysctl)
+  nginx/                              # LuCI 的 nginx 配置模板
+  patch/                              # 补丁(gcc16、frpc、natmap)
+tags/openwrt-tag.sh                   # 抓取最新 v25.12.x tag
+tags/v25                              # 当前使用的 tag 版本号
 ```
 
 ## 常见问题
@@ -131,9 +180,14 @@ images/                               # 主题背景图
 *Device key*，确认它在 <https://ota.tatalvpai.vip/ota.json> 里存在；也可以在
 在线升级 → 配置里手动指定。
 
+**想加一台新设备？** 在 `zerowrt/` 放一份 `25-config-musl-<device>`，在 `build.sh` 的
+`case "$device"` 里加一项、把设备名加进 `SUPPORTED_BOARDS`，再在
+`.github/workflows/build-release.yml` 的 `device` 选项里加一项。
+
 ## 致谢
 
-基于 [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)。软件包来自 PassWall、
+基于 [openwrt/openwrt](https://github.com/openwrt/openwrt)，脚本结构参考
+[sbwml/r4s_build_script](https://github.com/sbwml/r4s_build_script)。软件包来自 PassWall、
 [nikkinikki-org/OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki)、
 [sbwml](https://github.com/sbwml)（mosdns、openlist2、diskman、airconnect、golang/rust）、
 [gdy666/luci-app-lucky](https://github.com/gdy666/luci-app-lucky)、

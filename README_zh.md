@@ -181,10 +181,18 @@ CONFIG_EXTRA_OPTIMIZATION=""      # OpenWrt 默认的 -falign-functions=32 是 g
 依赖三件事：`CONFIG_DEVEL=y`（build.sh 会写）、主机上有 `clang` + `ld.lld`（工作流用
 `MinimaxFlora/actions@install-llvm` 装 clang 22）、内核支持 `LLVM=1`（6.12 支持）。
 
-另外 [`05-fix-source.sh`](zerowrt/scripts/05-fix-source.sh) 在 clang 模式下还会打一个
-[`patch/clang/linux-atm/openwrt-fix-build-with-clang.patch`](zerowrt/patch/clang/linux-atm/openwrt-fix-build-with-clang.patch)：
-因为 0005 补丁会在 clang 模式下把 `MAKE` 换成 `$(KERNEL_MAKE)`，而 `linux-atm` 的 Makefile 把
-`kernel.mk` include 在 `package.mk` 之前，顺序反了直接编不过，补丁就是把这行挪到后面。
+clang 模式下 [`05-fix-source.sh`](zerowrt/scripts/05-fix-source.sh) 还要处理三个"被 clang 编到"的包
+（补丁都在 [`zerowrt/patch/clang/`](zerowrt/patch/clang)）：
+
+| 补丁 | 作用 |
+| --- | --- |
+| `linux-atm/openwrt-fix-build-with-clang.patch` | 0005 在 clang 模式下把 `MAKE` 换成 `$(KERNEL_MAKE)`，而 linux-atm 把 `kernel.mk` include 在 `package.mk` 之前，顺序反了编不过；补丁把该行挪到后面 |
+| `macremapper/100-macremapper-fix-clang-build.patch` | 模块 Makefile 不会自动带 clang 的 `CC`/`LD`，补上 `CC=$(KERNEL_CC) LD=ld.lld` |
+| `netatop/900-fix-build-with-clang.patch` | 内核模块的 `-Wstrict-prototypes` 在 clang 下报错，加 `ccflags-y += -Wno-strict-prototypes`（作为源码补丁放进包的 `patches/`） |
+
+> 后两个是**你这份配置特有的需求**：`25-config-musl-x86` 开了 `CONFIG_ALL_KMODS=y` +
+> `CONFIG_ALL_NONSHARED=y`，实测 `CONFIG_PACKAGE_kmod-macremapper=m`、`CONFIG_PACKAGE_kmod-netatop=m`
+> 都会被编；sbwml 的配置没有开 `ALL_*`，所以他的仓库里这两个补丁其实没被任何脚本用到。
 
 > 名字叫 CLANG_LTO，实际做的是**把内核换成 clang/LLVM 工具链编译**，并没有打开内核 LTO。
 > 真要 ThinLTO 还得在内核配置里加 `CONFIG_LTO_CLANG_THIN=y`，那个组合更容易踩坑，这里按

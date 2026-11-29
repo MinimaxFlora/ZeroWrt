@@ -11,11 +11,30 @@
 # 而 linux-atm 的 Makefile 里 kernel.mk 在 package.mk 之前 include, 顺序反了会编不过,
 # 所以要把 kernel.mk 挪到 package.mk 之后。
 if [ "$KERNEL_CLANG_LTO" = "y" ]; then
+    # 1) linux-atm: kernel.mk 要放到 package.mk 之后 (0005 在 clang 模式下重定义了 MAKE)
     if [ -f package/network/utils/linux-atm/Makefile ]; then
         curl -fsS "$mirror/zerowrt/patch/clang/linux-atm/openwrt-fix-build-with-clang.patch" \
             | patch -p1 --forward >/dev/null 2>&1 \
             || echo "  note: linux-atm clang patch skipped (already applied?)"
         rm -f package/network/utils/linux-atm/Makefile.rej
+    fi
+
+    # 2) macremapper: 模块 Makefile 不会自动带上 clang 的 CC/LD
+    #    (我们的配置开了 ALL_KMODS, 这个 kmod 会被编, 实测 CONFIG_PACKAGE_kmod-macremapper=m)
+    if [ -f feeds/packages/kernel/macremapper/Makefile ]; then
+        curl -fsS "$mirror/zerowrt/patch/clang/macremapper/100-macremapper-fix-clang-build.patch" \
+            | patch -p1 --forward >/dev/null 2>&1 \
+            || echo "  note: macremapper clang patch skipped (already applied?)"
+        rm -f feeds/packages/kernel/macremapper/Makefile.rej
+    fi
+
+    # 3) netatop: 源码级补丁, 放进包的 patches/ 交给 OpenWrt 打
+    #    (同样因为 ALL_KMODS, CONFIG_PACKAGE_kmod-netatop=m)
+    if [ -d feeds/packages/admin/netatop ]; then
+        mkdir -p feeds/packages/admin/netatop/patches
+        curl -fsS "$mirror/zerowrt/patch/clang/netatop/900-fix-build-with-clang.patch" \
+            > feeds/packages/admin/netatop/patches/900-fix-build-with-clang.patch \
+            || echo "  note: netatop clang patch download failed"
     fi
 fi
 

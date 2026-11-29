@@ -181,10 +181,18 @@ CONFIG_EXTRA_OPTIMIZATION=""      # OpenWrt's default -falign-functions=32 is gc
 Requires `CONFIG_DEVEL=y` (written by `build.sh`), `clang` + `ld.lld` on the host (the workflow uses
 `MinimaxFlora/actions@install-llvm`, clang 22) and a kernel that supports `LLVM=1` (6.12 does).
 
-In clang mode [`05-fix-source.sh`](zerowrt/scripts/05-fix-source.sh) also applies
-[`patch/clang/linux-atm/openwrt-fix-build-with-clang.patch`](zerowrt/patch/clang/linux-atm/openwrt-fix-build-with-clang.patch):
-patch 0005 redefines `MAKE` in clang mode, and `linux-atm`'s Makefile includes `kernel.mk` *before*
-`package.mk`, which fails to build — the patch just moves that include below `package.mk`.
+In clang mode [`05-fix-source.sh`](zerowrt/scripts/05-fix-source.sh) fixes three packages that end up
+being compiled with clang (patches under [`zerowrt/patch/clang/`](zerowrt/patch/clang)):
+
+| Patch | Purpose |
+| --- | --- |
+| `linux-atm/openwrt-fix-build-with-clang.patch` | 0005 redefines `MAKE` in clang mode and linux-atm includes `kernel.mk` before `package.mk`; the patch moves the include |
+| `macremapper/100-macremapper-fix-clang-build.patch` | the module Makefile does not propagate clang's `CC`/`LD`; adds `CC=$(KERNEL_CC) LD=ld.lld` |
+| `netatop/900-fix-build-with-clang.patch` | `-Wstrict-prototypes` fails with clang; adds `ccflags-y += -Wno-strict-prototypes` (shipped as a source patch in the package's `patches/`) |
+
+> The last two are specific to this config: `25-config-musl-x86` enables `CONFIG_ALL_KMODS=y` +
+> `CONFIG_ALL_NONSHARED=y`, so `kmod-macremapper=m` and `kmod-netatop=m` really are built; sbwml's
+> config has no `ALL_*`, which is why those two patches are unused in his repo.
 
 > Despite the name, this only switches the kernel compiler to clang/LLVM — it does not enable kernel
 > LTO. Real ThinLTO would need `CONFIG_LTO_CLANG_THIN=y`, which is a much touchier combination and

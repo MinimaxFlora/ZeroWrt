@@ -59,15 +59,15 @@ sed -i "/conf_inc:list/a\\\t\t\'enable:bool:0\'" feeds/packages/net/frp/files/fr
 sed -i '/procd_open_instance/i\\t\[ "$enable" -ne 1 \] \&\& return 1\n' feeds/packages/net/frp/files/frpc.init
 
 # LuCI：隐藏 Token，增加启用开关
-curl -s $mirror/openwrt/patch/luci/applications/luci-app-frpc/001-luci-app-frpc-hide-token.patch | patch -p1
-curl -s $mirror/openwrt/patch/luci/applications/luci-app-frpc/002-luci-app-frpc-add-enable-flag.patch | patch -p1
+curl -s $mirror/zerowrt/patch/frpc/001-luci-app-frpc-hide-token.patch | patch -p1
+curl -s $mirror/zerowrt/patch/frpc/002-luci-app-frpc-add-enable-flag.patch | patch -p1
 
 # natmap：关闭标准输出和错误日志
 sed -i 's/log_stdout:bool:1/log_stdout:bool:0/g;s/log_stderr:bool:1/log_stderr:bool:0/g' feeds/packages/net/natmap/files/natmap.init
 
 # LuCI natmap：添加默认 STUN 服务器列表
 pushd feeds/luci
-    curl -s $mirror/openwrt/patch/luci/applications/luci-app-natmap/0001-luci-app-natmap-add-default-STUN-server-lists.patch | patch -p1
+    curl -s $mirror/zerowrt/patch/natmap/0001-luci-app-natmap-add-default-STUN-server-lists.patch | patch -p1
 popd
 
 # Samba4：启用 SMB 多通道支持

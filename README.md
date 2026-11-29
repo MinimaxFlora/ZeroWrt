@@ -112,9 +112,34 @@ Local build (Linux):
 
 ```sh
 mkdir -p ~/build && cd ~/build
-USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_MOLD=y \
+USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y ENABLE_BBR3=y \
   bash /path/to/ZeroWrt/zerowrt/build.sh release x86_64
 ```
+
+### Kernel patches: LRNG + BBRv3
+
+The 6.12 series from **[QiuSimons/YAOF](https://github.com/QiuSimons/YAOF)** (pinned at commit
+`21d65ea`) is vendored under [`zerowrt/patch/kernel-6.12/`](zerowrt/patch/kernel-6.12) —
+20 BBRv3 patches and 30 LRNG patches, with a `list.txt` per set defining the apply order.
+
+| Flag | Patch target | Effect |
+| --- | --- | --- |
+| `ENABLE_BBR3=y` | `target/linux/generic/backport-6.12/` | upgrades `net/ipv4/tcp_bbr.c` to **BBRv3** in place |
+| `ENABLE_LRNG=y` | `target/linux/generic/hack-6.12/` | **LRNG** random-number implementation; options are written to `target/linux/generic/config-6.12` |
+
+Notes:
+
+- BBRv3 adds no new config symbol — the algorithm keeps the name `bbr`, so the kernel symbol stays
+  `CONFIG_TCP_CONG_BBR` (pulled in by `kmod-tcp-bbr`) and
+  `/etc/sysctl.d/12-tcp-bbr.conf`'s `net.ipv4.tcp_congestion_control=bbr` then selects v3.
+  `ENABLE_BBR3=y` also forces `CONFIG_PACKAGE_kmod-tcp-bbr=y`.
+- LRNG must land in `hack/`: patches `0026~0029` are undo/revert patches that cancel OpenWrt's own
+  backports, which only works in the backport → pending → hack order.
+- The old `CONFIG_KERNEL_LRNG=y` line was a no-op: `config/Config-kernel.in` has no such wrapper, so
+  kconfig dropped it. The real switch is the raw kernel symbol `CONFIG_LRNG` in
+  `target/linux/generic/config-6.12`.
+- Both touch the whole kernel tree and slow the kernel build noticeably; drop the flags for a quick
+  test build.
 
 ### Toolchain cache
 
@@ -149,6 +174,7 @@ zerowrt/
     00-prepare_base.sh                # base system, drivers, nginx, defaults
     01-prepare_base-mainline.sh       # AutoCore, kernel vermagic
     02-prepare_package.sh             # packages, themes, OTA plugin
+    03-fix_kernel.sh                  # kernel patches: BBRv3 + LRNG
     05-fix-source.sh                  # gcc 15/16, LTO, mold, musl fixes
     10-custom.sh                      # optional personal hook
     gen_ota_index.py                  # builds/merges ota.json from a firmware directory
@@ -157,7 +183,11 @@ zerowrt/
   generic/                            # bpf / lto / mold / dpdk / wwan fragments
   files/                              # files baked into the image (banner, bashrc, sysctl)
   nginx/                              # LuCI nginx templates
-  patch/                              # gcc16, frpc, natmap patches
+  patch/
+    kernel-6.12/bbr3/                 # 20 BBRv3 patches + list.txt
+    kernel-6.12/lrng/                 # 30 LRNG patches + list.txt
+    generic-25.12/                    # gcc16 toolchain patch
+    frpc/ natmap/                     # LuCI plugin patches
 tags/openwrt-tag.sh                   # fetch the latest v25.12.x tag
 tags/v25                              # tag currently in use
 ```

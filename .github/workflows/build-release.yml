@@ -36,7 +36,7 @@ on:
       build_options:
         description: 'Extra build options (space separated)'
         required: false
-        default: 'BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y'
+        default: 'BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y ENABLE_BBR3=y'
         type: string
       lan_addr:
         description: 'Default LAN address'
@@ -72,7 +72,7 @@ env:
   CCACHE: ${{ github.event.inputs.ccache || 'false' }}
   LAN_ADDR: ${{ github.event.inputs.lan_addr || '10.0.0.1' }}
   ROOT_PASSWORD: ${{ github.event.inputs.root_password || 'password' }}
-  BUILD_OPTIONS: ${{ github.event.inputs.build_options || 'BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y' }}
+  BUILD_OPTIONS: ${{ github.event.inputs.build_options || 'BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y ENABLE_BBR3=y' }}
   RELEASE_TAG: ${{ github.event.inputs.release_tag || (github.event.inputs.version == 'snapshot-25.12' && 'X86_64-snapshot' || 'X86_64') }}
   OTA_INDEX_URL: https://ota.tatalvpai.vip/ota.json
   TZ: Asia/Shanghai

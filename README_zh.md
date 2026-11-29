@@ -107,7 +107,7 @@ GitHub 下载慢可以在 **在线升级 → 配置** 里换加速站，默认 `
    | `version` | `release`（最新 v25.12.x tag）或 `snapshot-25.12`（跟随分支） |
    | `gcc_version` | `13` / `14` / `15` / `16` |
    | `ccache` | 是否启用 ccache |
-   | `build_options` | 额外开关，默认 `BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y` |
+   | `build_options` | 额外开关，默认 `BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y ENABLE_BBR3=y` |
    | `lan_addr` / `root_password` | 默认 LAN 地址与 root 密码 |
    | `release_tag` | 发布到哪个 tag，留空则 release→`X86_64`、snapshot→`X86_64-snapshot` |
 
@@ -117,9 +117,35 @@ GitHub 下载慢可以在 **在线升级 → 配置** 里换加速站，默认 `
 
 ```sh
 mkdir -p ~/build && cd ~/build
-USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_MOLD=y \
+USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y ENABLE_BBR3=y \
   bash /path/to/ZeroWrt/zerowrt/build.sh release x86_64
 ```
+
+### 内核补丁：LRNG + BBRv3
+
+用的是 **[QiuSimons/YAOF](https://github.com/QiuSimons/YAOF)** 维护的 6.12 系列，固定在
+commit `21d65ea`，已整套放进
+[`zerowrt/patch/kernel-6.12/`](zerowrt/patch/kernel-6.12)（bbr3 20 个、lrng 30 个，
+目录里的 `list.txt` 就是应用顺序）。
+
+| 开关 | 补丁放哪 | 作用 |
+| --- | --- | --- |
+| `ENABLE_BBR3=y` | `target/linux/generic/backport-6.12/` | 原地把 `net/ipv4/tcp_bbr.c` 升级成 **BBRv3** |
+| `ENABLE_LRNG=y` | `target/linux/generic/hack-6.12/` | Linux 随机数新实现 **LRNG**（替换默认 random），并把选项写进 `target/linux/generic/config-6.12` |
+
+几个要点：
+
+- **BBRv3 不新增配置符号**。补丁把算法名保留成 `bbr`，所以配置侧仍然是
+  `CONFIG_TCP_CONG_BBR`（由 `kmod-tcp-bbr` 拉出来），`/etc/sysctl.d/12-tcp-bbr.conf` 里那句
+  `net.ipv4.tcp_congestion_control=bbr` 生效时就跑的是 v3。`ENABLE_BBR3=y` 会自动补上
+  `CONFIG_PACKAGE_kmod-tcp-bbr=y`。
+- **LRNG 必须放 `hack/`**。这一套里 `0026~0029` 是 undo/revert 补丁，要回退 OpenWrt 自带的
+  backport，只有在 backport → pending → hack 的最后一步应用才成立。
+- 之前版本里那句 `CONFIG_KERNEL_LRNG=y` 是无效的：`config/Config-kernel.in` 里没有这个
+  wrapper，kconfig 直接忽略。真正的开关是内核原始符号 `CONFIG_LRNG`，写在
+  `target/linux/generic/config-6.12` 里。
+- 两者都是整棵内核级别的改动，**会明显拉长内核编译时间**；只想快速出一个固件时，把
+  `ENABLE_LRNG` / `ENABLE_BBR3` 去掉即可。
 
 ### 工具链缓存
 
@@ -154,6 +180,7 @@ zerowrt/
     00-prepare_base.sh                # 基础系统、驱动、Nginx、默认配置
     01-prepare_base-mainline.sh       # AutoCore、kernel vermagic
     02-prepare_package.sh             # 软件包、主题、OTA 插件
+    03-fix_kernel.sh                  # 内核补丁: BBRv3 + LRNG
     05-fix-source.sh                  # gcc 15/16、LTO、mold、musl 修补
     10-custom.sh                      # 个人自定义钩子(可选)
     gen_ota_index.py                  # 由固件目录生成/合并 ota.json
@@ -162,7 +189,11 @@ zerowrt/
   generic/                            # bpf / lto / mold / dpdk / wwan 片段
   files/                              # 打进固件的文件(banner、bashrc、sysctl)
   nginx/                              # LuCI 的 nginx 配置模板
-  patch/                              # 补丁(gcc16、frpc、natmap)
+  patch/
+    kernel-6.12/bbr3/                 # BBRv3 补丁(20 个) + list.txt
+    kernel-6.12/lrng/                 # LRNG 补丁(30 个) + list.txt
+    generic-25.12/                    # gcc16 工具链补丁
+    frpc/ natmap/                     # LuCI 插件补丁
 tags/openwrt-tag.sh                   # 抓取最新 v25.12.x tag
 tags/v25                              # 当前使用的 tag 版本号
 ```

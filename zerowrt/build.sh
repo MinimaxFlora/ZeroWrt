@@ -16,7 +16,7 @@
 #   BUILD_TOOLCHAIN=y   只编译工具链, 打包到 toolchain-cache/ (供缓存仓库使用)
 #   BUILD=n             只生成 .config, 不编译
 #   ENABLE_LTO / ENABLE_MOLD / ENABLE_BPF / ENABLE_GLIBC / ENABLE_CCACHE / ENABLE_OTA
-#   ENABLE_LRNG / ENABLE_DPDK / KERNEL_CLANG_LTO / NO_KMOD
+#   ENABLE_LRNG / ENABLE_BBR3 / ENABLE_DPDK / KERNEL_CLANG_LTO / NO_KMOD
 #   LAN=10.0.0.1  ROOT_PASSWORD=xxx
 #   ZEROWRT_MIRROR=<url>   配置与脚本的下载源, 默认 raw.githubusercontent.com
 #   ZEROWRT_TOOLCHAIN_URL=<url> 工具链缓存地址, 默认 MinimaxFlora/openwrt_caches
@@ -183,6 +183,7 @@ export \
     ENABLE_DPDK=$ENABLE_DPDK \
     ENABLE_GLIBC=$ENABLE_GLIBC \
     ENABLE_LRNG=$ENABLE_LRNG \
+    ENABLE_BBR3=$ENABLE_BBR3 \
     ENABLE_OTA=$ENABLE_OTA \
     KERNEL_CLANG_LTO=$KERNEL_CLANG_LTO \
     ROOT_PASSWORD=$ROOT_PASSWORD \
@@ -226,6 +227,7 @@ print_status "ENABLE_MOLD"    "$ENABLE_MOLD"
 print_status "ENABLE_BPF"     "$ENABLE_BPF"  "$GREEN_COLOR" "$RED_COLOR"
 print_status "ENABLE_LTO"     "$ENABLE_LTO"  "$GREEN_COLOR" "$RED_COLOR"
 print_status "ENABLE_LRNG"    "$ENABLE_LRNG" "$GREEN_COLOR" "$RED_COLOR"
+print_status "ENABLE_BBR3"    "$ENABLE_BBR3" "$GREEN_COLOR" "$RED_COLOR"
 print_status "ENABLE_CCACHE"  "$ENABLE_CCACHE"
 print_status "KERNEL_CLANG_LTO" "$KERNEL_CLANG_LTO" "$GREEN_COLOR" "$YELLOW_COLOR"
 print_status "BUILD_FAST"     "$BUILD_FAST"
@@ -320,6 +322,7 @@ scripts=(
   00-prepare_base.sh
   01-prepare_base-mainline.sh
   02-prepare_package.sh
+  03-fix_kernel.sh
   05-fix-source.sh
 )
 for script in "${scripts[@]}"; do
@@ -334,7 +337,7 @@ curl -fsS -o 10-custom.sh "$mirror/zerowrt/scripts/10-custom.sh" \
 chmod 0755 ./*.sh
 
 [ "$(whoami)" = "runner" ] && group "patching openwrt"
-for script in 00-prepare_base.sh 01-prepare_base-mainline.sh 02-prepare_package.sh 05-fix-source.sh; do
+for script in 00-prepare_base.sh 01-prepare_base-mainline.sh 02-prepare_package.sh 03-fix_kernel.sh 05-fix-source.sh; do
     echo -e "${GREEN_COLOR}==> $script${RES}"
     if ! bash "$script"; then
         echo -e "${RED_COLOR}$script failed${RES}"
@@ -414,11 +417,19 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
 fi
 
 # kernel - enable LRNG
+# 内核开关由 03-fix_kernel.sh 写进 target/linux/generic/config-<ver>(原始内核符号),
+# 这里只关掉老的 urandom 采集: 有 LRNG 之后 urandom-seed / urngd 没用了
 if [ "$ENABLE_LRNG" = "y" ]; then
     echo -e "\n# Kernel - LRNG" >> .config
-    echo "CONFIG_KERNEL_LRNG=y" >> .config
     echo "# CONFIG_PACKAGE_urandom-seed is not set" >> .config
     echo "# CONFIG_PACKAGE_urngd is not set" >> .config
+fi
+
+# kernel - enable BBRv3
+# 补丁同样由 03-fix_kernel.sh 打(原地升级 tcp_bbr.c), 这里保证 kmod-tcp-bbr 被选中:
+# 该 kmod 会 modprobe tcp_bbr 并把 net.ipv4.tcp_congestion_control 设成 bbr
+if [ "$ENABLE_BBR3" = "y" ]; then
+    grep -q '^CONFIG_PACKAGE_kmod-tcp-bbr=y' .config || echo 'CONFIG_PACKAGE_kmod-tcp-bbr=y' >> .config
 fi
 
 # gcc config

@@ -107,7 +107,7 @@ GitHub 下载慢可以在 **在线升级 → 配置** 里换加速站，默认 `
    | `version` | `release`（最新 v25.12.x tag）或 `snapshot-25.12`（跟随分支） |
    | `gcc_version` | `13` / `14` / `15` / `16` |
    | `ccache` | 是否启用 ccache |
-   | `build_options` | 额外开关，默认 `BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y ENABLE_BBR3=y` |
+   | `build_options` | 额外开关，默认 `BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_LTO=y`（和 sbwml 一致；要开 BBRv3 就在末尾加 `ENABLE_BBR3=y`） |
    | `lan_addr` / `root_password` | 默认 LAN 地址与 root 密码 |
    | `release_tag` | 发布到哪个 tag，留空则 release→`X86_64`、snapshot→`X86_64-snapshot` |
 
@@ -117,7 +117,7 @@ GitHub 下载慢可以在 **在线升级 → 配置** 里换加速站，默认 `
 
 ```sh
 mkdir -p ~/build && cd ~/build
-USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y ENABLE_BBR3=y \
+USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_LTO=y \
   bash /path/to/ZeroWrt/zerowrt/build.sh release x86_64
 ```
 
@@ -171,7 +171,32 @@ USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y ENABLE_BBR3=y 
 `ENABLE_UPX=y` 会把 [`zerowrt/generic/upx_list.txt`](zerowrt/generic/upx_list.txt) 放到源码根目录，
 UPX 补丁就会按这个清单压缩对应二进制（默认不开）。
 
-### 工具链缓存
+### apk 签名密钥
+
+[`zerowrt/patch/key2.tar.gz`](zerowrt/patch/key2.tar.gz) 里是**本项目自己的** EC P-256 密钥（不是
+sbwml 的）：
+
+| 文件 | 用途 |
+| --- | --- |
+| `private-key.pem` | `apk mkndx --sign` 给 `packages.adb` 签名 |
+| `public-key.pem` | 由 `package/base-files` 装进固件的 `/etc/apk/keys/`，设备只信任它 |
+| `kmod-sign` | 重打包 kmod 时重建并签名索引的脚本（`bash kmod-sign <包目录>`） |
+
+原理在 `rules.mk` 里写死了：`BUILD_KEY_APK_SEC=$(TOPDIR)/private-key.pem`、
+`BUILD_KEY_APK_PUB=$(TOPDIR)/public-key.pem`，所以 `build.sh` 只要把这两个文件解到源码树根目录，
+`CONFIG_SIGNED_PACKAGES`（默认 y，`build.sh` 检测到私钥时会显式写进 `.config`）就会让
+`package/Makefile` 的 `apk mkndx --sign` 用你的私钥签名。
+
+换一套钥匙（在本机 Linux/macOS 上执行）：
+
+```sh
+openssl ecparam -genkey -name prime256v1 -noout -out private-key.pem
+openssl ec -in private-key.pem -pubout -out public-key.pem
+tar --owner=0 --group=0 -czf key2.tar.gz ./kmod-sign ./private-key.pem ./public-key.pem
+```
+
+> ⚠️ 私钥在仓库里，等于任何拿到它的人都能签出你的固件会信任的包。仓库建议保持 private，
+> 或者把 `key2.tar.gz` 换成 GH secret / private release 资产再让 `build.sh` 去取。
 
 工具链单独放在 **[MinimaxFlora/openwrt_caches](https://github.com/MinimaxFlora/openwrt_caches)**
 里预编译，命名规则：
@@ -217,6 +242,7 @@ zerowrt/
     kernel-6.12/lrng/                 # LRNG 补丁 30 个 (011-LRNG-*)
     kernel-6.12/btf/                  # BTF 告警/尺寸校验 2 个 (990/991)
     generic-25.12/                    # openwrt 通用补丁 15 个 (0001~0015)
+    key2.tar.gz                       # apk 签名密钥 (私钥/公钥/kmod-sign 脚本)
     frpc/ natmap/                     # LuCI 插件补丁
 tags/openwrt-tag.sh                   # 抓取最新 v25.12.x tag
 tags/v25                              # 当前使用的 tag 版本号

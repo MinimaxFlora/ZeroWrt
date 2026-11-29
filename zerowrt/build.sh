@@ -251,6 +251,20 @@ if [ ! -d openwrt ]; then
 fi
 cd openwrt || exit 1
 
+# ---------------------------------------------------------------------------
+# apk 签名密钥
+#   rules.mk: BUILD_KEY_APK_SEC=$(TOPDIR)/private-key.pem / ..._PUB=$(TOPDIR)/public-key.pem
+#   private-key.pem 用来给 packages.adb 签名, public-key.pem 会被 package/base-files
+#   装进固件的 /etc/apk/keys/, 所以两个都必须放在源码树根目录。
+# ---------------------------------------------------------------------------
+if curl -fsS "$mirror/zerowrt/patch/key2.tar.gz" -o key2.tar.gz; then
+    tar zxf key2.tar.gz && rm -f key2.tar.gz
+    echo -e "${GREEN_COLOR}apk keys:${RES} $(ls -1 private-key.pem public-key.pem 2>/dev/null | tr '\n' ' ')"
+else
+    rm -f key2.tar.gz
+    echo -e "${YELLOW_COLOR}key2.tar.gz not found, packages.adb will not be signed${RES}"
+fi
+
 # kernel version (for the build summary)
 kernel_patch=$(awk -F' = ' '/^LINUX_VERSION-6\.12/ {print $2; exit}' target/linux/generic/kernel-6.12 2>/dev/null || true)
 kernel_version="6.12${kernel_patch}"
@@ -370,6 +384,11 @@ if [ "$ENABLE_OTA" = "y" ] && [ "$version" = "release" ]; then
     grep -q '^CONFIG_PACKAGE_luci-app-ota=y' .config || echo 'CONFIG_PACKAGE_luci-app-ota=y' >> .config
 fi
 
+# apk 签名: 源码树里有 private-key.pem (key2.tar.gz 解出来的) 才签 packages.adb
+if [ -f private-key.pem ]; then
+    echo 'CONFIG_SIGNED_PACKAGES=y' >> .config
+fi
+
 # bpf
 curl -fsS "$mirror/zerowrt/generic/config-bpf" >> .config || {
     echo -e "${RED_COLOR}Failed to download zerowrt/generic/config-bpf${RES}"
@@ -454,8 +473,7 @@ echo -e "CONFIG_GCC_USE_VERSION_${gcc_version}=y\n" >> .config
 [ "$NO_KMOD" = "y" ] && sed -i '/CONFIG_ALL_KMODS=y/d; /CONFIG_ALL_NONSHARED=y/d' .config
 
 # ccache
-if [ "$ENABLE_CCACHE" = "y" ]; then
-    echo "CONFIG_CCACHE=y" >> .config
+if [ "$ENABLE_CCACHE" = "y" ]; then    echo "CONFIG_CCACHE=y" >> .config
     [ "$(whoami)" = "runner" ] && echo "CONFIG_CCACHE_DIR=\"/builder/.ccache\"" >> .config
     tools_suffix="_ccache"
 fi

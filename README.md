@@ -112,7 +112,7 @@ Local build (Linux):
 
 ```sh
 mkdir -p ~/build && cd ~/build
-USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y ENABLE_BBR3=y \
+USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_LTO=y \
   bash /path/to/ZeroWrt/zerowrt/build.sh release x86_64
 ```
 
@@ -160,6 +160,33 @@ default (0015).
 `ENABLE_UPX=y` places [`zerowrt/generic/upx_list.txt`](zerowrt/generic/upx_list.txt) at the source
 root, which is what the UPX patches key on (off by default).
 
+### apk signing keys
+
+[`zerowrt/patch/key2.tar.gz`](zerowrt/patch/key2.tar.gz) holds **this project's own** EC P-256 key
+pair (not sbwml's):
+
+| File | Purpose |
+| --- | --- |
+| `private-key.pem` | signs `packages.adb` via `apk mkndx --sign` |
+| `public-key.pem` | installed by `package/base-files` into `/etc/apk/keys/` — the device trusts it |
+| `kmod-sign` | helper that rebuilds and signs the index when repackaging kmods (`bash kmod-sign <dir>`) |
+
+`rules.mk` hardcodes `BUILD_KEY_APK_SEC=$(TOPDIR)/private-key.pem` and
+`BUILD_KEY_APK_PUB=$(TOPDIR)/public-key.pem`, so unpacking both at the source root is enough for
+`package/Makefile` to sign with your key (`CONFIG_SIGNED_PACKAGES`, default y, is written explicitly
+by `build.sh` when the private key is present).
+
+Rotate the key like this:
+
+```sh
+openssl ecparam -genkey -name prime256v1 -noout -out private-key.pem
+openssl ec -in private-key.pem -pubout -out public-key.pem
+tar --owner=0 --group=0 -czf key2.tar.gz ./kmod-sign ./private-key.pem ./public-key.pem
+```
+
+> ⚠️ The private key lives in the repo, so anyone with access can sign packages your firmware
+> trusts. Keep the repo private, or move `key2.tar.gz` to a GH secret / private release asset.
+
 ### Toolchain cache
 
 Prebuilt toolchains live in **[MinimaxFlora/openwrt_caches](https://github.com/MinimaxFlora/openwrt_caches)**:
@@ -206,6 +233,7 @@ zerowrt/
     kernel-6.12/lrng/                 # 30 LRNG patches (011-LRNG-*)
     kernel-6.12/btf/                  # 2 BTF patches (990/991)
     generic-25.12/                    # 15 generic OpenWrt patches (0001~0015)
+    key2.tar.gz                       # apk signing keys (private/public + kmod-sign)
     frpc/ natmap/                     # LuCI plugin patches
 tags/openwrt-tag.sh                   # fetch the latest v25.12.x tag
 tags/v25                              # tag currently in use

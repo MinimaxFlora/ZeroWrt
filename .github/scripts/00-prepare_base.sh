@@ -66,15 +66,15 @@ sed -i "/TARGET_CFLAGS +=/ s/\$/ -ffat-lto-objects/" package/libs/openssl/Makefi
 
 # nghttp3：HTTP/3 协议库
 rm -rf feeds/packages/libs/nghttp3
-git clone --depth=1 https://github.com/package_libs_nghttp3 package/libs/nghttp3
+git clone --depth=1 https://github.com/sbwml/package_libs_nghttp3 package/libs/nghttp3
 
 # ngtcp2：QUIC 协议库
 rm -rf feeds/packages/libs/ngtcp2
-git clone --depth=1 https://github.com/package_libs_ngtcp2 package/libs/ngtcp2
+git clone --depth=1 https://github.com/sbwml/package_libs_ngtcp2 package/libs/ngtcp2
 
 # curl：启用 HTTP/3，修复 Passwall time_pretransfer 检测
 rm -rf feeds/packages/net/curl
-git clone --depth=1 https://github.com/feeds_packages_net_curl feeds/packages/net/curl
+git clone --depth=1 https://github.com/sbwml/feeds_packages_net_curl feeds/packages/net/curl
 
 # 替换 Docker 管理界面及核心组件
 rm -rf feeds/luci/applications/luci-app-dockerman

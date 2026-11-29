@@ -212,7 +212,7 @@ clang 模式下 [`05-fix-source.sh`](zerowrt/scripts/05-fix-source.sh) 还要处
 | 0003 | UCI 配置文件保持可读写 |
 | 0004 | 支持从本地源安装 kmod |
 | 0005 | kernel 支持 clang 编译（`CONFIG_KERNEL_CC` + `LLVM=1`） |
-| 0006 | 加 `CONFIG_KERNEL_LRNG` / BTF 的 `Kernel/Configure` hook（我们的 LRNG 走 `config-6.12`，见下） |
+| 0006 | **已裁剪**：只保留 `config KERNEL_LRNG` 定义，删掉往 `kernel-defaults.mk` 追加 `CONFIG_LRNG*` / BTF 的 hunk（那会让 choice 符号重复 → kconfig 交互提问） |
 | 0007 | 补 linux 6.11 缺的 config |
 | 0008 | meson 交叉编译 platform 变量 |
 | 0009 / 0011 | squashfs4 支持 lz4/zstd，镜像支持 squashfs-zstd |

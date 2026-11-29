@@ -230,7 +230,7 @@ being compiled with clang (patches under [`zerowrt/patch/clang/`](zerowrt/patch/
 [`00-prepare_base.sh`](zerowrt/scripts/00-prepare_base.sh) applies 15 OpenWrt patches in numeric
 order ([`zerowrt/patch/generic-25.12/`](zerowrt/patch/generic-25.12)): UPX tools + rootfs
 compression (0001/0002), r/w UCI files (0003), local kmod source (0004), kernel clang support
-(0005), the `CONFIG_KERNEL_LRNG` / BTF `Kernel/Configure` hook (0006 — LRNG uses `config-6.12` instead),
+(0005), the trimmed `CONFIG_KERNEL_LRNG` hook (0006 — the `kernel-defaults.mk` hunk was removed),
 missing 6.11 config (0007), meson platform variable (0008), squashfs lz4/zstd (0009/0011),
 PREEMPT_RT (0010), module symvers (0012), gcc 16 (0013), mold 2.41.0 (0014), lz4 by default (0015).
 

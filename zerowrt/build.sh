@@ -454,10 +454,13 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
 fi
 
 # kernel - enable LRNG
-# 内核开关由 01-prepare_base-mainline.sh 写进 target/linux/generic/config-<ver>(原始内核符号),
-# 这里只关掉老的 urandom 采集: 有 LRNG 之后 urandom-seed / urngd 没用了
+# 真正干活的是 generic-25.12/0006 补丁: 它给 OpenWrt 加了 config KERNEL_LRNG,
+# 并在 include/kernel-defaults.mk 里挂了 hook —— CONFIG_KERNEL_LRNG=y 时把
+# CONFIG_LRNG / CONFIG_LRNG_DEV_IF / CONFIG_LRNG_JENT / CONFIG_LRNG_CPU /
+# CONFIG_LRNG_SELFTEST 等全部写进内核的 .config.set, 不需要改 config-6.12。
 if [ "$ENABLE_LRNG" = "y" ]; then
     echo -e "\n# Kernel - LRNG" >> .config
+    echo "CONFIG_KERNEL_LRNG=y" >> .config
     echo "# CONFIG_PACKAGE_urandom-seed is not set" >> .config
     echo "# CONFIG_PACKAGE_urngd is not set" >> .config
 fi

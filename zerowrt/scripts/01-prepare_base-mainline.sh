@@ -84,24 +84,10 @@ pushd target/linux/generic/hack-6.12
     [ "$n" -eq 30 ] || { echo "LRNG 补丁数量不对: $n / 30"; exit 1; }
     echo "  LRNG: $n patch(es)"
 
-    # LRNG 的选项是内核原始符号(config-6.12), 不是 OpenWrt .config 里的 KERNEL_ 包装
-    conf=target/linux/generic/config-6.12
-    if [ -f "$conf" ] && ! grep -q '^CONFIG_LRNG=y' "$conf"; then
-        cat >> "$conf" <<'EOF'
-
-# LRNG (ZeroWrt, 参考 QiuSimons/YAOF)
-# CONFIG_RANDOM_DEFAULT_IMPL is not set
-CONFIG_LRNG=y
-CONFIG_LRNG_DEV_IF=y
-# CONFIG_LRNG_IRQ is not set
-CONFIG_LRNG_JENT=y
-CONFIG_LRNG_CPU=y
-# CONFIG_LRNG_SCHED is not set
-CONFIG_LRNG_SELFTEST=y
-# CONFIG_LRNG_SELFTEST_PANIC is not set
-EOF
-        echo "  LRNG: config-6.12 options appended"
-    fi
+# 注意: 这里不写 target/linux/generic/config-6.12。
+# generic-25.12/0006 补丁已经给 OpenWrt 加了 config KERNEL_LRNG, 并在
+# include/kernel-defaults.mk 里挂了 Kernel/Configure hook: 只要 .config 里有
+# CONFIG_KERNEL_LRNG=y (build.sh 负责写), 就会把 CONFIG_LRNG_* 全部塞进内核 .config.set。
 
 # BTF: 关掉 BTF 模块告警 + 跳过 struct module 尺寸校验
 curl -fsS "$mirror/zerowrt/patch/kernel-6.12/btf/990-btf-silence-btf-module-warning-messages.patch" > "target/linux/generic/hack-6.12/990-btf-silence-btf-module-warning-messages.patch"

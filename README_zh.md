@@ -20,7 +20,7 @@
 - 源码：`openwrt/openwrt`，`release` 用最新的 `v25.12.x` tag，`snapshot` 跟 `openwrt-25.12` 分支
 - 内核：**6.12**
 - 目标：`x86/64`（generic，EFI），产物 `*-squashfs-combined-efi.img.gz`
-- 工具链：**gcc 13 / 14 / 15 / 16** 可选（默认 15），musl
+- 工具链：**gcc 14 / 15 / 16** 可选（默认 15），musl
 - 构建：GitHub Actions，每周五 18:00 UTC 定时 + 手动触发
 - 默认地址 `10.0.0.1`，用户名 `root`，密码 `password`（首次登录后请立刻改掉）
 
@@ -105,7 +105,7 @@ GitHub 下载慢可以在 **在线升级 → 配置** 里换加速站，默认 `
    | --- | --- |
    | `device` | 设备，目前只有 `x86_64` |
    | `version` | `release`（最新 v25.12.x tag）或 `snapshot-25.12`（跟随分支） |
-   | `gcc_version` | `13` / `14` / `15` / `16` |
+   | `gcc_version` | `14` / `15` / `16` |
    | `ccache` | 是否启用 ccache |
    | `build_options` | 额外开关，默认 `BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_LTO=y`（和 sbwml 完全一致；BBRv3 无条件内置，不需要开关） |
    | `lan_addr` / `root_password` | 默认 LAN 地址与 root 密码 |
@@ -290,7 +290,7 @@ tar --owner=0 --group=0 -czf key2.tar.gz ./kmod-sign ./private-key.pem ./public-
 里预编译，命名规则：
 
 ```
-toolchain_{musl|glibc}_{x86_64|aarch64_generic}_gcc-{13|14|15|16}[_ccache].tar.zst
+toolchain_{musl|glibc}_{x86_64|aarch64_generic}_gcc-{14|15|16}[_ccache].tar.zst
 ```
 
 `BUILD_FAST=y` 时 `build.sh` 会先尝试下载对应的包（release tag `openwrt-25.12`），
@@ -299,7 +299,7 @@ toolchain_{musl|glibc}_{x86_64|aarch64_generic}_gcc-{13|14|15|16}[_ccache].tar.z
 
 ### 关于 gcc 16
 
-25.12 源码自带 gcc 13/14/15，gcc 16 需要
+25.12 源码自带 gcc 14/15，gcc 16 需要
 [`zerowrt/patch/generic-25.12/0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/generic-25.12/0013-toolchain-gcc-add-support-for-GCC-16.patch)，
 这个补丁由 `00-prepare_base.sh` 无条件应用（和上游 sbwml 的做法一致）。另外
 [`05-fix-source.sh`](zerowrt/scripts/05-fix-source.sh) 会针对 gcc 15/16 补上 xl2tpd、elfutils、

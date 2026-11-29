@@ -25,7 +25,6 @@ on:
         default: '15'
         type: choice
         options:
-          - '13'
           - '14'
           - '15'
           - '16'

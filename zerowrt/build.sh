@@ -10,7 +10,7 @@
 #   bash build.sh snapshot-25.12 x86_64   # 克隆 openwrt-25.12 开发分支
 #
 # 常用环境变量 / Environment
-#   USE_GCC13=y | USE_GCC14=y | USE_GCC15=y | USE_GCC16=y   gcc 版本, 默认 15
+#   USE_GCC14=y | USE_GCC15=y | USE_GCC16=y   gcc 版本, 默认 15
 #   ZEROWRT_GCC_VERSION=16  同上(优先级更高, 供工作流直接传版本号)
 #   BUILD_FAST=y        下载预制工具链 (MinimaxFlora/openwrt_caches)
 #   BUILD_TOOLCHAIN=y   只编译工具链, 打包到 toolchain-cache/ (供缓存仓库使用)
@@ -148,12 +148,10 @@ else
 fi
 
 #####################################
-#  gcc 版本: 13 / 14 / 15 / 16        #
+#  gcc 版本: 14 / 15 / 16             #
 #####################################
-# 25.12 自带 gcc 13/14/15, gcc 16 由 0013-toolchain-gcc-add-support-for-GCC-16.patch 引入
-if [ -n "$USE_GCC13" ]; then
-    requested_gcc=13
-elif [ -n "$USE_GCC14" ]; then
+# 25.12 自带 gcc 14/15, gcc 16 由 0013-toolchain-gcc-add-support-for-GCC-16.patch 引入
+if [ -n "$USE_GCC14" ]; then
     requested_gcc=14
 elif [ -n "$USE_GCC15" ]; then
     requested_gcc=15
@@ -163,14 +161,14 @@ fi
 gcc_version="${ZEROWRT_GCC_VERSION:-${requested_gcc:-15}}"
 
 case "$gcc_version" in
-    13|14|15|16) ;;
+    14|15|16) ;;
     *)
-        echo -e "${RED_COLOR}Unsupported gcc version: '$gcc_version' (expected: 13, 14, 15, 16)${RES}"
+        echo -e "${RED_COLOR}Unsupported gcc version: '$gcc_version' (expected: 14, 15, 16)${RES}"
         exit 1
         ;;
 esac
 
-unset USE_GCC13 USE_GCC14 USE_GCC15 USE_GCC16
+unset USE_GCC14 USE_GCC15 USE_GCC16
 export "USE_GCC${gcc_version}=y"
 export gcc_version
 

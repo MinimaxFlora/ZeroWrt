@@ -22,7 +22,7 @@ compiles, and uploads the result to a release. The layout mirrors
   `openwrt-25.12` branch
 - Kernel: **6.12**
 - Target: `x86/64` (generic, EFI), image `*-squashfs-combined-efi.img.gz`
-- Toolchain: **gcc 13 / 14 / 15 / 16** selectable (default 15), musl
+- Toolchain: **gcc 14 / 15 / 16** selectable (default 15), musl
 - Build time: GitHub Actions, weekly schedule (Friday 18:00 UTC) plus manual dispatch
 - Default address `10.0.0.1`, user `root`, password `password`
   (change it right after the first login)
@@ -104,7 +104,7 @@ The device key must match between `build.json` and the index — for x86 that is
    [`zerowrt/25-config-common`](zerowrt/25-config-common) (packages) or
    [`zerowrt/scripts/`](zerowrt/scripts) (source patches, extra repositories).
 3. Run **Actions → Build release → Run workflow**. Inputs: `device` (`x86_64`), `version`
-   (`release` / `snapshot-25.12`), `gcc_version` (`13` / `14` / `15` / `16`), `ccache`,
+   (`release` / `snapshot-25.12`), `gcc_version` (`14` / `15` / `16`), `ccache`,
    `build_options`, `lan_addr`, `root_password`, `release_tag`.
 4. The job publishes to the selected release tag (default `X86_64`); build logs stay with the run.
 
@@ -266,7 +266,7 @@ tar --owner=0 --group=0 -czf key2.tar.gz ./kmod-sign ./private-key.pem ./public-
 Prebuilt toolchains live in **[MinimaxFlora/openwrt_caches](https://github.com/MinimaxFlora/openwrt_caches)**:
 
 ```
-toolchain_{musl|glibc}_{x86_64|aarch64_generic}_gcc-{13|14|15|16}[_ccache].tar.zst
+toolchain_{musl|glibc}_{x86_64|aarch64_generic}_gcc-{14|15|16}[_ccache].tar.zst
 ```
 
 With `BUILD_FAST=y`, `build.sh` tries the matching archive from release tag `openwrt-25.12` first.
@@ -275,7 +275,7 @@ Override the location with `ZEROWRT_TOOLCHAIN_URL`.
 
 ### About gcc 16
 
-The 25.12 tree ships gcc 13/14/15; gcc 16 needs
+The 25.12 tree ships gcc 14/15; gcc 16 needs
 [`zerowrt/patch/generic-25.12/0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/generic-25.12/0013-toolchain-gcc-add-support-for-GCC-16.patch),
 applied unconditionally by `00-prepare_base.sh` (same approach as upstream sbwml).
 [`05-fix-source.sh`](zerowrt/scripts/05-fix-source.sh) adds the gcc 15/16 fixes for xl2tpd,

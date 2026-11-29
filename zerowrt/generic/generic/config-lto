@@ -1,0 +1,6 @@
+
+### 垃圾回收优化 ###
+CONFIG_USE_GC_SECTIONS=y
+
+### 链接时优化（LTO）###
+CONFIG_USE_LTO=y

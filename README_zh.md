@@ -107,7 +107,7 @@ GitHub 下载慢可以在 **在线升级 → 配置** 里换加速站，默认 `
    | `version` | `release`（最新 v25.12.x tag）或 `snapshot-25.12`（跟随分支） |
    | `gcc_version` | `13` / `14` / `15` / `16` |
    | `ccache` | 是否启用 ccache |
-   | `build_options` | 额外开关，默认 `BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_LTO=y`（和 sbwml 一致；要开 BBRv3 就在末尾加 `ENABLE_BBR3=y`） |
+   | `build_options` | 额外开关，默认 `BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_LTO=y`（和 sbwml 完全一致；BBRv3 无条件内置，不需要开关） |
    | `lan_addr` / `root_password` | 默认 LAN 地址与 root 密码 |
    | `release_tag` | 发布到哪个 tag，留空则 release→`X86_64`、snapshot→`X86_64-snapshot` |
 
@@ -127,11 +127,14 @@ USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_L
 仓库里，由 [`01-prepare_base-mainline.sh`](zerowrt/scripts/01-prepare_base-mainline.sh) 用
 `pushd` + `curl -Os` 逐个落到 `target/linux/generic/` 下，文件名前缀决定应用顺序。
 
-| 开关 | 补丁 | 落盘位置 | 作用 |
-| --- | --- | --- | --- |
-| `ENABLE_BBR3=y` | `010-bbr3-0001…0020`（20 个） | `backport-6.12/` | 原地把 `net/ipv4/tcp_bbr.c` 升级成 **BBRv3** |
-| `ENABLE_LRNG=y` | `011-LRNG-0000…0029`（30 个） | `hack-6.12/` | Linux 随机数新实现 **LRNG**，选项写进 `config-6.12` |
-| 始终 | `990-btf-…`、`991-skip-…` | `hack-6.12/` | 关掉 BTF 模块告警、跳过 `struct module` 尺寸校验 |
+| 补丁 | 落盘位置 | 作用 |
+| --- | --- | --- |
+| `010-bbr3-0001…0020`（20 个） | `backport-6.12/` | 原地把 `net/ipv4/tcp_bbr.c` 升级成 **BBRv3** |
+| `011-LRNG-0000…0029`（30 个） | `hack-6.12/` | Linux 随机数新实现 **LRNG**，选项写进 `config-6.12` |
+| `990-btf-…`、`991-skip-…` | `hack-6.12/` | 关掉 BTF 模块告警、跳过 `struct module` 尺寸校验 |
+
+**三组都是默认无条件应用的**（和 r4s 一样），没有任何开关；`ENABLE_LRNG=y` 只影响
+`urandom-seed` / `urngd` 这两个老采集包的取舍。
 
 补丁来源是 [QiuSimons/YAOF](https://github.com/QiuSimons/YAOF) 的 6.12 系列（固定在 commit
 `21d65ea`），命名改成 r4s 的 `010-bbr3-` / `011-LRNG-` 前缀，方便和上游对照。
@@ -139,16 +142,42 @@ USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_L
 几个要点：
 
 - **BBRv3 不新增配置符号**。补丁把算法名保留成 `bbr`，所以配置侧仍然是
-  `CONFIG_TCP_CONG_BBR`（由 `kmod-tcp-bbr` 拉出来），`/etc/sysctl.d/12-tcp-bbr.conf` 里那句
-  `net.ipv4.tcp_congestion_control=bbr` 生效时跑的就是 v3。`ENABLE_BBR3=y` 会自动补上
-  `CONFIG_PACKAGE_kmod-tcp-bbr=y`。
+  `CONFIG_TCP_CONG_BBR`（由 `CONFIG_PACKAGE_kmod-tcp-bbr=y` 拉出来，
+  [`25-config-common`](zerowrt/25-config-common) 里本来就有），
+  `/etc/sysctl.d/12-tcp-bbr.conf` 里那句 `net.ipv4.tcp_congestion_control=bbr` 生效时跑的就是 v3。
 - **LRNG 必须放 `hack/`**。这一套里 `0026~0029` 是 undo/revert 补丁，要回退 OpenWrt 自带的
   backport，只有在 backport → pending → hack 的最后一步应用才成立。
 - 之前版本里那句 `CONFIG_KERNEL_LRNG=y` 是无效的：`config/Config-kernel.in` 里没有这个
   wrapper，kconfig 直接忽略。真正的开关是内核原始符号 `CONFIG_LRNG`，写在
   `target/linux/generic/config-6.12` 里。
-- 两者都是整棵内核级别的改动，**会明显拉长内核编译时间**；只想快速出一个固件时，把
-  `ENABLE_LRNG` / `ENABLE_BBR3` 去掉即可。
+- 两者都是整棵内核级别的改动，**会明显拉长内核编译时间**。真要临时关掉，得在
+  [`01-prepare_base-mainline.sh`](zerowrt/scripts/01-prepare_base-mainline.sh) 里把对应的
+  `pushd …/curl …/popd` 段注释掉（没有给它们做开关，就是为了和 r4s 保持一致）。
+
+### 内核用 clang 编译（KERNEL_CLANG_LTO）
+
+`generic-25.12/0005-kernel-Add-support-for-llvm-clang-compiler.patch` 是这套东西的基础，它改了三处：
+
+| 文件 | 改动 |
+| --- | --- |
+| `config/Config-devel.in` | 新增 `CONFIG_KERNEL_CC`（string，默认 `$(TARGET_CC)`，只在 `DEVEL` 下可见） |
+| `include/kernel.mk` | `KERNEL_CC?=$(call qstrip,$(CONFIG_KERNEL_CC))`；值里含 `clang` 时给 `KERNEL_MAKE_FLAGS` 追加 `LD="ld.lld" LLVM=1 LLVM_IAS=1`（`clang-18` 这种会推导成 `ld.lld-18`） |
+| `include/package.mk` | 含 `clang` 时 `MAKE := $(KERNEL_MAKE)`，让 out-of-tree kmod 也走同一套 flags |
+
+所以 `build.sh` 在 `KERNEL_CLANG_LTO=y` 时只写三行 `.config`：
+
+```ini
+CONFIG_KERNEL_CC="clang"          # 开了 ccache 就是 "ccache clang"
+CONFIG_EXTRA_OPTIMIZATION=""      # OpenWrt 默认的 -falign-functions=32 是 gcc 专用，clang 会报错
+# CONFIG_PACKAGE_kselftests-bpf is not set   # 这个包在 clang 下编不过
+```
+
+依赖三件事：`CONFIG_DEVEL=y`（build.sh 会写）、主机上有 `clang` + `ld.lld`（工作流用
+`MinimaxFlora/actions@install-llvm` 装 clang 22）、内核支持 `LLVM=1`（6.12 支持）。
+
+> 名字叫 CLANG_LTO，实际做的是**把内核换成 clang/LLVM 工具链编译**，并没有打开内核 LTO。
+> 真要 ThinLTO 还得在内核配置里加 `CONFIG_LTO_CLANG_THIN=y`，那个组合更容易踩坑，这里按
+> r4s 的做法没开。
 
 ### generic-25.12 系列补丁
 

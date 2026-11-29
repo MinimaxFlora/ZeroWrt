@@ -16,7 +16,7 @@
 #   BUILD_TOOLCHAIN=y   只编译工具链, 打包到 toolchain-cache/ (供缓存仓库使用)
 #   BUILD=n             只生成 .config, 不编译
 #   ENABLE_LTO / ENABLE_MOLD / ENABLE_BPF / ENABLE_GLIBC / ENABLE_CCACHE / ENABLE_OTA
-#   ENABLE_LRNG / ENABLE_BBR3 / ENABLE_UPX / ENABLE_DPDK / KERNEL_CLANG_LTO / NO_KMOD
+#   ENABLE_LRNG / ENABLE_UPX / ENABLE_DPDK / KERNEL_CLANG_LTO / NO_KMOD
 #   LAN=10.0.0.1  ROOT_PASSWORD=xxx
 #   ZEROWRT_MIRROR=<url>   配置与脚本的下载源, 默认 raw.githubusercontent.com
 #   ZEROWRT_TOOLCHAIN_URL=<url> 工具链缓存地址, 默认 MinimaxFlora/openwrt_caches
@@ -183,7 +183,6 @@ export \
     ENABLE_DPDK=$ENABLE_DPDK \
     ENABLE_GLIBC=$ENABLE_GLIBC \
     ENABLE_LRNG=$ENABLE_LRNG \
-    ENABLE_BBR3=$ENABLE_BBR3 \
     ENABLE_OTA=$ENABLE_OTA \
     KERNEL_CLANG_LTO=$KERNEL_CLANG_LTO \
     ROOT_PASSWORD=$ROOT_PASSWORD \
@@ -227,7 +226,6 @@ print_status "ENABLE_MOLD"    "$ENABLE_MOLD"
 print_status "ENABLE_BPF"     "$ENABLE_BPF"  "$GREEN_COLOR" "$RED_COLOR"
 print_status "ENABLE_LTO"     "$ENABLE_LTO"  "$GREEN_COLOR" "$RED_COLOR"
 print_status "ENABLE_LRNG"    "$ENABLE_LRNG" "$GREEN_COLOR" "$RED_COLOR"
-print_status "ENABLE_BBR3"    "$ENABLE_BBR3" "$GREEN_COLOR" "$RED_COLOR"
 print_status "ENABLE_UPX"     "$ENABLE_UPX"
 print_status "ENABLE_CCACHE"  "$ENABLE_CCACHE"
 print_status "KERNEL_CLANG_LTO" "$KERNEL_CLANG_LTO" "$GREEN_COLOR" "$YELLOW_COLOR"
@@ -437,11 +435,22 @@ if [ "$ENABLE_MOLD" = "y" ]; then
     curl -fsS "$mirror/zerowrt/generic/config-mold" >> .config || echo 'CONFIG_USE_MOLD=y' >> .config
 fi
 
-# kernel - CLANG + LTO
+# kernel - CLANG
+# 依赖 generic-25.12/0005 补丁 (它加了 CONFIG_KERNEL_CC, 并在 KERNEL_CC 含 clang 时给
+# KERNEL_MAKE_FLAGS 带上 LD="ld.lld" LLVM=1 LLVM_IAS=1, 同时让 kmod 也走同一套 make flags)。
+# 所以这里只需要: DEVEL (下面会写) + CONFIG_KERNEL_CC + 关掉 gcc 专属的 EXTRA_OPTIMIZATION。
 if [ "$KERNEL_CLANG_LTO" = "y" ]; then
-    echo '# Kernel - CLANG LTO' >> .config
-    echo 'CONFIG_KERNEL_CC="clang"' >> .config
+    echo -e "\n# Kernel - CLANG" >> .config
+    if [ "$ENABLE_CCACHE" = "y" ]; then
+        echo 'CONFIG_KERNEL_CC="ccache clang"' >> .config
+    else
+        echo 'CONFIG_KERNEL_CC="clang"' >> .config
+    fi
+    # OpenWrt 默认的 -falign-functions=32 之类是 gcc 专用, clang 会报错
     echo 'CONFIG_EXTRA_OPTIMIZATION=""' >> .config
+    # kselftests-bpf 在 clang 下编不过
+    echo '# CONFIG_PACKAGE_kselftests-bpf is not set' >> .config
+    command -v clang >/dev/null 2>&1 || echo -e "${YELLOW_COLOR}WARNING: clang not found, kernel would fail to build${RES}"
 fi
 
 # kernel - enable LRNG
@@ -454,11 +463,9 @@ if [ "$ENABLE_LRNG" = "y" ]; then
 fi
 
 # kernel - enable BBRv3
-# 补丁由 01-prepare_base-mainline.sh 打(原地升级 tcp_bbr.c), 这里保证 kmod-tcp-bbr 被选中:
+# 补丁由 01-prepare_base-mainline.sh 无条件打(原地升级 tcp_bbr.c), 这里只保证 kmod 被选中:
 # 该 kmod 会 modprobe tcp_bbr 并把 net.ipv4.tcp_congestion_control 设成 bbr
-if [ "$ENABLE_BBR3" = "y" ]; then
-    grep -q '^CONFIG_PACKAGE_kmod-tcp-bbr=y' .config || echo 'CONFIG_PACKAGE_kmod-tcp-bbr=y' >> .config
-fi
+grep -q '^CONFIG_PACKAGE_kmod-tcp-bbr=y' .config || echo 'CONFIG_PACKAGE_kmod-tcp-bbr=y' >> .config
 
 # gcc config
 echo -e "\n# gcc ${gcc_version}" >> .config

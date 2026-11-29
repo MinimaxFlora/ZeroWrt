@@ -19,9 +19,9 @@ git clone --depth=1 -b openwrt-25.12 https://github.com/MinimaxFlora/autocore pa
 sed -ie 's/^\(.\).*vermagic$/\1cp $(TOPDIR)\/.vermagic $(LINUX_DIR)\/.vermagic/' include/kernel-defaults.mk
 grep HASH target/linux/generic/kernel-6.12 | awk -F'HASH-' '{print $2}' | awk '{print $1}' | md5sum | awk '{print $1}' > .vermagic
 
-# BBRv3 - linux-6.12
-if [ "$ENABLE_BBR3" = "y" ]; then
-    pushd target/linux/generic/backport-6.12
+# BBRv3 - linux-6.12 (默认无条件应用, 和 r4s 一样; 由 25-config-common 里的
+# CONFIG_PACKAGE_kmod-tcp-bbr=y 把它编成模块)
+pushd target/linux/generic/backport-6.12
     curl -Os "$mirror/zerowrt/patch/kernel-6.12/bbr3/010-bbr3-0001-net-tcp_bbr-broaden-app-limited-rate-sample-detectio.patch"
     curl -Os "$mirror/zerowrt/patch/kernel-6.12/bbr3/010-bbr3-0002-net-tcp_bbr-v2-shrink-delivered_mstamp-first_tx_msta.patch"
     curl -Os "$mirror/zerowrt/patch/kernel-6.12/bbr3/010-bbr3-0003-net-tcp_bbr-v2-snapshot-packets-in-flight-at-transmi.patch"
@@ -46,11 +46,9 @@ if [ "$ENABLE_BBR3" = "y" ]; then
     n=$(ls target/linux/generic/backport-6.12/010-bbr3-*.patch 2>/dev/null | wc -l)
     [ "$n" -eq 20 ] || { echo "BBRv3 补丁数量不对: $n / 20"; exit 1; }
     echo "  BBRv3: $n patch(es)"
-fi
 
-# LRNG - linux-6.12
-if [ "$ENABLE_LRNG" = "y" ]; then
-    pushd target/linux/generic/hack-6.12
+# LRNG - linux-6.12 (同样默认无条件应用)
+pushd target/linux/generic/hack-6.12
     curl -Os "$mirror/zerowrt/patch/kernel-6.12/lrng/011-LRNG-0000-000001-backport-scheduler-add.patch"
     curl -Os "$mirror/zerowrt/patch/kernel-6.12/lrng/011-LRNG-0001-LRNG-Entropy-Source-and-DRNG-Manager.patch"
     curl -Os "$mirror/zerowrt/patch/kernel-6.12/lrng/011-LRNG-0002-LRNG-allocate-one-DRNG-instance-per-NUMA-node.patch"
@@ -104,7 +102,6 @@ CONFIG_LRNG_SELFTEST=y
 EOF
         echo "  LRNG: config-6.12 options appended"
     fi
-fi
 
 # BTF: 关掉 BTF 模块告警 + 跳过 struct module 尺寸校验
 curl -fsS "$mirror/zerowrt/patch/kernel-6.12/btf/990-btf-silence-btf-module-warning-messages.patch" > "target/linux/generic/hack-6.12/990-btf-silence-btf-module-warning-messages.patch"

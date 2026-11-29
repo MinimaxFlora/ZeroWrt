@@ -124,11 +124,14 @@ patches live in the repo and
 `target/linux/generic/` with `pushd` + `curl -Os`, one file per line, so the filename prefix defines
 the apply order.
 
-| Flag | Patches | Target | Effect |
-| --- | --- | --- | --- |
-| `ENABLE_BBR3=y` | `010-bbr3-0001…0020` (20) | `backport-6.12/` | upgrades `net/ipv4/tcp_bbr.c` to **BBRv3** in place |
-| `ENABLE_LRNG=y` | `011-LRNG-0000…0029` (30) | `hack-6.12/` | **LRNG** random implementation; options go to `config-6.12` |
-| always | `990-btf-…`, `991-skip-…` | `hack-6.12/` | silence BTF module warnings, skip `struct module` size check |
+| Patches | Target | Effect |
+| --- | --- | --- |
+| `010-bbr3-0001…0020` (20) | `backport-6.12/` | upgrades `net/ipv4/tcp_bbr.c` to **BBRv3** in place |
+| `011-LRNG-0000…0029` (30) | `hack-6.12/` | **LRNG** random implementation; options go to `config-6.12` |
+| `990-btf-…`, `991-skip-…` | `hack-6.12/` | silence BTF module warnings, skip `struct module` size check |
+
+All three are applied **unconditionally by default** (same as r4s) — there is no flag;
+`ENABLE_LRNG=y` only decides whether the legacy `urandom-seed` / `urngd` packages are dropped.
 
 Content comes from **[QiuSimons/YAOF](https://github.com/QiuSimons/YAOF)**'s 6.12 series (pinned at
 `21d65ea`), renamed to r4s' `010-bbr3-` / `011-LRNG-` prefixes so the two can be compared line by
@@ -137,16 +140,43 @@ line.
 Notes:
 
 - BBRv3 adds no new config symbol — the algorithm keeps the name `bbr`, so the kernel symbol stays
-  `CONFIG_TCP_CONG_BBR` (pulled in by `kmod-tcp-bbr`) and
+  `CONFIG_TCP_CONG_BBR` (pulled in by `CONFIG_PACKAGE_kmod-tcp-bbr=y`, already present in
+  [`25-config-common`](zerowrt/25-config-common)) and
   `/etc/sysctl.d/12-tcp-bbr.conf`'s `net.ipv4.tcp_congestion_control=bbr` then selects v3.
-  `ENABLE_BBR3=y` also forces `CONFIG_PACKAGE_kmod-tcp-bbr=y`.
 - LRNG must land in `hack/`: patches `0026~0029` are undo/revert patches that cancel OpenWrt's own
   backports, which only works in the backport → pending → hack order.
 - The old `CONFIG_KERNEL_LRNG=y` line was a no-op: `config/Config-kernel.in` has no such wrapper, so
   kconfig dropped it. The real switch is the raw kernel symbol `CONFIG_LRNG` in
   `target/linux/generic/config-6.12`.
-- Both touch the whole kernel tree and slow the kernel build noticeably; drop the flags for a quick
-  test build.
+- Both touch the whole kernel tree and slow the kernel build noticeably. To disable one temporarily,
+  comment out its `pushd … popd` block in
+  [`01-prepare_base-mainline.sh`](zerowrt/scripts/01-prepare_base-mainline.sh) (no flags, on purpose,
+  to stay identical to r4s).
+
+### Kernel built with clang (`KERNEL_CLANG_LTO`)
+
+`generic-25.12/0005-kernel-Add-support-for-llvm-clang-compiler.patch` is what makes this possible:
+
+| File | Change |
+| --- | --- |
+| `config/Config-devel.in` | adds `CONFIG_KERNEL_CC` (string, default `$(TARGET_CC)`, only under `DEVEL`) |
+| `include/kernel.mk` | `KERNEL_CC?=$(call qstrip,$(CONFIG_KERNEL_CC))`; if it contains `clang`, appends `LD="ld.lld" LLVM=1 LLVM_IAS=1` to `KERNEL_MAKE_FLAGS` (`clang-18` maps to `ld.lld-18`) |
+| `include/package.mk` | when `KERNEL_CC` contains `clang`, `MAKE := $(KERNEL_MAKE)` so out-of-tree kmods use the same flags |
+
+So `build.sh` only writes three config lines for `KERNEL_CLANG_LTO=y`:
+
+```ini
+CONFIG_KERNEL_CC="clang"          # "ccache clang" when ccache is on
+CONFIG_EXTRA_OPTIMIZATION=""      # OpenWrt's default -falign-functions=32 is gcc-only
+# CONFIG_PACKAGE_kselftests-bpf is not set
+```
+
+Requires `CONFIG_DEVEL=y` (written by `build.sh`), `clang` + `ld.lld` on the host (the workflow uses
+`MinimaxFlora/actions@install-llvm`, clang 22) and a kernel that supports `LLVM=1` (6.12 does).
+
+> Despite the name, this only switches the kernel compiler to clang/LLVM — it does not enable kernel
+> LTO. Real ThinLTO would need `CONFIG_LTO_CLANG_THIN=y`, which is a much touchier combination and
+> is not enabled, following r4s.
 
 ### generic-25.12 patch series
 

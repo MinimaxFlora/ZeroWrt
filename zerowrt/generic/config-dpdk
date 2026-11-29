@@ -1,0 +1,4 @@
+
+# DPDK 高性能数据包处理框架
+CONFIG_PACKAGE_dpdk-tools=y
+CONFIG_PACKAGE_numactl=m

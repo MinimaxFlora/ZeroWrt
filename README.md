@@ -127,12 +127,12 @@ the apply order.
 | Patches | Target | Effect |
 | --- | --- | --- |
 | `010-bbr3-0001…0020` (20) | `backport-6.12/` | upgrades `net/ipv4/tcp_bbr.c` to **BBRv3** in place |
-| `011-LRNG-0000…0029` (30) | `hack-6.12/` | **LRNG** random implementation; kernel options come from the 0006 hook via `CONFIG_KERNEL_LRNG=y` |
+| `011-LRNG-0000…0029` (30) | `hack-6.12/` | **LRNG** random implementation; kernel options are written into `config-6.12` by `01` |
 | `990-btf-…`, `991-skip-…` | `hack-6.12/` | silence BTF module warnings, skip `struct module` size check |
 
 All three are applied **unconditionally by default** (same as r4s) — there is no flag.
-`ENABLE_LRNG=y` writes `CONFIG_KERNEL_LRNG=y` (which drives the 0006 hook below) and drops the
-legacy `urandom-seed` / `urngd` packages.
+`ENABLE_LRNG=y` makes `01` append the LRNG kernel options to `config-6.12` and drops the legacy
+`urandom-seed` / `urngd` packages.
 
 Content comes from **[QiuSimons/YAOF](https://github.com/QiuSimons/YAOF)**'s 6.12 series (pinned at
 `21d65ea`), renamed to r4s' `010-bbr3-` / `011-LRNG-` prefixes so the two can be compared line by
@@ -146,12 +146,15 @@ Notes:
   `/etc/sysctl.d/12-tcp-bbr.conf`'s `net.ipv4.tcp_congestion_control=bbr` then selects v3.
 - LRNG must land in `hack/`: patches `0026~0029` are undo/revert patches that cancel OpenWrt's own
   backports, which only works in the backport → pending → hack order.
-- **The kernel LRNG options are not written into `config-6.12`.** `generic-25.12/0006` adds
-  `config KERNEL_LRNG` to OpenWrt and hooks `Kernel/Configure` in `include/kernel-defaults.mk`:
-  when `.config` has `CONFIG_KERNEL_LRNG=y` it appends the whole `CONFIG_LRNG*` group
-  (`CONFIG_LRNG`, `_DEV_IF`, `_JENT`, `_CPU`, `_SELFTEST`, …) to the kernel `.config.set`; the same
-  hook also handles the BTF options behind `CONFIG_KERNEL_BPF_EVENTS`. That is why `01` never
-  touches `config-6.12`.
+- **The LRNG options must go into `config-6.12` — do not use `CONFIG_KERNEL_LRNG`.** `generic-25.12/0006`
+  does add `config KERNEL_LRNG` plus a `Kernel/Configure` hook, but OpenWrt first converts every
+  `.config` `CONFIG_KERNEL_*` into `CONFIG_*` for the kernel `.config.target` (awk), and the hook then
+  appends `CONFIG_LRNG=y` a second time. The duplicate makes kconfig print
+  `warning: override: reassigning to symbol LRNG` and `* Restart config...*`, which turns into
+  interactive prompts; CI has no stdin, so it dies at `KMSAN ... (NEW)` →
+  `scripts/kconfig/Makefile:85: syncconfig Error 1` (exactly how the 2026-11-30 build failed).
+  So `01` writes `config-6.12` directly and `.config` never contains `CONFIG_KERNEL_LRNG`; the kernel
+  `make` in `build.sh` is additionally wrapped in `yes "" | make ...` as a safety net.
 - Unlike r4s' 6.18 set, the 6.12 series needs `011-LRNG-0000` (scheduler backport) — without it
   `011-LRNG-0012` fails to apply on 6.12.118 (`Hunk #1 FAILED at 9`), so the `0000` and the
   `0026~0029` fixups are kept.
@@ -227,7 +230,7 @@ being compiled with clang (patches under [`zerowrt/patch/clang/`](zerowrt/patch/
 [`00-prepare_base.sh`](zerowrt/scripts/00-prepare_base.sh) applies 15 OpenWrt patches in numeric
 order ([`zerowrt/patch/generic-25.12/`](zerowrt/patch/generic-25.12)): UPX tools + rootfs
 compression (0001/0002), r/w UCI files (0003), local kmod source (0004), kernel clang support
-(0005), the `CONFIG_KERNEL_LRNG` / BTF `Kernel/Configure` hook — **LRNG relies on this** (0006),
+(0005), the `CONFIG_KERNEL_LRNG` / BTF `Kernel/Configure` hook (0006 — LRNG uses `config-6.12` instead),
 missing 6.11 config (0007), meson platform variable (0008), squashfs lz4/zstd (0009/0011),
 PREEMPT_RT (0010), module symvers (0012), gcc 16 (0013), mold 2.41.0 (0014), lz4 by default (0015).
 

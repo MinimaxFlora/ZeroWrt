@@ -452,13 +452,13 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
 fi
 
 # kernel - enable LRNG
-# 真正干活的是 generic-25.12/0006 补丁: 它给 OpenWrt 加了 config KERNEL_LRNG,
-# 并在 include/kernel-defaults.mk 里挂了 hook —— CONFIG_KERNEL_LRNG=y 时把
-# CONFIG_LRNG / CONFIG_LRNG_DEV_IF / CONFIG_LRNG_JENT / CONFIG_LRNG_CPU /
-# CONFIG_LRNG_SELFTEST 等全部写进内核的 .config.set, 不需要改 config-6.12。
+# 注意: 这里**不要**写 CONFIG_KERNEL_LRNG=y。
+# OpenWrt 会把 .config 里的 CONFIG_KERNEL_* 用 awk 转成 CONFIG_* 写进内核 .config.target,
+# 而 generic-25.12/0006 的 hook 又会往 .config.set 追加一遍 CONFIG_LRNG=y —— 重复符号会让
+# kconfig 触发 "Restart config" 并交互提问, CI 没有 stdin 就会 syncconfig Error 1。
+# 所以 LRNG 的内核选项由 01-prepare_base-mainline.sh 写进 target/linux/generic/config-6.12。
 if [ "$ENABLE_LRNG" = "y" ]; then
     echo -e "\n# Kernel - LRNG" >> .config
-    echo "CONFIG_KERNEL_LRNG=y" >> .config
     echo "# CONFIG_PACKAGE_urandom-seed is not set" >> .config
     echo "# CONFIG_PACKAGE_urngd is not set" >> .config
 fi
@@ -583,7 +583,7 @@ else
         sed -i '/^BUILD_DATE=/d' package/base-files/files/usr/lib/os-release
         sed -i "/^BUILD_ID=/aBUILD_DATE=\"$CURRENT_DATE\"" package/base-files/files/usr/lib/os-release
     fi
-    if ! make -j$cores IGNORE_ERRORS="n m"; then
+    if ! yes "" | make -j$cores IGNORE_ERRORS="n m"; then
         echo -e "${RED_COLOR}make failed${RES}"
         exit 1
     fi

@@ -130,12 +130,11 @@ USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_L
 | 补丁 | 落盘位置 | 作用 |
 | --- | --- | --- |
 | `010-bbr3-0001…0020`（20 个） | `backport-6.12/` | 原地把 `net/ipv4/tcp_bbr.c` 升级成 **BBRv3** |
-| `011-LRNG-0000…0029`（30 个） | `hack-6.12/` | Linux 随机数新实现 **LRNG**；内核选项靠 `CONFIG_KERNEL_LRNG=y` → 0006 补丁的 hook 写入 |
+| `011-LRNG-0000…0029`（30 个） | `hack-6.12/` | Linux 随机数新实现 **LRNG**；内核选项由 `01` 写进 `config-6.12` |
 | `990-btf-…`、`991-skip-…` | `hack-6.12/` | 关掉 BTF 模块告警、跳过 `struct module` 尺寸校验 |
 
-**三组都是默认无条件应用的**（和 r4s 一样），没有任何开关。`ENABLE_LRNG=y` 负责两件事：
-在 `.config` 里写 `CONFIG_KERNEL_LRNG=y`（触发下面的 0006 hook），并关掉老的
-`urandom-seed` / `urngd`。
+**三组都是默认无条件应用的**（和 r4s 一样），没有任何开关。`ENABLE_LRNG=y` 负责在 `01` 里
+把 LRNG 的内核选项写进 `config-6.12`，并关掉老的 `urandom-seed` / `urngd`。
 
 补丁来源是 [QiuSimons/YAOF](https://github.com/QiuSimons/YAOF) 的 6.12 系列（固定在 commit
 `21d65ea`），命名改成 r4s 的 `010-bbr3-` / `011-LRNG-` 前缀，方便和上游对照。
@@ -151,11 +150,15 @@ USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_L
 - **6.12 这套必须带 `011-LRNG-0000`**（scheduler backport）：实测不带它时
   `011-LRNG-0012` 在 linux-6.12.118 上直接 `Hunk #1 FAILED at 9`。所以清单和他的 6.18 版
   （0001~0025）不同，0000 与 0026~0029 都保留。
-- **LRNG 的内核选项不用手写 `config-6.12`**：`generic-25.12/0006` 补丁给 OpenWrt 加了
-  `config KERNEL_LRNG`，并在 `include/kernel-defaults.mk` 的 `Kernel/Configure` 里挂了 hook，
-  只要 `.config` 有 `CONFIG_KERNEL_LRNG=y`，就把 `CONFIG_LRNG` / `CONFIG_LRNG_DEV_IF` /
-  `CONFIG_LRNG_JENT` / `CONFIG_LRNG_CPU` / `CONFIG_LRNG_SELFTEST` 等整组写进内核 `.config.set`
-  （同一个 hook 还负责 `CONFIG_KERNEL_BPF_EVENTS` 对应的 BTF 选项）。所以 01 不碰 `config-6.12`。
+- **LRNG 的内核选项必须写进 `config-6.12`，不能用 `CONFIG_KERNEL_LRNG`**。
+  `generic-25.12/0006` 的确给 OpenWrt 加了 `config KERNEL_LRNG` 和 `Kernel/Configure` hook，
+  但 OpenWrt 会先用 awk 把 `.config` 里的 `CONFIG_KERNEL_*` 转成 `CONFIG_*` 写进内核
+  `.config.target`，hook 又往 `.config.set` 追加一遍 `CONFIG_LRNG=y` —— **重复符号**会让 kconfig
+  打印 `warning: override: reassigning to symbol LRNG` 并 `* Restart config...*` 进入交互提问，
+  CI 没有 stdin，最后死在 `KMSAN ... (NEW)` → `scripts/kconfig/Makefile:85: syncconfig Error 1`
+  （2026-11-30 的构建就是这么失败的）。所以 `01` 直接写 `config-6.12`，`.config` 里不出现
+  `CONFIG_KERNEL_LRNG`。`build.sh` 的内核编译还加了 `yes "" | make ...` 兜底，万一还有别的
+  重复符号触发交互提问，用默认值答过去。
 - 两者都是整棵内核级别的改动，**会明显拉长内核编译时间**。真要临时关掉，得在
   [`01-prepare_base-mainline.sh`](zerowrt/scripts/01-prepare_base-mainline.sh) 里把对应的
   `pushd …/curl …/popd` 段注释掉（没有给它们做开关，就是为了和 r4s 保持一致）。
@@ -209,7 +212,7 @@ clang 模式下 [`05-fix-source.sh`](zerowrt/scripts/05-fix-source.sh) 还要处
 | 0003 | UCI 配置文件保持可读写 |
 | 0004 | 支持从本地源安装 kmod |
 | 0005 | kernel 支持 clang 编译（`CONFIG_KERNEL_CC` + `LLVM=1`） |
-| 0006 | 加 `CONFIG_KERNEL_LRNG` / BTF 的 `Kernel/Configure` hook —— **LRNG 就靠它** |
+| 0006 | 加 `CONFIG_KERNEL_LRNG` / BTF 的 `Kernel/Configure` hook（我们的 LRNG 走 `config-6.12`，见下） |
 | 0007 | 补 linux 6.11 缺的 config |
 | 0008 | meson 交叉编译 platform 变量 |
 | 0009 / 0011 | squashfs4 支持 lz4/zstd，镜像支持 squashfs-zstd |

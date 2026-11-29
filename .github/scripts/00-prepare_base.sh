@@ -41,16 +41,16 @@ sed -i 's/+luci-nginx \\$/+luci-nginx/' feeds/luci/collections/luci-light/Makefi
 
 # 替换 Realtek 有线网卡驱动（R8168、R8125、R8126、R8127、R8152、R8101）
 rm -rf package/kernel/{r8168,r8101,r8125,r8126,r8127}
-git clone https://github.com/sbwml/package_kernel_r8168 package/kernel/r8168
-git clone https://github.com/sbwml/package_kernel_r8152 package/kernel/r8152
-git clone https://github.com/sbwml/package_kernel_r8101 package/kernel/r8101
-git clone https://github.com/sbwml/package_kernel_r8125 package/kernel/r8125
-git clone https://github.com/sbwml/package_kernel_r8126 package/kernel/r8126
-git clone https://github.com/sbwml/package_kernel_r8127 package/kernel/r8127
+git clone --depth=1 https://github.com/sbwml/package_kernel_r8168 package/kernel/r8168
+git clone --depth=1 https://github.com/sbwml/package_kernel_r8152 package/kernel/r8152
+git clone --depth=1 https://github.com/sbwml/package_kernel_r8101 package/kernel/r8101
+git clone --depth=1 https://github.com/sbwml/package_kernel_r8125 package/kernel/r8125
+git clone --depth=1 https://github.com/sbwml/package_kernel_r8126 package/kernel/r8126
+git clone --depth=1 https://github.com/sbwml/package_kernel_r8127 package/kernel/r8127
 
 # 添加 Realtek 无线网卡驱动（RTL8822CS、RTL8852AU）
-git clone https://github.com/sbwml/package_kernel_rtl8822cs package/kernel/rtl8822cs
-git clone https://github.com/sbwml/package_kernel_rtl8852au package/kernel/rtl8852au
+git clone --depth=1 https://github.com/sbwml/package_kernel_rtl8822cs package/kernel/rtl8822cs
+git clone --depth=1 https://github.com/sbwml/package_kernel_rtl8852au package/kernel/rtl8852au
 
 # 为 libubox 添加 -O2 编译优化选项
 sed -i '/TARGET_CFLAGS/ s/$/ -O2/' package/libs/libubox/Makefile
@@ -64,16 +64,28 @@ sed -i "s/ no-lto//g" package/libs/openssl/Makefile
 # 添加 Fat LTO 对象文件支持
 sed -i "/TARGET_CFLAGS +=/ s/\$/ -ffat-lto-objects/" package/libs/openssl/Makefile
 
+# nghttp3：HTTP/3 协议库
+rm -rf feeds/packages/libs/nghttp3
+git clone --depth=1 https://github.com/package_libs_nghttp3 package/libs/nghttp3
+
+# ngtcp2：QUIC 协议库
+rm -rf feeds/packages/libs/ngtcp2
+git clone --depth=1 https://github.com/package_libs_ngtcp2 package/libs/ngtcp2
+
+# curl：启用 HTTP/3，修复 Passwall time_pretransfer 检测
+rm -rf feeds/packages/net/curl
+git clone --depth=1 https://github.com/feeds_packages_net_curl feeds/packages/net/curl
+
 # 替换 Docker 管理界面及核心组件
 rm -rf feeds/luci/applications/luci-app-dockerman
-git clone https://github.com/sbwml/luci-app-dockerman -b openwrt-25.12 feeds/luci/applications/luci-app-dockerman
+git clone --depth=1 -b openwrt-25.12 https://github.com/sbwml/luci-app-dockerman feeds/luci/applications/luci-app-dockerman
 
 # 替换 Docker 核心组件
 rm -rf feeds/packages/utils/{docker,dockerd,containerd,runc}
-git clone https://github.com/sbwml/packages_utils_docker feeds/packages/utils/docker
-git clone https://github.com/sbwml/packages_utils_dockerd feeds/packages/utils/dockerd
-git clone https://github.com/sbwml/packages_utils_containerd feeds/packages/utils/containerd
-git clone https://github.com/sbwml/packages_utils_runc feeds/packages/utils/runc
+git clone --depth=1 https://github.com/sbwml/packages_utils_docker feeds/packages/utils/docker
+git clone --depth=1 https://github.com/sbwml/packages_utils_dockerd feeds/packages/utils/dockerd
+git clone --depth=1 https://github.com/sbwml/packages_utils_containerd feeds/packages/utils/containerd
+git clone --depth=1 https://github.com/sbwml/packages_utils_runc feeds/packages/utils/runc
 
 # 将 ttyd 菜单移动到 LuCI 系统分类
 sed -i 's/services/system/g' feeds/luci/applications/luci-app-ttyd/root/usr/share/luci/menu.d/luci-app-ttyd.json
@@ -89,7 +101,7 @@ sed -i 's/procd_set_param stderr 1/procd_set_param stderr 0/g' feeds/packages/ut
 
 # Nginx - 更新至最新版本
 rm -rf feeds/packages/net/nginx
-git clone -b openwrt-25.12 https://github.com/MinimaxFlora/feeds_packages_net_nginx feeds/packages/net/nginx
+git clone --depth=1 -b openwrt-25.12 https://github.com/MinimaxFlora/feeds_packages_net_nginx feeds/packages/net/nginx
 
 # 禁用 Nginx 服务标准输出和错误输出日志
 sed -i 's/procd_set_param stdout 1/procd_set_param stdout 0/g;s/procd_set_param stderr 1/procd_set_param stderr 0/g' feeds/packages/net/nginx/files/nginx.init

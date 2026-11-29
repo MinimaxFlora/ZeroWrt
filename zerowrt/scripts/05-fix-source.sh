@@ -28,9 +28,10 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
         rm -f feeds/packages/kernel/macremapper/Makefile.rej
     fi
 
-    # 3) netatop: 源码级补丁, 放进包的 patches/ 交给 OpenWrt 打
-    #    (同样因为 ALL_KMODS, CONFIG_PACKAGE_kmod-netatop=m)
+    # 3) netatop: Makefile 里直接用 $(MAKE), clang 模式下要换成 $(KERNEL_MAKE);
+    #    另外它的内核模块 -Wstrict-prototypes 在 clang 下报错, 补丁加到包的 patches/
     if [ -d feeds/packages/admin/netatop ]; then
+        sed -i 's/$(MAKE)/$(KERNEL_MAKE)/g' feeds/packages/admin/netatop/Makefile
         mkdir -p feeds/packages/admin/netatop/patches
         curl -fsS "$mirror/zerowrt/patch/clang/netatop/900-fix-build-with-clang.patch" \
             > feeds/packages/admin/netatop/patches/900-fix-build-with-clang.patch \

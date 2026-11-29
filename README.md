@@ -160,6 +160,30 @@ Notes:
   [`01-prepare_base-mainline.sh`](zerowrt/scripts/01-prepare_base-mainline.sh) (no flags, on purpose,
   to stay identical to r4s).
 
+### Cheat sheet vs sbwml/r4s_build_script
+
+Every one of the 222 `$mirror/...` references in r4s' five scripts was compared against this repo.
+
+**Ported (actually used here):** `generic-25.12/0001…0015`, `kernel-6.18/{bbr3,lrng,btf}` (as
+`kernel-6.12`, 6.12 content, r4s naming), the three `clang/` package patches plus netatop's
+`$(MAKE)`→`$(KERNEL_MAKE)` sed, `target-modify_for_aarch64_x86_64.patch` (`CPU_CFLAGS` →
+`-O2 -mtune=generic`), `500-world-regd-5GHz.patch` (5G/6G NO-IR), `key2.tar.gz` (our own keys),
+`nginx/*`, `files/root/*`, `files/etc/sysctl.d/*`, `generic/config-*`, and the frpc/natmap LuCI
+patches.
+
+**Skipped — already upstream, he just mirrors it:** `x86/patches-6.18/{100,103}` (byte-identical to
+our `target/linux/x86/patches-6.12/`), `openwrt-6.x/modules/*.mk` (the upstream module packaging
+files), `x86/config-6.18*` (we use upstream `config-6.12`), the musl `Relr` patch (musl 1.2.5 has
+it), `perf/Makefile` and `kselftests-bpf/Makefile` (we build neither; kselftests-bpf is disabled in
+clang mode).
+
+**Skipped — 6.18-only, other boards, or unused features:** all of `kernel-6.18/**`;
+`packages-patches/*…6.18…` (cryptodev, jool, ovpn-dco, libpfring, nat46/102, rtpengine,
+ubootenv-nvram, v4l2loopback, gpio-*); the `xtables-addons` / `coova-chilli` / `dmx_usb_module`
+fork swaps from `04-fix_kmod.sh` (none of those three is selected in this config); `mt76/**` (his is
+6.18 + MT7927); `firewall4/**` and `luci/0001~0008` (opt-in features); and the misc
+`dpdk/pcre/apk/opkg/sqm-scripts/coremark/glibc/netifd/rtc` bits.
+
 ### Kernel built with clang (`KERNEL_CLANG_LTO`)
 
 `generic-25.12/0005-kernel-Add-support-for-llvm-clang-compiler.patch` is what makes this possible:

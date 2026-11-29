@@ -38,6 +38,30 @@ do
     fi
 done
 
+# ---------------------------------------------------------------------------
+# CPU 优化 (来自 r4s 的 target-modify_for_aarch64_x86_64.patch)
+#   默认 CPU_CFLAGS = -Os -pipe  ->  -O2 -mtune=generic -pipe (x86_64)
+#   顺便给 aarch64/rockchip 换成 -march=armv8-a+crc+crypto (本项目暂不构建这些板子)
+# ---------------------------------------------------------------------------
+if curl -fsS "$mirror/zerowrt/patch/target-modify_for_aarch64_x86_64.patch" \
+        | patch -p1 --forward >/dev/null 2>&1; then
+    echo "  target-modify: CPU_CFLAGS = -O2 -mtune=generic -pipe"
+else
+    echo "  note: target-modify 未应用 (可能已打过)"
+fi
+rm -f include/target.mk.rej
+rm -f include/target.mke
+
+# ---------------------------------------------------------------------------
+# wireless-regdb: 放开 5GHz/6GHz 的 NO-IR 限制，来自 r4s
+#   (World 域 36-48 去掉 NO-IR, 6GHz 5925-7125 允许 AP; 覆盖上游同名补丁)
+# ---------------------------------------------------------------------------
+if [ -d package/firmware/wireless-regdb/patches ]; then
+    curl -fsS "$mirror/zerowrt/patch/wireless-regdb/500-world-regd-5GHz.patch" \
+        > package/firmware/wireless-regdb/patches/500-world-regd-5GHz.patch \
+        || echo "  note: wireless-regdb patch download failed"
+fi
+
 # 优化 LTO 并行编译
 sed -i 's/-flto=auto/-flto=jobserver/g' include/package.mk
 

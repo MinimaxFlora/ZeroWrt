@@ -221,6 +221,44 @@ clang 模式下 [`05-fix-source.sh`](zerowrt/scripts/05-fix-source.sh) 还要处
 `ENABLE_UPX=y` 会把 [`zerowrt/generic/upx_list.txt`](zerowrt/generic/upx_list.txt) 放到源码根目录，
 UPX 补丁就会按这个清单压缩对应二进制（默认不开）。
 
+### 与 sbwml/r4s_build_script 的补丁对照
+
+把 r4s 五个脚本里 222 条 `$mirror/...` 引用逐条比对过，结论如下。
+
+**已经移植、我们实际会用到的**
+
+| r4s 里的路径 | 在 ZeroWrt 的位置 | 由谁应用 |
+| --- | --- | --- |
+| `patch/generic-25.12/0001…0015` | [`zerowrt/patch/generic-25.12/`](zerowrt/patch/generic-25.12) | `00` 按编号顺序 |
+| `patch/kernel-6.18/{bbr3,lrng,btf}` | [`zerowrt/patch/kernel-6.12/`](zerowrt/patch/kernel-6.12) | `01`（内容用 6.12 版，命名照他） |
+| `patch/packages-patches/clang/{linux-atm,macremapper,netatop}` + netatop 的 `$(MAKE)`→`$(KERNEL_MAKE)` | [`zerowrt/patch/clang/`](zerowrt/patch/clang) | `05`（仅 `KERNEL_CLANG_LTO=y`） |
+| `patch/target-modify_for_aarch64_x86_64.patch` | [`zerowrt/patch/`](zerowrt/patch/target-modify_for_aarch64_x86_64.patch) | `00`（`CPU_CFLAGS` → `-O2 -mtune=generic`） |
+| `patch/openwrt-6.x/500-world-regd-5GHz.patch` | [`zerowrt/patch/wireless-regdb/`](zerowrt/patch/wireless-regdb) | `00`（放开 5G/6G 的 NO-IR，覆盖上游同名补丁） |
+| `patch/key2.tar.gz` | [`zerowrt/patch/key2.tar.gz`](zerowrt/patch/key2.tar.gz) | `build.sh`（密钥是我们自己的） |
+| `openwrt/nginx/*`、`openwrt/files/root/*`、`openwrt/files/etc/sysctl.d/*`、`openwrt/generic/config-*` | `zerowrt/nginx/`、`zerowrt/files/`、`zerowrt/generic/` | `00` |
+| `patch/luci/applications/{luci-app-frpc,luci-app-natmap}` | [`zerowrt/patch/frpc/`](zerowrt/patch/frpc)、[`zerowrt/patch/natmap/`](zerowrt/patch/natmap) | `02` |
+
+**跳过：上游 25.12 本来就有，他只是在镜像**
+
+| r4s 路径 | 原因 |
+| --- | --- |
+| `patch/openwrt-6.x/x86/patches-6.18/{100,103}` | 上游 `target/linux/x86/patches-6.12/` 里同名文件**逐字节相同**（我 diff 过） |
+| `patch/openwrt-6.x/modules/*.mk`（28 个） | 就是这个目录 `package/kernel/linux/modules/` 的上游文件，他是整份镜像 |
+| `patch/openwrt-6.x/x86/{config-6.18,64/config-6.18}` | 我们 6.12 用上游自带 `config-6.12` |
+| `patch/openwrt-6.x/musl/990-add-typedefs-…` | musl 1.2.5 已含那两个 typedef（之前验证过） |
+| `patch/openwrt-6.x/perf/Makefile`、`packages-patches/kselftests-bpf/Makefile` | 我们不编 perf，`kselftests-bpf` 在 clang 下还主动关掉 |
+
+**跳过：6.18 专属 / 不是 x86 的板子 / 没启用的功能**
+
+| r4s 路径 | 原因 |
+| --- | --- |
+| `patch/kernel-6.18/**`（60 个：lrng/linux-rt/net 601/952/953/982/983、arm64 cpuinfo、`openwrt/linux-6.18-target-linux-generic.patch`） | 我们是 **6.12**，这些是 6.18 内核改动；LRNG/BBRv3 已用 6.12 版补齐 |
+| `patch/packages-patches/{cryptodev-linux,jool,ovpn-dco,libpfring,nat46/102,rtpengine,ubootenv-nvram,v4l2loopback,gpio-button-hotplug,gpio-nct5104d}/…6.18…` | 都是给 6.18 的适配；25.12 的 feed 对 6.12 已修好。实测其中大部分包根本没被选中 |
+| `04-fix_kmod.sh` 里 `xtables-addons` / `coova-chilli` / `dmx_usb_module` 的 fork 替换 | 实测这三个包在你的配置里**没有选中**（`<不在配置里>` / `is not set`），不需要 |
+| `patch/mt76/**`（Makefile + 15 个补丁 + MT7927 固件） | 他的 mt76 是 6.18 + MT7927 新硬件；我们 6.12 用上游 mt76（`kmod-mt76x2`、`kmod-mt7921e` 实测会被编，上游支持 6.12） |
+| `patch/firewall4/**`（fullcone / shortcut-fe / 自定义 nft）、`patch/luci/0001~0008`（UI 改造） | 功能增强，默认没开；需要的话单独提 |
+| `patch/{dpdk,pcre,apk,opkg,sqm-scripts,coremark,glibc,netifd,rtc}/**`、`files/sbin/emmc-install`、`tags/kernel-6.18` | 对应功能/板子没启用（DPDK 我们只用 `dpdk-tools` 软件包，不编他的 dpdk 源码补丁） |
+
 ### apk 签名密钥
 
 [`zerowrt/patch/key2.tar.gz`](zerowrt/patch/key2.tar.gz) 里是**本项目自己的** EC P-256 密钥（不是

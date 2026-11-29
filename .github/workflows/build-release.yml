@@ -271,6 +271,16 @@ jobs:
         } > info/release-body.md
         cat info/release-body.md
 
+    - name: Upload package build logs
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ env.DEVICE }}-${{ env.RELEASE_TAG }}-logs
+        path: |
+          ${{ env.build_dir }}/openwrt/logs/**
+        if-no-files-found: ignore
+        retention-days: 7
+
     - name: Upload artifact
       if: steps.prepare.outcome == 'success'
       uses: actions/upload-artifact@v4

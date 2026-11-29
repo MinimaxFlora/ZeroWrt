@@ -262,6 +262,22 @@ UPX 补丁就会按这个清单压缩对应二进制（默认不开）。
 | `patch/firewall4/**`（fullcone / shortcut-fe / 自定义 nft）、`patch/luci/0001~0008`（UI 改造） | 功能增强，默认没开；需要的话单独提 |
 | `patch/{dpdk,pcre,apk,opkg,sqm-scripts,coremark,glibc,netifd,rtc}/**`、`files/sbin/emmc-install`、`tags/kernel-6.18` | 对应功能/板子没启用（DPDK 我们只用 `dpdk-tools` 软件包，不编他的 dpdk 源码补丁） |
 
+### 已知：这些包在 clang 内核下编不过（不影响镜像）
+
+`build.sh` 的内核编译带 `IGNORE_ERRORS="n m"`，所以个别包编译失败**不会**中断构建。
+2026-11-30 那次成功构建（run `46308929973`）里，下面 8 个包失败被跳过，它们都**不在镜像里**
+（664 个包的 manifest 里没有），固件本身是完整的：
+
+| 包 | 推测原因 |
+| --- | --- |
+| `xtables-addons` / `coova-chilli` / `dmx_usb_module` | clang 编内核模块，sbwml 是换成自己的 fork 解决的 |
+| `rtl8812au-ct` / `rtl8852au` / `rtl8822cs` | Realtek 驱动对 clang 不友好，sbwml 直接标 `@BROKEN` |
+| `jool` | 6.12 内核 API 适配 |
+| `sqlite3` | 待查（日志已通过 artifact `*-logs` 上传） |
+
+处理方式二选一：在 `25-config-musl-x86` 里把这几个包显式 `is not set`，或按 sbwml 的 fork / `@BROKEN`
+方式修。构建日志现在会作为 `x86_64-X86_64-logs` artifact 上传，方便定位。
+
 ### apk 签名密钥
 
 [`zerowrt/patch/key2.tar.gz`](zerowrt/patch/key2.tar.gz) 里是**本项目自己的** EC P-256 密钥（不是

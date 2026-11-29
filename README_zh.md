@@ -157,7 +157,7 @@ USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_L
   打印 `warning: override: reassigning to symbol LRNG` 并 `* Restart config...*` 进入交互提问，
   CI 没有 stdin，最后死在 `KMSAN ... (NEW)` → `scripts/kconfig/Makefile:85: syncconfig Error 1`
   （2026-11-30 的构建就是这么失败的）。所以 `01` 直接写 `config-6.12`，`.config` 里不出现
-  `CONFIG_KERNEL_LRNG`。`build.sh` 的内核编译还加了 `yes "" | make ...` 兜底，万一还有别的
+  `CONFIG_KERNEL_LRNG`。`01` 还会在 `Kernel/Configure` 末尾插一步 `$(KERNEL_MAKE) olddefconfig`（把内核 `.config` 补全，syncconfig 就没有"新符号"可问），`build.sh` 的内核编译另外加了 `yes "" | make ...` 兜底，万一还有别的
   重复符号触发交互提问，用默认值答过去。
 - 两者都是整棵内核级别的改动，**会明显拉长内核编译时间**。真要临时关掉，得在
   [`01-prepare_base-mainline.sh`](zerowrt/scripts/01-prepare_base-mainline.sh) 里把对应的

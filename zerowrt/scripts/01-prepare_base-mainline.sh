@@ -106,6 +106,28 @@ EOF
     echo "  LRNG: config-6.12 options appended"
 fi
 
+# ---------------------------------------------------------------------------
+# 让 kbuild 的 syncconfig 永远没有"新符号"可问。
+# 只要 .config 里的配置在读取时被改动过(override), kconfig 就会 "Restart config"
+# 并交互提问; CI 没有 stdin, 问到第一个 (NEW) 符号就 syncconfig Error 1。
+# 这里在 OpenWrt 写完内核 .config 之后补一步 olddefconfig, 把所有符号一次性补全(默认值)。
+# ---------------------------------------------------------------------------
+python3 - <<'PY' || echo "  note: kernel-defaults.mk olddefconfig hook skipped"
+p = "include/kernel-defaults.mk"
+s = open(p).read()
+anchor = "\tgrep '=[ym]' $(LINUX_DIR)/.config.set"
+if "ZeroWrt: olddefconfig" in s:
+    print("  olddefconfig hook: already present")
+else:
+    add = ("\t# ZeroWrt: olddefconfig -- 补全所有内核符号, 避免 syncconfig 交互提问\n"
+           "\t$(KERNEL_MAKE) olddefconfig >/dev/null 2>&1 || true\n"
+           "\tcp $(LINUX_DIR)/.config $(LINUX_DIR)/.config.set\n")
+    if anchor not in s:
+        raise SystemExit("  note: anchor not found in kernel-defaults.mk")
+    open(p, "w").write(s.replace(anchor, add + anchor, 1))
+    print("  olddefconfig hook: inserted")
+PY
+
 # BTF: 关掉 BTF 模块告警 + 跳过 struct module 尺寸校验
 curl -fsS "$mirror/zerowrt/patch/kernel-6.12/btf/990-btf-silence-btf-module-warning-messages.patch" > "target/linux/generic/hack-6.12/990-btf-silence-btf-module-warning-messages.patch"
 curl -fsS "$mirror/zerowrt/patch/kernel-6.12/btf/991-skip-struct-module-size-validation.patch" > "target/linux/generic/hack-6.12/991-skip-struct-module-size-validation.patch"

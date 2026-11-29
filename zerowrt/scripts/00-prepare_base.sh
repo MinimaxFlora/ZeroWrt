@@ -5,10 +5,38 @@
 #
 
 # ---------------------------------------------------------------------------
-# 工具链: 给 25.12 补上 GCC 16 支持 (gcc 13/14/15 由源码自带)
+# generic-25.12 系列补丁 (来源: sbwml/r4s_build_script), 必须按编号顺序应用
+#   0001/0002 UPX 工具与 rootfs 压缩   0003 UCI 文件保持可读写
+#   0004 从本地源安装 kmod             0005 kernel 支持 clang 编译
+#   0006 out-of-tree kernel config     0007 补 linux 6.11 缺的 config
+#   0008 meson 交叉编译 platform 变量  0009 squashfs4 支持 lz4/zstd
+#   0010 PREEMPT_RT (aarch64/x86_64)   0011 squashfs 支持 zstd 压缩
+#   0012 始终收集 module symvers       0013 工具链支持 GCC 16
+#   0014 mold 升级到 2.41.0            0015 默认构建 lz4
 # ---------------------------------------------------------------------------
-curl -fsS "$mirror/zerowrt/patch/generic-25.12/0013-toolchain-gcc-add-support-for-GCC-16.patch" \
-    | patch -p1 --forward || echo "warning: GCC-16 toolchain patch did not apply cleanly"
+for gp in \
+    0001-tools-add-upx-tools.patch \
+    0002-rootfs-add-upx-compression-support.patch \
+    0003-rootfs-add-r-w-permissions-for-UCI-configuration-fil.patch \
+    0004-rootfs-Add-support-for-local-kmod-installation-sourc.patch \
+    0005-kernel-Add-support-for-llvm-clang-compiler.patch \
+    0006-build-kernel-add-out-of-tree-kernel-config.patch \
+    0007-include-kernel-add-miss-config-for-linux-6.11.patch \
+    0008-meson-add-platform-variable-to-cross-compilation-fil.patch \
+    0009-tools-squashfs4-enable-lz4-zstd-compression-support.patch \
+    0010-kernel-add-PREEMPT_RT-support-for-aarch64-x86_64.patch \
+    0011-config-include-image-add-support-for-squashfs-zstd-c.patch \
+    0012-include-kernel-Always-collect-module-symvers.patch \
+    0013-toolchain-gcc-add-support-for-GCC-16.patch \
+    0014-tools-mold-update-to-2.41.0.patch \
+    0015-tools-build-lz4-by-default.patch
+do
+    if curl -fsS "$mirror/zerowrt/patch/generic-25.12/$gp" | patch -p1 --forward >/dev/null 2>&1; then
+        echo "  generic-25.12/$gp"
+    else
+        echo "  warning: generic-25.12/$gp did not apply cleanly"
+    fi
+done
 
 # 优化 LTO 并行编译
 sed -i 's/-flto=auto/-flto=jobserver/g' include/package.mk

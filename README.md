@@ -116,16 +116,23 @@ USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y ENABLE_BBR3=y 
   bash /path/to/ZeroWrt/zerowrt/build.sh release x86_64
 ```
 
-### Kernel patches: LRNG + BBRv3
+### Kernel patches: BBRv3 + LRNG + BTF
 
-The 6.12 series from **[QiuSimons/YAOF](https://github.com/QiuSimons/YAOF)** (pinned at commit
-`21d65ea`) is vendored under [`zerowrt/patch/kernel-6.12/`](zerowrt/patch/kernel-6.12) —
-20 BBRv3 patches and 30 LRNG patches, with a `list.txt` per set defining the apply order.
+Wired the way [sbwml/r4s_build_script](https://github.com/sbwml/r4s_build_script) does it: the
+patches live in the repo and
+[`01-prepare_base-mainline.sh`](zerowrt/scripts/01-prepare_base-mainline.sh) drops them into
+`target/linux/generic/` with `pushd` + `curl -Os`, one file per line, so the filename prefix defines
+the apply order.
 
-| Flag | Patch target | Effect |
-| --- | --- | --- |
-| `ENABLE_BBR3=y` | `target/linux/generic/backport-6.12/` | upgrades `net/ipv4/tcp_bbr.c` to **BBRv3** in place |
-| `ENABLE_LRNG=y` | `target/linux/generic/hack-6.12/` | **LRNG** random-number implementation; options are written to `target/linux/generic/config-6.12` |
+| Flag | Patches | Target | Effect |
+| --- | --- | --- | --- |
+| `ENABLE_BBR3=y` | `010-bbr3-0001…0020` (20) | `backport-6.12/` | upgrades `net/ipv4/tcp_bbr.c` to **BBRv3** in place |
+| `ENABLE_LRNG=y` | `011-LRNG-0000…0029` (30) | `hack-6.12/` | **LRNG** random implementation; options go to `config-6.12` |
+| always | `990-btf-…`, `991-skip-…` | `hack-6.12/` | silence BTF module warnings, skip `struct module` size check |
+
+Content comes from **[QiuSimons/YAOF](https://github.com/QiuSimons/YAOF)**'s 6.12 series (pinned at
+`21d65ea`), renamed to r4s' `010-bbr3-` / `011-LRNG-` prefixes so the two can be compared line by
+line.
 
 Notes:
 
@@ -140,6 +147,18 @@ Notes:
   `target/linux/generic/config-6.12`.
 - Both touch the whole kernel tree and slow the kernel build noticeably; drop the flags for a quick
   test build.
+
+### generic-25.12 patch series
+
+[`00-prepare_base.sh`](zerowrt/scripts/00-prepare_base.sh) applies 15 OpenWrt patches in numeric
+order ([`zerowrt/patch/generic-25.12/`](zerowrt/patch/generic-25.12)): UPX tools + rootfs
+compression (0001/0002), r/w UCI files (0003), local kmod source (0004), kernel clang support and
+out-of-tree kernel config (0005/0006/0007), meson platform variable (0008), squashfs lz4/zstd
+(0009/0011), PREEMPT_RT (0010), module symvers (0012), gcc 16 (0013), mold 2.41.0 (0014), lz4 by
+default (0015).
+
+`ENABLE_UPX=y` places [`zerowrt/generic/upx_list.txt`](zerowrt/generic/upx_list.txt) at the source
+root, which is what the UPX patches key on (off by default).
 
 ### Toolchain cache
 
@@ -171,22 +190,22 @@ build.sh                              # entry point (forwards to zerowrt/build.s
 zerowrt/
   build.sh                            # clone/patch/configure/compile
   scripts/
-    00-prepare_base.sh                # base system, drivers, nginx, defaults
-    01-prepare_base-mainline.sh       # AutoCore, kernel vermagic
+    00-prepare_base.sh                # generic-25.12 patches, base system, drivers, nginx
+    01-prepare_base-mainline.sh       # AutoCore, kernel vermagic, BBRv3/LRNG/BTF patches
     02-prepare_package.sh             # packages, themes, OTA plugin
-    03-fix_kernel.sh                  # kernel patches: BBRv3 + LRNG
     05-fix-source.sh                  # gcc 15/16, LTO, mold, musl fixes
     10-custom.sh                      # optional personal hook
     gen_ota_index.py                  # builds/merges ota.json from a firmware directory
   25-config-musl-x86                  # x86_64 platform config
   25-config-common                    # shared package config
-  generic/                            # bpf / lto / mold / dpdk / wwan fragments
+  generic/                            # bpf / lto / mold / dpdk / wwan / upx_list fragments
   files/                              # files baked into the image (banner, bashrc, sysctl)
   nginx/                              # LuCI nginx templates
   patch/
-    kernel-6.12/bbr3/                 # 20 BBRv3 patches + list.txt
-    kernel-6.12/lrng/                 # 30 LRNG patches + list.txt
-    generic-25.12/                    # gcc16 toolchain patch
+    kernel-6.12/bbr3/                 # 20 BBRv3 patches (010-bbr3-*)
+    kernel-6.12/lrng/                 # 30 LRNG patches (011-LRNG-*)
+    kernel-6.12/btf/                  # 2 BTF patches (990/991)
+    generic-25.12/                    # 15 generic OpenWrt patches (0001~0015)
     frpc/ natmap/                     # LuCI plugin patches
 tags/openwrt-tag.sh                   # fetch the latest v25.12.x tag
 tags/v25                              # tag currently in use

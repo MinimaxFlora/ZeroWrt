@@ -121,23 +121,26 @@ USE_GCC15=y BUILD_FAST=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y ENABLE_BBR3=y 
   bash /path/to/ZeroWrt/zerowrt/build.sh release x86_64
 ```
 
-### 内核补丁：LRNG + BBRv3
+### 内核补丁：BBRv3 + LRNG + BTF
 
-用的是 **[QiuSimons/YAOF](https://github.com/QiuSimons/YAOF)** 维护的 6.12 系列，固定在
-commit `21d65ea`，已整套放进
-[`zerowrt/patch/kernel-6.12/`](zerowrt/patch/kernel-6.12)（bbr3 20 个、lrng 30 个，
-目录里的 `list.txt` 就是应用顺序）。
+接线方式对齐 [sbwml/r4s_build_script](https://github.com/sbwml/r4s_build_script)：补丁本体放在
+仓库里，由 [`01-prepare_base-mainline.sh`](zerowrt/scripts/01-prepare_base-mainline.sh) 用
+`pushd` + `curl -Os` 逐个落到 `target/linux/generic/` 下，文件名前缀决定应用顺序。
 
-| 开关 | 补丁放哪 | 作用 |
-| --- | --- | --- |
-| `ENABLE_BBR3=y` | `target/linux/generic/backport-6.12/` | 原地把 `net/ipv4/tcp_bbr.c` 升级成 **BBRv3** |
-| `ENABLE_LRNG=y` | `target/linux/generic/hack-6.12/` | Linux 随机数新实现 **LRNG**（替换默认 random），并把选项写进 `target/linux/generic/config-6.12` |
+| 开关 | 补丁 | 落盘位置 | 作用 |
+| --- | --- | --- | --- |
+| `ENABLE_BBR3=y` | `010-bbr3-0001…0020`（20 个） | `backport-6.12/` | 原地把 `net/ipv4/tcp_bbr.c` 升级成 **BBRv3** |
+| `ENABLE_LRNG=y` | `011-LRNG-0000…0029`（30 个） | `hack-6.12/` | Linux 随机数新实现 **LRNG**，选项写进 `config-6.12` |
+| 始终 | `990-btf-…`、`991-skip-…` | `hack-6.12/` | 关掉 BTF 模块告警、跳过 `struct module` 尺寸校验 |
+
+补丁来源是 [QiuSimons/YAOF](https://github.com/QiuSimons/YAOF) 的 6.12 系列（固定在 commit
+`21d65ea`），命名改成 r4s 的 `010-bbr3-` / `011-LRNG-` 前缀，方便和上游对照。
 
 几个要点：
 
 - **BBRv3 不新增配置符号**。补丁把算法名保留成 `bbr`，所以配置侧仍然是
   `CONFIG_TCP_CONG_BBR`（由 `kmod-tcp-bbr` 拉出来），`/etc/sysctl.d/12-tcp-bbr.conf` 里那句
-  `net.ipv4.tcp_congestion_control=bbr` 生效时就跑的是 v3。`ENABLE_BBR3=y` 会自动补上
+  `net.ipv4.tcp_congestion_control=bbr` 生效时跑的就是 v3。`ENABLE_BBR3=y` 会自动补上
   `CONFIG_PACKAGE_kmod-tcp-bbr=y`。
 - **LRNG 必须放 `hack/`**。这一套里 `0026~0029` 是 undo/revert 补丁，要回退 OpenWrt 自带的
   backport，只有在 backport → pending → hack 的最后一步应用才成立。
@@ -146,6 +149,27 @@ commit `21d65ea`，已整套放进
   `target/linux/generic/config-6.12` 里。
 - 两者都是整棵内核级别的改动，**会明显拉长内核编译时间**；只想快速出一个固件时，把
   `ENABLE_LRNG` / `ENABLE_BBR3` 去掉即可。
+
+### generic-25.12 系列补丁
+
+[`00-prepare_base.sh`](zerowrt/scripts/00-prepare_base.sh) 开头会按编号顺序打 15 个补丁
+（来源同上，整套放在 [`zerowrt/patch/generic-25.12/`](zerowrt/patch/generic-25.12)）：
+
+| 编号 | 内容 |
+| --- | --- |
+| 0001 / 0002 | 加 UPX 工具、rootfs 支持 UPX 压缩（根目录有 `upx_list.txt` 时生效） |
+| 0003 | UCI 配置文件保持可读写 |
+| 0004 | 支持从本地源安装 kmod |
+| 0005 / 0006 / 0007 | kernel 支持 clang 编译、out-of-tree kernel config、补 6.11 缺的 config |
+| 0008 | meson 交叉编译 platform 变量 |
+| 0009 / 0011 | squashfs4 支持 lz4/zstd，镜像支持 squashfs-zstd |
+| 0010 | PREEMPT_RT（aarch64 / x86_64） |
+| 0012 | 始终收集 module symvers |
+| 0013 | 工具链支持 GCC 16 |
+| 0014 / 0015 | mold 升到 2.41.0、默认构建 lz4 |
+
+`ENABLE_UPX=y` 会把 [`zerowrt/generic/upx_list.txt`](zerowrt/generic/upx_list.txt) 放到源码根目录，
+UPX 补丁就会按这个清单压缩对应二进制（默认不开）。
 
 ### 工具链缓存
 
@@ -177,22 +201,22 @@ build.sh                              # 入口(转发到 zerowrt/build.sh)
 zerowrt/
   build.sh                            # 真正干活: 拉源码/feeds/打补丁/配 .config/编译
   scripts/
-    00-prepare_base.sh                # 基础系统、驱动、Nginx、默认配置
-    01-prepare_base-mainline.sh       # AutoCore、kernel vermagic
+    00-prepare_base.sh                # generic-25.12 补丁、基础系统、驱动、Nginx、默认配置
+    01-prepare_base-mainline.sh       # AutoCore、kernel vermagic、BBRv3/LRNG/BTF 内核补丁
     02-prepare_package.sh             # 软件包、主题、OTA 插件
-    03-fix_kernel.sh                  # 内核补丁: BBRv3 + LRNG
     05-fix-source.sh                  # gcc 15/16、LTO、mold、musl 修补
     10-custom.sh                      # 个人自定义钩子(可选)
     gen_ota_index.py                  # 由固件目录生成/合并 ota.json
   25-config-musl-x86                  # x86_64 平台配置
   25-config-common                    # 通用软件包配置
-  generic/                            # bpf / lto / mold / dpdk / wwan 片段
+  generic/                            # bpf / lto / mold / dpdk / wwan / upx_list 片段
   files/                              # 打进固件的文件(banner、bashrc、sysctl)
   nginx/                              # LuCI 的 nginx 配置模板
   patch/
-    kernel-6.12/bbr3/                 # BBRv3 补丁(20 个) + list.txt
-    kernel-6.12/lrng/                 # LRNG 补丁(30 个) + list.txt
-    generic-25.12/                    # gcc16 工具链补丁
+    kernel-6.12/bbr3/                 # BBRv3 补丁 20 个 (010-bbr3-*)
+    kernel-6.12/lrng/                 # LRNG 补丁 30 个 (011-LRNG-*)
+    kernel-6.12/btf/                  # BTF 告警/尺寸校验 2 个 (990/991)
+    generic-25.12/                    # openwrt 通用补丁 15 个 (0001~0015)
     frpc/ natmap/                     # LuCI 插件补丁
 tags/openwrt-tag.sh                   # 抓取最新 v25.12.x tag
 tags/v25                              # 当前使用的 tag 版本号

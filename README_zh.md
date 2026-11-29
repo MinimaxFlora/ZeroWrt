@@ -175,6 +175,11 @@ CONFIG_EXTRA_OPTIMIZATION=""      # OpenWrt 默认的 -falign-functions=32 是 g
 依赖三件事：`CONFIG_DEVEL=y`（build.sh 会写）、主机上有 `clang` + `ld.lld`（工作流用
 `MinimaxFlora/actions@install-llvm` 装 clang 22）、内核支持 `LLVM=1`（6.12 支持）。
 
+另外 [`05-fix-source.sh`](zerowrt/scripts/05-fix-source.sh) 在 clang 模式下还会打一个
+[`patch/clang/linux-atm/openwrt-fix-build-with-clang.patch`](zerowrt/patch/clang/linux-atm/openwrt-fix-build-with-clang.patch)：
+因为 0005 补丁会在 clang 模式下把 `MAKE` 换成 `$(KERNEL_MAKE)`，而 `linux-atm` 的 Makefile 把
+`kernel.mk` include 在 `package.mk` 之前，顺序反了直接编不过，补丁就是把这行挪到后面。
+
 > 名字叫 CLANG_LTO，实际做的是**把内核换成 clang/LLVM 工具链编译**，并没有打开内核 LTO。
 > 真要 ThinLTO 还得在内核配置里加 `CONFIG_LTO_CLANG_THIN=y`，那个组合更容易踩坑，这里按
 > r4s 的做法没开。

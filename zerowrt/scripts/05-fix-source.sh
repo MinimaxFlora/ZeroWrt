@@ -1,8 +1,23 @@
 #!/bin/bash
 #
 # 05-fix-source.sh
-# 源码/软件包的编译修补: LTO、gcc 15/16、musl/perf 说明
+# 源码/软件包的编译修补: clang、LTO、gcc 15/16、musl/perf 说明
 #
+
+# ---------------------------------------------------------------------------
+# clang (KERNEL_CLANG_LTO=y)
+# ---------------------------------------------------------------------------
+# generic-25.12/0005 让 KERNEL_CC 含 clang 时把 MAKE 换成 $(KERNEL_MAKE),
+# 而 linux-atm 的 Makefile 里 kernel.mk 在 package.mk 之前 include, 顺序反了会编不过,
+# 所以要把 kernel.mk 挪到 package.mk 之后。
+if [ "$KERNEL_CLANG_LTO" = "y" ]; then
+    if [ -f package/network/utils/linux-atm/Makefile ]; then
+        curl -fsS "$mirror/zerowrt/patch/clang/linux-atm/openwrt-fix-build-with-clang.patch" \
+            | patch -p1 --forward >/dev/null 2>&1 \
+            || echo "  note: linux-atm clang patch skipped (already applied?)"
+        rm -f package/network/utils/linux-atm/Makefile.rej
+    fi
+fi
 
 # ---------------------------------------------------------------------------
 # LTO 相关

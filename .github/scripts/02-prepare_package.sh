@@ -106,6 +106,9 @@ rm -rf feeds/packages/net/{xray-core,v2ray-core,v2ray-geodata,sing-box}
 # 添加自定义代理插件集合
 git clone --depth=1 https://github.com/MinimaxFlora/Extra_plugins package/new/helloworld
 
+# vmlinux-btf：添加内核 BTF 信息支持
+git clone --depth=1 https://github.com/kenzok8/vmlinux-btf package/new/vmlinux-btf
+
 # OpenList：文件列表管理服务
 git clone --depth=1 https://github.com/sbwml/luci-app-openlist2 package/new/openlist
 

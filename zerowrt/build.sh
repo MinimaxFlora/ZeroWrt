@@ -452,13 +452,13 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
 fi
 
 # kernel - enable LRNG
-# 注意: 这里**不要**写 CONFIG_KERNEL_LRNG=y。
-# OpenWrt 会把 .config 里的 CONFIG_KERNEL_* 用 awk 转成 CONFIG_* 写进内核 .config.target,
-# 而 generic-25.12/0006 的 hook 又会往 .config.set 追加一遍 CONFIG_LRNG=y —— 重复符号会让
-# kconfig 触发 "Restart config" 并交互提问, CI 没有 stdin 就会 syncconfig Error 1。
-# 所以 LRNG 的内核选项由 01-prepare_base-mainline.sh 写进 target/linux/generic/config-6.12。
+# 和 sbwml 一样: 写 CONFIG_KERNEL_LRNG=y, 由 generic-25.12/0006 补丁给 OpenWrt 加的
+# Kernel/Configure hook 把 CONFIG_LRNG* 整组写进内核 .config.set。
+# (重复赋值会让 kconfig "Restart config", 但 01 已经在 Kernel/Compile* 开头挂了
+#  olddefconfig, 把 .config 补全, 所以不会再交互提问)
 if [ "$ENABLE_LRNG" = "y" ]; then
     echo -e "\n# Kernel - LRNG" >> .config
+    echo "CONFIG_KERNEL_LRNG=y" >> .config
     echo "# CONFIG_PACKAGE_urandom-seed is not set" >> .config
     echo "# CONFIG_PACKAGE_urngd is not set" >> .config
 fi

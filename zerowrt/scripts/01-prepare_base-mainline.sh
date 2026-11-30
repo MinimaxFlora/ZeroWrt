@@ -84,27 +84,9 @@ pushd target/linux/generic/hack-6.12
     [ "$n" -eq 30 ] || { echo "LRNG 补丁数量不对: $n / 30"; exit 1; }
     echo "  LRNG: $n patch(es)"
 
-# LRNG 的内核选项直接写进 target/linux/generic/config-6.12 (内核原始符号)。
-# 不用 generic-25.12/0006 的 CONFIG_KERNEL_LRNG hook: 那会把 CONFIG_LRNG 在
-# .config.target 和 .config.set 里各写一遍, kconfig 认为配置被改过就会 "Restart config"
-# 并交互提问, CI 没 stdin -> syncconfig Error 1 (2026-11-30 的构建就是这么挂的)。
-conf=target/linux/generic/config-6.12
-if [ -f "$conf" ] && ! grep -q '^CONFIG_LRNG=y' "$conf"; then
-    cat >> "$conf" <<'EOF'
-
-# LRNG (ZeroWrt, 参考 QiuSimons/YAOF)
-# CONFIG_RANDOM_DEFAULT_IMPL is not set
-CONFIG_LRNG=y
-CONFIG_LRNG_DEV_IF=y
-# CONFIG_LRNG_IRQ is not set
-CONFIG_LRNG_JENT=y
-CONFIG_LRNG_CPU=y
-# CONFIG_LRNG_SCHED is not set
-CONFIG_LRNG_SELFTEST=y
-# CONFIG_LRNG_SELFTEST_PANIC is not set
-EOF
-    echo "  LRNG: config-6.12 options appended"
-fi
+# LRNG 的内核选项由 generic-25.12/0006 的 Kernel/Configure hook 写入(和 sbwml 一样):
+# build.sh 里 CONFIG_KERNEL_LRNG=y -> hook 把 CONFIG_LRNG* 整组追加进内核 .config.set。
+# 这里不需要再动 target/linux/generic/config-6.12。
 
 # ---------------------------------------------------------------------------
 # 让 kbuild 的 syncconfig 永远没有"新符号"可问。

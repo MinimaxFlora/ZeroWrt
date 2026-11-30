@@ -48,7 +48,7 @@ GitHub Actions (build-release.yml)                本地
 
 | 脚本 | 职责 | 典型动作 |
 | --- | --- | --- |
-| `00-prepare_base.sh` | 通用改造 | 打 15 个 `generic-25.12` 补丁；UPX/mold/LTO 的 sed；`target-modify`（`CPU_CFLAGS=-O2 -mtune=generic`）；`wireless-regdb` 6GHz；LAN IP、主机名、时区、root 密码 |
+| `00-prepare_base.sh` | 通用改造 | 打 15 个 `generic-25.12` 补丁 + 8 个 `patch/luci` 界面补丁；UPX/mold/LTO 的 sed；`target-modify`（`CPU_CFLAGS=-O2 -mtune=generic`）；`wireless-regdb` 6GHz；LAN IP、主机名、时区、root 密码 |
 | `01-prepare_base-mainline.sh` | 内核与平台 | 克隆 autocore；`.vermagic` 处理；BBRv3 20 个 → `backport-6.12`；LRNG 30 个 → `hack-6.12`；BTF 2 个 → `hack-6.12`；**插入 olddefconfig hook** |
 | `02-prepare_package.sh` | 加第三方包 | 克隆 golang/rust/node/docker/luci-app-*/驱动/helloworld…；改默认配置 |
 | `05-fix-source.sh` | 修编译 | clang 段（xtables-addons / netatop / dmx_usb_module / macremapper / coova-chilli / linux-atm，Realtek 标 `@BROKEN`）；gcc15/16 段（xl2tpd、elfutils、libwebsockets、bash）；libsodium、haproxy、ksmbd |

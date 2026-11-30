@@ -45,6 +45,7 @@ zerowrt/scripts/00..10      构建阶段脚本，按编号顺序执行
 zerowrt/patch/generic-25.12/  15 个 OpenWrt 树补丁（UPX/LTO/mold/gcc16/clang…）
 zerowrt/patch/kernel-6.12/    bbr3(20) / lrng(30) / btf(2)，给 linux 6.12
 zerowrt/patch/clang/          linux-atm / macremapper / netatop
+zerowrt/patch/luci/           8 个 LuCI 界面补丁(重启弹窗/内存/存储/dmesg 颜色…)
 zerowrt/patch/packages-patches_gcc16/  elfutils / libwebsockets
 zerowrt/25-config-common     所有设备共用的 .config
 zerowrt/25-config-musl-x86   x86_64 专属 .config

@@ -62,6 +62,35 @@ if [ -d package/firmware/wireless-regdb/patches ]; then
         || echo "  note: wireless-regdb patch download failed"
 fi
 
+# ---------------------------------------------------------------------------
+# LuCI 界面增强 (来自 r4s 的 patch/luci/0001-0008)
+#   重启确认弹窗 / 内存真实占用 / 存储索引只在有数据时显示 / 防火墙旧规则提示 /
+#   刷新间隔设置 / docker 挂载点 / zram 的 ucitrack / dmesg 颜色
+# 补丁以 feeds/luci 为根(-p1), 8 个都已对 openwrt-25.12 分支验证可应用。
+# ---------------------------------------------------------------------------
+if [ -d feeds/luci ]; then
+    pushd feeds/luci >/dev/null
+    for lp in \
+        0001-luci-mod-system-add-modal-overlay-dialog-to-reboot.patch \
+        0002-luci-mod-status-displays-actual-process-memory-usage.patch \
+        0003-luci-mod-status-storage-index-applicable-only-to-val.patch \
+        0004-luci-mod-status-firewall-disable-legacy-firewall-rul.patch \
+        0005-luci-mod-system-add-refresh-interval-setting.patch \
+        0006-luci-mod-system-mounts-add-docker-directory-mount-po.patch \
+        0007-luci-mod-system-add-ucitrack-luci-mod-system-zram.js.patch \
+        0008-luci-mod-status-dmesg-add-ANSI-terminal-color-and-re.patch
+    do
+        if curl -fsS "$mirror/zerowrt/patch/luci/$lp" -o /tmp/zw-luci.patch \
+                && patch -p1 --forward < /tmp/zw-luci.patch >/dev/null 2>&1; then
+            echo "  luci: $lp"
+        else
+            echo "  warning: luci/$lp did not apply cleanly"
+        fi
+    done
+    rm -f /tmp/zw-luci.patch
+    popd >/dev/null
+fi
+
 # 优化 LTO 并行编译
 sed -i 's/-flto=auto/-flto=jobserver/g' include/package.mk
 

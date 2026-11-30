@@ -11,8 +11,10 @@
 #
 
 # AutoCore: 系统信息与硬件监控组件
-rm -rf package/system/autocore
-git clone --depth=1 -b openwrt-25.12 https://github.com/MinimaxFlora/autocore package/system/autocore
+#   用 sbwml/autocore-arm(默认分支就是 openwrt-25.12): 自己那份 autocore 和后面 00 打的
+#   luci 补丁冲突(改了同样的 luci 文件), 换成他的就不会打架。
+#   openwrt 源码里没有 package/system/autocore, 不需要先 rm -rf。
+git clone --depth=1 -b openwrt-25.12 https://github.com/sbwml/autocore-arm package/system/autocore
 
 # kernel vermagic
 # 让内核 vermagic 只跟 kernel 版本(hash)相关, 保证同一内核版本下编译的 kmod 可以复用

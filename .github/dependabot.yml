@@ -1,0 +1,21 @@
+# Dependabot：自动把 GitHub Actions 升到最新版本
+# 之前 actions/checkout@v4、upload-artifact@v4 因为用 Node 20 被弃用报警告，就是版本太旧，
+# 有了这个文件每周一会自动提 PR（同一批改动合成一个 PR，不会刷屏）。
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Asia/Shanghai"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    labels:
+      - "dependencies"

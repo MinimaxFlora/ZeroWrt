@@ -68,10 +68,9 @@ sed -i 's/-flto=auto/-flto=jobserver/g' include/package.mk
 # 禁用 attr 的 Mold 链接器
 sed -i '/PKG_BUILD_PARALLEL/aPKG_BUILD_FLAGS:=no-mold' feeds/packages/utils/attr/Makefile
 
-# sqlite3: CFLAGS 里的 -flto=jobserver 在 configure 的试编译里没有 jobserver, 直接判定
-# "C compiler...false / Checking for stdlib.h...not found", 所以给它关掉 LTO(和 mold)
-[ -f feeds/packages/libs/sqlite3/Makefile ] && \
-    sed -i '/PKG_BUILD_PARALLEL/aPKG_BUILD_FLAGS:=no-lto no-mold' feeds/packages/libs/sqlite3/Makefile
+# sqlite3 的失败根因是工作流把环境变量 CCACHE=false 传进来了(sqlite 3.53 用 autosetup,
+# 会把 CCACHE 当成 ccache 命令 -> 编译命令变成 "false x86_64-...-gcc"), 已在
+# .github/workflows/build-release.yml 里改名为 CCACHE_ENABLED 并 unset CCACHE, 这里不用打补丁。
 
 # 关闭 CPU 安全缓解措施
 [ -f target/linux/x86/image/grub-efi.cfg ] && \

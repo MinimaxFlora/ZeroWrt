@@ -68,7 +68,7 @@ env:
   DEVICE: ${{ github.event.inputs.device || 'x86_64' }}
   VERSION: ${{ github.event.inputs.version || 'release' }}
   GCC_VERSION: ${{ github.event.inputs.gcc_version || '15' }}
-  CCACHE: ${{ github.event.inputs.ccache || 'false' }}
+  CCACHE_ENABLED: ${{ github.event.inputs.ccache || 'false' }}
   LAN_ADDR: ${{ github.event.inputs.lan_addr || '10.0.0.1' }}
   ROOT_PASSWORD: ${{ github.event.inputs.root_password || 'password' }}
   BUILD_OPTIONS: ${{ github.event.inputs.build_options || 'BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_LTO=y' }}
@@ -105,7 +105,7 @@ jobs:
         echo "  device        : $DEVICE"
         echo "  version       : $VERSION"
         echo "  gcc           : $GCC_VERSION"
-        echo "  ccache        : $CCACHE"
+        echo "  ccache        : $CCACHE_ENABLED"
         echo "  release tag   : $RELEASE_TAG"
         echo "  build options : $BUILD_OPTIONS"
         echo
@@ -163,7 +163,8 @@ jobs:
       run: |
         export ZEROWRT_MIRROR=http://127.0.0.1:8080
         export $BUILD_OPTIONS LAN=$LAN_ADDR ENABLE_OTA=y USE_GCC${GCC_VERSION}=y
-        [ "$CCACHE" = "true" ] && export ENABLE_CCACHE=y
+        [ "$CCACHE_ENABLED" = "true" ] && export ENABLE_CCACHE=y
+        unset CCACHE
         [ -n "$ROOT_PASSWORD" ] && export ROOT_PASSWORD="$ROOT_PASSWORD"
         bash <(curl -fsS http://127.0.0.1:8080/zerowrt/build.sh) "$VERSION" "$DEVICE"
 

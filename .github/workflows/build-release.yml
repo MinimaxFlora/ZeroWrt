@@ -91,7 +91,7 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         path: ZeroWrt
 
@@ -151,7 +151,7 @@ jobs:
 
     - name: Restore ccache
       if: ${{ github.event.inputs.ccache == 'true' }}
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: /builder/.ccache
         key: openwrt-25.12-${{ env.DEVICE }}-gcc${{ env.GCC_VERSION }}-ccache
@@ -189,7 +189,7 @@ jobs:
     - name: Save ccache
       if: ${{ github.event.inputs.ccache == 'true' && steps.compile.outcome == 'success' }}
       continue-on-error: true
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v6
       with:
         path: /builder/.ccache
         key: openwrt-25.12-${{ env.DEVICE }}-gcc${{ env.GCC_VERSION }}-ccache
@@ -274,7 +274,7 @@ jobs:
 
     - name: Upload package build logs
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: ${{ env.DEVICE }}-${{ env.RELEASE_TAG }}-logs
         path: |
@@ -284,7 +284,7 @@ jobs:
 
     - name: Upload artifact
       if: steps.prepare.outcome == 'success'
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: ${{ env.DEVICE }}-${{ env.RELEASE_TAG }}
         path: |
@@ -294,7 +294,7 @@ jobs:
 
     - name: Upload to release
       if: steps.prepare.outcome == 'success'
-      uses: ncipollo/release-action@v1
+      uses: ncipollo/release-action@v1.21.0
       with:
         name: ZeroWrt ${{ env.RELEASE_TAG }}
         tag: ${{ env.RELEASE_TAG }}

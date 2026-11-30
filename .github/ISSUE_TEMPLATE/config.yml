@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 文档（构建参数、架构、排错）
+    url: https://github.com/MinimaxFlora/ZeroWrt/tree/official/docs
+    about: 出问题先看 docs/，尤其是 troubleshooting.md 和 ai-quickstart.md
+  - name: 工具链缓存仓库
+    url: https://github.com/MinimaxFlora/openwrt_caches
+    about: 预编译工具链（toolchain_*.tar.zst）在这里构建和发布
+  - name: 上游参考实现
+    url: https://github.com/sbwml/r4s_build_script
+    about: 本项目的脚本结构参考这个仓库

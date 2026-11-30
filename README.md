@@ -10,6 +10,20 @@ the download site is [ota.tatalvpai.vip](https://ota.tatalvpai.vip/).
 [![Build](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build-release.yml/badge.svg)](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build-release.yml)
 [![Release](https://img.shields.io/github/v/release/MinimaxFlora/ZeroWrt?label=release)](https://github.com/MinimaxFlora/ZeroWrt/releases)
 
+## Documentation
+
+| Doc | Content |
+| --- | --- |
+| [`docs/ai-quickstart.md`](docs/ai-quickstart.md) | **Start here (AI/newcomers)**: layout, build chain, hard constraints |
+| [`docs/architecture.md`](docs/architecture.md) | What a build actually does, step by step |
+| [`docs/build.md`](docs/build.md) | Every flag / env var, local build commands |
+| [`docs/kernel.md`](docs/kernel.md) | BBRv3 / LRNG / BTF patches, olddefconfig hook, clang kernel |
+| [`docs/toolchain-cache.md`](docs/toolchain-cache.md) | The `openwrt_caches` repo, asset naming, ordering |
+| [`docs/ota.md`](docs/ota.md) | `ota.json` schema and generation |
+| [`docs/release.md`](docs/release.md) | Release assets, image naming, publish flow |
+| [`docs/troubleshooting.md`](docs/troubleshooting.md) | Known failure modes and their conclusions |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Workflow, commit style, three hard rules |
+| [`SECURITY.md`](SECURITY.md) | Reporting + known risks (the public apk signing key) |
 ## What this repository is
 
 This is the **build configuration**, not a copy of the OpenWrt tree. A workflow clones

@@ -10,6 +10,20 @@
 [![Build](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build-release.yml/badge.svg)](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build-release.yml)
 [![Release](https://img.shields.io/github/v/release/MinimaxFlora/ZeroWrt?label=release)](https://github.com/MinimaxFlora/ZeroWrt/releases)
 
+## 文档
+
+| 文档 | 内容 |
+| --- | --- |
+| [`docs/ai-quickstart.md`](docs/ai-quickstart.md) | **给 AI / 新人**：5 分钟摸清结构、构建链路和硬约束 |
+| [`docs/architecture.md`](docs/architecture.md) | 一次构建到底发生了什么（脚本、配置合并、打包） |
+| [`docs/build.md`](docs/build.md) | 所有参数 / 环境变量 / 本地构建命令 |
+| [`docs/kernel.md`](docs/kernel.md) | BBRv3 / LRNG / BTF 补丁、olddefconfig hook、clang 内核 |
+| [`docs/toolchain-cache.md`](docs/toolchain-cache.md) | `openwrt_caches` 缓存仓库、命名规则、顺序要求 |
+| [`docs/ota.md`](docs/ota.md) | `ota.json` 结构和生成方式 |
+| [`docs/release.md`](docs/release.md) | 产物清单、镜像命名、发布流程 |
+| [`docs/troubleshooting.md`](docs/troubleshooting.md) | 已知失败模式与结论（kconfig 交互提问、gcc16、clang…） |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | 怎么改代码、提交规范、三条硬规则 |
+| [`SECURITY.md`](SECURITY.md) | 漏洞报告渠道 + 已知风险（公开的 apk 私钥） |
 ## 这个仓库是什么
 
 这里是**编译配置**，不是 OpenWrt 源码副本。构建时工作流会拉取

@@ -1,0 +1,70 @@
+name: Bug 报告
+description: 构建失败、脚本报错、固件异常
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。**请先看 [docs/troubleshooting.md](../blob/official/docs/troubleshooting.md)**，
+        很多问题（kconfig 交互提问、`sqlite3`/`elfutils` 失败、缓存顺序）那里已有结论。
+
+  - type: input
+    id: run
+    attributes:
+      label: Actions run 链接或本地命令
+      description: 如果是 CI 构建，贴 run 的 URL；本地请贴完整命令
+      placeholder: https://github.com/MinimaxFlora/ZeroWrt/actions/runs/...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: gcc
+    attributes:
+      label: gcc 版本
+      options:
+        - "14"
+        - "15"
+        - "16"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: options
+    attributes:
+      label: build_options
+      description: 用的是默认那套还是改过
+      options:
+        - 默认 (BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_LTO=y)
+        - 改过（在下面写）
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: 现象
+      description: 什么步骤失败、有什么报错、预期是什么
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 关键日志
+      description: |
+        构建脚本现在会把失败包的 `V=s` 输出打在日志末尾（`===== verbose retry: <pkg> =====`），
+        把那段贴上来最有帮助。
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 自查
+      options:
+        - label: 已搜索过现有 issues
+          required: true
+        - label: 已在 docs/ 里找过对应说明
+          required: false

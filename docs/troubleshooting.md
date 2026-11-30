@@ -1,0 +1,226 @@
+# 排错手册
+
+这里的每一条都是实际踩过的，附了日志特征和结论。遇到新问题请补进来。
+
+---
+
+## 1. kconfig `Restart config`
+
+### 现象
+
+```
+.config:9539:warning: override: reassigning to symbol LRNG
+*
+* Restart config...
+*
+KMSAN: detector of uninitialized values use (KMSAN) [N/y/?] (NEW)
+make[8]: *** [scripts/kconfig/Makefile:85: syncconfig] Error 1
+make[6]: *** [.../Makefile:797: include/config/auto.conf.cmd] Error 2
+    ERROR: target/linux failed to build.
+```
+
+也可能停在别的符号上：`LTO_CLANG_THIN (NEW)`、`LRNG_AIS2031_NTG1_SEEDING_STRATEGY (NEW)`。
+
+### 原因
+
+内核 `.config` 里有**重复赋值**。最常见的来源：
+
+- `CONFIG_KERNEL_LRNG=y` 经 OpenWrt 的 awk 变成 `CONFIG_LRNG=y`，而
+  `generic-25.12/0006` 的 hook 又追加一遍 `CONFIG_LRNG=y`
+- `CONFIG_LRNG`、`CONFIG_RANDOM_DEFAULT_IMPL` 是 LRNG 补丁里的 **choice** 符号，
+  choice 重复赋值会直接触发 restart
+
+一旦 restart，kconfig 就对**所有没赋值的符号**开口提问；CI 没有 stdin，问到第一个
+`(NEW)` 就 EOF → `Error 1`。
+
+### 结论 / 修法
+
+**不要删** `01-prepare_base-mainline.sh` 里的这段（插在
+`Kernel/CompileModules/Default` 和 `Kernel/CompileImage/Default` 开头）：
+
+```make
+$(KERNEL_MAKE) olddefconfig >/dev/null 2>&1 || true
+```
+
+它把 `.config` 按默认值补全，restart 之后没有新符号可问，最多留 warning。
+
+`build.sh` 的 make 还包了 `yes "" | make ...` 作为第二道保险。
+
+> 历史上试过的错路：往 `target/linux/generic/config-6.12` 手写 `CONFIG_LRNG*`（会和 hook
+> 冲突）、裁掉 0006 的 BTF/LRNG 段（LRNG 子选项没人写，又换别的符号报错）、只删整个 hunk
+> （LTO choice 没有选中项）。最终就是"用他的原版 0006 + olddefconfig 兜底"。
+
+---
+
+## 2. `sqlite3` 失败：`C compiler...false`
+
+### 现象
+
+```
+Configuring SQLite version 3.53.1
+C compiler...false x86_64-openwrt-linux-musl-gcc -O2 -mtune=generic ... -flto=jobserver ...
+Build C compiler...cc
+Checking for stdlib.h...not found
+Error: Compiler does not work. See config.log
+```
+
+### 原因
+
+sqlite 3.53 用 **autosetup**，`autosetup/cc.tcl` 打印的是：
+
+```tcl
+msg-result "C compiler...[get-define CCACHE] [get-define CC] [get-define CFLAGS] ..."
+```
+
+那个 `false` 是 **`CCACHE` 的值**，不是 `CC`。工作流 job env 里写过
+`CCACHE: ${{ github.event.inputs.ccache || 'false' }}`，被 `bash build.sh` → `make`
+继承成 make 变量，autosetup 就把 `CCACHE` 定义成 `false`，编译命令变成
+`false x86_64-...-gcc ...`，必然失败。只有 sqlite3 挂，因为只有它读 `CCACHE`。
+
+### 修法
+
+工作流里改名 `CCACHE_ENABLED`，并在调用 `build.sh` 前 `unset CCACHE`。
+**不要**再用 `CCACHE` 当环境变量名。
+
+---
+
+## 3. `elfutils` 失败（gcc16）
+
+### 现象
+
+```
+ERROR: package/libs/elfutils failed to build.
+```
+
+### 原因
+
+gcc16 + LTO 下 elfutils 有空指针解引用问题，需要
+`package/libs/elfutils/patches/900-fix-gcc16-null-dereference-with-lto.patch`。
+`05-fix-source.sh` 的 gcc16 段负责放这个补丁；如果那段被删/没生效就会失败。
+
+同类还有 `libwebsockets`（`900-fix-build-for-gcc-16.patch`）和 `bash`
+（`PKG_BUILD_FLAGS:=no-lto`）。
+
+### 修法
+
+确认 `05-fix-source.sh` 里这段存在且 `USE_GCC16=y`：
+
+```bash
+if [ "$USE_GCC16" = "y" ]; then
+    curl -fsS "$mirror/zerowrt/patch/packages-patches_gcc16/elfutils/900-fix-gcc16-null-dereference-with-lto.patch" \
+        > package/libs/elfutils/patches/900-fix-gcc16-null-dereference-with-lto.patch
+    ...
+fi
+```
+
+---
+
+## 4. `xtables-addons`：`No rule to make target '../mconfig'`
+
+### 现象
+
+```
+make[5]: *** No rule to make target '../mconfig'.  Stop.
+make[4]: *** [.../linux-6.12.112/Makefile:1967: .../xtables-addons-3.27/extensions] Error 2
+```
+
+### 原因
+
+sbwml 的 fork 把 `Build/Compile` 改成直接 kbuild：
+
+```make
+$(KERNEL_MAKE) $(PKG_JOBS) -C $(LINUX_DIR) $(KERNEL_MAKE_FLAGS) \
+    M="$(PKG_BUILD_DIR)/extensions" modules
+```
+
+而 `extensions/Makefile` 里有 `include $(src)/../mconfig`，`mconfig` 是 `./configure`
+生成的。fork 里没有 configure 步骤。
+
+### 修法
+
+`05` 里 clone 完 fork 之后补一行：
+
+```make
+[ -f $(PKG_BUILD_DIR)/mconfig ] || (cd $(PKG_BUILD_DIR) && ./configure \
+    --with-kbuild="$(LINUX_DIR)" --with-xtlibdir="/usr/lib/iptables")
+```
+
+---
+
+## 5. clang 内核下的一批 kmod 编不过
+
+| 包 | 日志特征 | 处理 |
+| --- | --- | --- |
+| `xtables-addons` | 同第 4 条 | 换 sbwml fork + configure |
+| `coova-chilli` | 模块源码 clang 报错 | 换 `sbwml/kmod_packages_net_coova-chilli` |
+| `dmx_usb_module` | 同上 | 换 `git.cooluc.com/sbwml/feeds_packages_libs_dmx_usb_module` |
+| `netatop` | `-Wstrict-prototypes` | `sed $(MAKE)→$(KERNEL_MAKE)` + `900-fix-build-with-clang.patch` |
+| `macremapper` | 模块 Makefile 没带 `CC`/`LD` | `100-macremapper-fix-clang-build.patch` |
+| `linux-atm` | include 顺序 | `openwrt-fix-build-with-clang.patch` |
+| `rtl8812au-ct` / `rtl8852au` / `rtl8822cs` | Realtek 驱动不兼容 | 标 `@BROKEN`（只影响 clang 构建） |
+| `jool` | 6.12 + clang 编不过 | `25-config-common` 里 `is not set` |
+
+**`@BROKEN` 的正确写法**：只能用在**单行** `DEPENDS` 上：
+
+```bash
+sed -i 's/^\([[:space:]]*DEPENDS:=.*\)$/\1 @BROKEN/' Makefile
+```
+
+对多行 `DEPENDS`（行尾有 `\`）会破坏 Makefile，报
+`Makefile:148: *** recipe commences before first target.  Stop.`（jool 就这么被搞坏过）。
+
+---
+
+## 6. `IGNORE_ERRORS` 到底会不会中断构建
+
+主构建：`make -j$cores IGNORE_ERRORS="n m"`。
+
+- 普通包失败 → 只打印 `ERROR: package/xxx failed to build.`，**构建继续**
+- 但**依赖包**失败（例如 `elfutils` 是别人的依赖）→ `package/compile` 整体失败，
+  构建以 `world Error 1` 结束
+
+不管哪种，脚本现在都会把失败原因打出来：
+
+```
+===== verbose retry: <pkg> =====
+（V=s 复编的尾部 30 行）
+```
+
+---
+
+## 7. `No rule to make target 'package/feeds/packages/xxx'`
+
+feeds 没装。检查 `build.sh` 里 `./scripts/feeds update -a` / `install -a` 是否失败
+（网络问题最常见）。不是代码问题。
+
+---
+
+## 8. 镜像名是 `openwrt-25.12.6-*` 而不是 `zerowrt-*`
+
+workflow 的 `Prepare firmware files` 负责改名：
+
+```bash
+n=$(basename "$f" | sed -E 's/^openwrt-[0-9][0-9.]*-//')
+cp -a "$f" "rom/zerowrt-$n"
+```
+
+没改名说明那一步没跑（`if: steps.compile.outcome == 'success'` 不满足，即编译失败）。
+
+---
+
+## 9. `Node.js 20 is deprecated`
+
+action 版本旧了。已经升级到 `checkout@v7` / `upload-artifact@v7` / `cache@v6` /
+`release-action@v1.21.0`，并加了 `.github/dependabot.yml` 每周自动提 PR。
+
+---
+
+## 10. 构建时长参考
+
+| 场景 | 时间 |
+| --- | --- |
+| 工具链缓存构建（`BUILD_TOOLCHAIN=y`） | 40-60 分钟 |
+| 固件构建（缓存命中 + clang 内核 + `ALL_KMODS`） | 约 3 小时 |
+| 固件构建（无缓存，从源码编工具链） | 3.5-4 小时 |
+
+`KERNEL_CLANG_LTO=y` + `ALL_KMODS`（~966 个 kmod）= 慢的主要来源，属正常。

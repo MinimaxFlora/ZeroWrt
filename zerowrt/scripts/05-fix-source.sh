@@ -61,7 +61,7 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
     fi
 
     # 7) clang 编不过的模块/驱动标 @BROKEN (他 04 对 rtl8812au-ct 就是这么做的)
-    for d in package/kernel/rtl8812au-ct package/kernel/rtl8822cs package/kernel/rtl8852au feeds/packages/net/jool; do
+    for d in package/kernel/rtl8812au-ct package/kernel/rtl8822cs package/kernel/rtl8852au; do
         [ -f "$d/Makefile" ] || continue
         sed -i 's/^\([[:space:]]*DEPENDS:=.*\)$/\1 @BROKEN/' "$d/Makefile"
         echo "  @BROKEN: $d"

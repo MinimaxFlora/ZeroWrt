@@ -1,17 +1,11 @@
 #!/bin/bash
-#
-# 05-fix-source.sh
-# 源码/软件包的编译修补: clang、LTO、gcc 15/16、musl/perf 说明
-#
 
 # ---------------------------------------------------------------------------
 # clang (KERNEL_CLANG_LTO=y)
+# 完全按 sbwml 的 04-fix_kmod.sh: 这几个内核模块在 clang 下编不过, 他是换 fork / 打补丁
 # ---------------------------------------------------------------------------
-# 完全按 sbwml 的 04-fix_kmod.sh 来: clang 模式下有几个内核模块编不过, 他是换自己的
-# fork / 打补丁解决的, 这里照抄同样的处理。
 if [ "$KERNEL_CLANG_LTO" = "y" ]; then
-    # 1) xtables-addons 模块 -> 他的 fork (分支 openwrt-25.12)
-    #    先 clone 到临时目录, 成功后再替换, 避免网络失败把原包弄丢
+    # 1) xtables-addons -> 他的 fork (分支 openwrt-25.12)
     rm -rf /tmp/fork-xtables
     if git clone --depth=1 -b openwrt-25.12 \
             https://github.com/sbwml/kmod_packages_net_xtables-addons /tmp/fork-xtables; then
@@ -21,7 +15,7 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
         echo "  note: xtables-addons fork clone failed, keep original"
     fi
 
-    # 2) netatop: Makefile 里直接用 $(MAKE), 换成 $(KERNEL_MAKE) + 源码补丁
+    # 2) netatop: $(MAKE) -> $(KERNEL_MAKE) + 源码补丁
     if [ -f feeds/packages/admin/netatop/Makefile ]; then
         sed -i 's/$(MAKE)/$(KERNEL_MAKE)/g' feeds/packages/admin/netatop/Makefile
         mkdir -p feeds/packages/admin/netatop/patches
@@ -48,7 +42,7 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
         rm -f feeds/packages/kernel/macremapper/Makefile.rej
     fi
 
-    # 5) coova-chilli 模块 -> 他的 fork
+    # 5) coova-chilli -> 他的 fork
     rm -rf /tmp/fork-coova
     if git clone --depth=1 \
             https://github.com/sbwml/kmod_packages_net_coova-chilli /tmp/fork-coova; then
@@ -58,7 +52,7 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
         echo "  note: coova-chilli fork clone failed, keep original"
     fi
 
-    # 6) linux-atm: kernel.mk 必须放在 package.mk 之后 (0005 在 clang 下重定义了 MAKE)
+    # 6) linux-atm: kernel.mk 必须在 package.mk 之后 (0005 在 clang 下重定义了 MAKE)
     if [ -f package/network/utils/linux-atm/Makefile ]; then
         curl -fsS "$mirror/zerowrt/patch/clang/linux-atm/openwrt-fix-build-with-clang.patch" \
             | patch -p1 --forward >/dev/null 2>&1 \
@@ -66,10 +60,50 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
         rm -f package/network/utils/linux-atm/Makefile.rej
     fi
 
-    # 7) Realtek 无线驱动: clang 编不过, 按他的做法标 @BROKEN (只影响 clang 构建)
+    # 7) clang 编不过的模块/驱动标 @BROKEN (他 04 对 rtl8812au-ct 就是这么做的)
     for d in package/kernel/rtl8812au-ct package/kernel/rtl8822cs package/kernel/rtl8852au feeds/packages/net/jool; do
         [ -f "$d/Makefile" ] || continue
         sed -i 's/^\([[:space:]]*DEPENDS:=.*\)$/\1 @BROKEN/' "$d/Makefile"
         echo "  @BROKEN: $d"
     done
+fi
+
+# ---------------------------------------------------------------------------
+# 下面这些和 sbwml 的 05-fix-source.sh 一致
+# ---------------------------------------------------------------------------
+
+# libsodium - fix build with lto (GNU BUG - 89147)
+sed -i "/CONFIGURE_ARGS/i\TARGET_CFLAGS += -ffat-lto-objects\n" feeds/packages/libs/libsodium/Makefile
+
+# haproxy - fix build with quictls
+sed -i '/USE_QUIC_OPENSSL_COMPAT/d' feeds/packages/net/haproxy/Makefile
+
+# ksmbd luci - 权限收紧
+sed -i 's/0666/0644/g;s/0777/0755/g' feeds/luci/applications/luci-app-ksmbd/htdocs/luci-static/resources/view/ksmbd.js
+
+# ksmbd tools
+sed -i 's/0666/0644/g;s/0777/0755/g' feeds/packages/net/ksmbd-tools/files/ksmbd.config.example
+sed -i 's/bind interfaces only = yes/bind interfaces only = no/g' feeds/packages/net/ksmbd-tools/files/ksmbd.conf.template
+
+#######################################
+
+# fix gcc-15.0.1 gnu17
+if [ "$USE_GCC15" = "y" ] || [ "$USE_GCC16" = "y" ]; then
+    # xl2tpd
+    sed -i '/ifneq (0,0)/i TARGET_CFLAGS += -std=gnu17\n' feeds/packages/net/xl2tpd/Makefile
+fi
+
+# fix gcc-16.1.0
+if [ "$USE_GCC16" = "y" ]; then
+    # elfutils lto
+    curl -fsS "$mirror/zerowrt/patch/packages-patches_gcc16/elfutils/900-fix-gcc16-null-dereference-with-lto.patch" \
+        > package/libs/elfutils/patches/900-fix-gcc16-null-dereference-with-lto.patch \
+        || echo "  note: elfutils gcc16 patch download failed"
+    # libwebsockets
+    mkdir -p feeds/packages/libs/libwebsockets/patches
+    curl -fsS "$mirror/zerowrt/patch/packages-patches_gcc16/libwebsockets/900-fix-build-for-gcc-16.patch" \
+        > feeds/packages/libs/libwebsockets/patches/900-fix-build-for-gcc-16.patch \
+        || echo "  note: libwebsockets gcc16 patch download failed"
+    # bash
+    sed -i "/PKG_INSTALL:=/i\PKG_BUILD_FLAGS:=no-lto" feeds/packages/utils/bash/Makefile
 fi

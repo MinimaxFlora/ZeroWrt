@@ -583,6 +583,13 @@ else
         sed -i '/^BUILD_DATE=/d' package/base-files/files/usr/lib/os-release
         sed -i "/^BUILD_ID=/aBUILD_DATE=\"$CURRENT_DATE\"" package/base-files/files/usr/lib/os-release
     fi
+    # BUILD_FAST 恢复的工具链缓存里可能缺 host 工具(autoconf/automake/libtool 等),
+    # 而 sqlite3、jool 这类用 autoreconf 的包会因此失败; 这里先补齐 tools。
+    echo -e "\r\n${GREEN_COLOR}Building tools ...${RES}\r\n"
+    if ! make -j$cores tools/install; then
+        echo -e "${RED_COLOR}tools/install failed${RES}"
+        exit 1
+    fi
     if ! yes "" | make -j$cores IGNORE_ERRORS="n m"; then
         echo -e "${RED_COLOR}make failed${RES}"
         exit 1

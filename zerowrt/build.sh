@@ -29,6 +29,35 @@ export PINK_COLOR='\e[1;35m'
 export SHAN='\e[1;33;5m'
 export RES='\e[0m'
 
+
+# 已知容易失败的包: 用 V=s 再编一次, 把真实报错打到 CI 日志里 (失败很快, 不影响产物)
+diag_failed_pkgs() {
+    local p
+    for p in sqlite3 jool elfutils; do
+        [ -d "package/feeds/packages/$p" ] || [ -d "package/libs/$p" ] || continue
+        echo -e "\n${YELLOW_COLOR}===== verbose retry: $p =====${RES}"
+        if [ -d "package/feeds/packages/$p" ]; then
+            make package/feeds/packages/$p/compile V=s 2>&1 | tail -n 30
+        else
+            make package/libs/$p/compile V=s 2>&1 | tail -n 30
+        fi
+    done
+}
+
+dump_package_logs() {
+    [ -d logs/package ] || return 0
+    echo -e "\n${YELLOW_COLOR}Package build logs (only ones mentioning an error)${RES}"
+    local found=0 f
+    while IFS= read -r f; do
+        if grep -qiE '(^|[^a-zA-Z])error([^a-zA-Z]|$)' "$f" 2>/dev/null; then
+            found=1
+            echo -e "\n===== $f ====="
+            tail -n 30 "$f"
+        fi
+    done < <(find logs/package -type f -name '*.txt' 2>/dev/null)
+    [ "$found" = "0" ] && echo "  (none)"
+}
+
 GROUP=
 group() {
     endgroup
@@ -592,6 +621,8 @@ else
     fi
     if ! yes "" | make -j$cores IGNORE_ERRORS="n m"; then
         echo -e "${RED_COLOR}make failed${RES}"
+        diag_failed_pkgs
+        dump_package_logs
         exit 1
     fi
 fi
@@ -602,18 +633,8 @@ fi
 # "ERROR: package/xxx failed to build."; OpenWrt 把每个包的完整输出写在 logs/package 下,
 # 这里把有 error 的日志尾部打出来, 方便在 CI 日志里直接看到原因。
 # ---------------------------------------------------------------------------
-if [ -d logs/package ]; then
-    echo -e "\n${YELLOW_COLOR}Package build logs (only ones mentioning an error)${RES}"
-    found=0
-    while IFS= read -r f; do
-        if grep -qiE '(^|[^a-zA-Z])error([^a-zA-Z]|$)' "$f"; then
-            found=1
-            echo -e "\n===== $f ====="
-            tail -n 25 "$f"
-        fi
-    done < <(find logs/package -type f -name '*.txt' 2>/dev/null)
-    [ "$found" = "0" ] && echo "  (none)"
-fi
+diag_failed_pkgs
+dump_package_logs
 
 # Compile time
 endtime=`date +'%Y-%m-%d %H:%M:%S'`

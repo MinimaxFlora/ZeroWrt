@@ -68,6 +68,10 @@ sed -i 's/-flto=auto/-flto=jobserver/g' include/package.mk
 # 禁用 attr 的 Mold 链接器
 sed -i '/PKG_BUILD_PARALLEL/aPKG_BUILD_FLAGS:=no-mold' feeds/packages/utils/attr/Makefile
 
+# sqlite3 在 gcc16 + mold + LTO 下编不过, 同样关掉 mold (和 attr 一个处理方式)
+[ -f feeds/packages/libs/sqlite3/Makefile ] && \
+    sed -i '/PKG_BUILD_PARALLEL/aPKG_BUILD_FLAGS:=no-mold' feeds/packages/libs/sqlite3/Makefile
+
 # 关闭 CPU 安全缓解措施
 [ -f target/linux/x86/image/grub-efi.cfg ] && \
     sed -i 's/noinitrd/noinitrd mitigations=off/g' target/linux/x86/image/grub-efi.cfg

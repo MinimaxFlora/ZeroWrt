@@ -589,6 +589,25 @@ else
     fi
 fi
 
+# ---------------------------------------------------------------------------
+# 把编译失败的包日志打出来。
+# build.sh 用 IGNORE_ERRORS="n m" 编, 个别包失败不会中断构建, 只会打印一行
+# "ERROR: package/xxx failed to build."; OpenWrt 把每个包的完整输出写在 logs/package 下,
+# 这里把有 error 的日志尾部打出来, 方便在 CI 日志里直接看到原因。
+# ---------------------------------------------------------------------------
+if [ -d logs/package ]; then
+    echo -e "\n${YELLOW_COLOR}Package build logs (only ones mentioning an error)${RES}"
+    found=0
+    while IFS= read -r f; do
+        if grep -qiE '(^|[^a-zA-Z])error([^a-zA-Z]|$)' "$f"; then
+            found=1
+            echo -e "\n===== $f ====="
+            tail -n 25 "$f"
+        fi
+    done < <(find logs/package -type f -name '*.txt' 2>/dev/null)
+    [ "$found" = "0" ] && echo "  (none)"
+fi
+
 # Compile time
 endtime=`date +'%Y-%m-%d %H:%M:%S'`
 start_seconds=$(date --date="$starttime" +%s);

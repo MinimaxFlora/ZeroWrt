@@ -67,7 +67,7 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
     fi
 
     # 7) Realtek 无线驱动: clang 编不过, 按他的做法标 @BROKEN (只影响 clang 构建)
-    for d in package/kernel/rtl8812au-ct package/kernel/rtl8822cs package/kernel/rtl8852au; do
+    for d in package/kernel/rtl8812au-ct package/kernel/rtl8822cs package/kernel/rtl8852au feeds/packages/net/jool; do
         [ -f "$d/Makefile" ] || continue
         sed -i 's/^\([[:space:]]*DEPENDS:=.*\)$/\1 @BROKEN/' "$d/Makefile"
         echo "  @BROKEN: $d"

@@ -31,16 +31,18 @@ export RES='\e[0m'
 
 
 # 已知容易失败的包: 用 V=s 再编一次, 把真实报错打到 CI 日志里 (失败很快, 不影响产物)
-diag_failed_pkgs() {
+diag_failed_pkgs_from_log() {
     local p
-    for p in sqlite3 xtables-addons coova-chilli dmx_usb_module elfutils; do
-        [ -d "package/feeds/packages/$p" ] || [ -d "package/libs/$p" ] || continue
+    local log=/tmp/zw-build.log
+    [ -f "$log" ] || return 0
+    local plist
+    plist=$(grep -oE 'ERROR: package/[^ ]+ failed to build' "$log" 2>/dev/null \
+            | awk '{print $2}' | sort -u)
+    [ -z "$plist" ] && { echo "  (no failed package found in log)"; return 0; }
+    local p
+    for p in $plist; do
         echo -e "\n${YELLOW_COLOR}===== verbose retry: $p =====${RES}"
-        if [ -d "package/feeds/packages/$p" ]; then
-            make package/feeds/packages/$p/compile V=s 2>&1 | tail -n 30
-        else
-            make package/libs/$p/compile V=s 2>&1 | tail -n 30
-        fi
+        make "$p/compile" V=s 2>&1 | tail -n 30
     done
 }
 
@@ -612,9 +614,13 @@ else
         sed -i '/^BUILD_DATE=/d' package/base-files/files/usr/lib/os-release
         sed -i "/^BUILD_ID=/aBUILD_DATE=\"$CURRENT_DATE\"" package/base-files/files/usr/lib/os-release
     fi
-    if ! yes "" | make -j$cores IGNORE_ERRORS="n m"; then
+    set +e
+    yes "" | make -j$cores IGNORE_ERRORS="n m" 2>&1 | tee /tmp/zw-build.log
+    make_rc=${PIPESTATUS[1]}
+    set -e
+    if [ "$make_rc" != "0" ]; then
         echo -e "${RED_COLOR}make failed${RES}"
-        diag_failed_pkgs
+        diag_failed_pkgs_from_log
         dump_package_logs
         exit 1
     fi
@@ -626,7 +632,7 @@ fi
 # "ERROR: package/xxx failed to build."; OpenWrt 把每个包的完整输出写在 logs/package 下,
 # 这里把有 error 的日志尾部打出来, 方便在 CI 日志里直接看到原因。
 # ---------------------------------------------------------------------------
-diag_failed_pkgs
+diag_failed_pkgs_from_log
 dump_package_logs
 
 # Compile time

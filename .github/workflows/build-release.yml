@@ -127,16 +127,16 @@ jobs:
     # 用 caddy 把仓库目录挂到 127.0.0.1:8080, build.sh 从本地取配置/脚本/补丁 (比走 GitHub 快且稳定)
     # 失败也不影响: build.sh 会自动回退到 raw.githubusercontent.com
     - name: Install Caddy Server
-      continue-on-error: true
       run: |
-        sudo curl -fsSL -o /usr/bin/caddy \
-          https://github.com/MinimaxFlora/ZeroWrt/releases/download/caddy/caddy || exit 0
+        sudo curl -sL -o /usr/bin/caddy https://github.com/sbwml/r4s_build_script/releases/download/caddy/caddy
         sudo chmod 755 /usr/bin/caddy
-        printf ':8080 {\n    root * %s/ZeroWrt\n    file_server browse\n}\n' "$(pwd)" > caddyfile
-        sudo /usr/bin/caddy start --config caddyfile --adapter caddyfile || true
+        echo ":8080 {" > caddyfile
+        echo "    root * $(pwd)/ZeroWrt" >> caddyfile
+        echo "    file_server browse" >> caddyfile
+        echo "}" >> caddyfile
+        sudo /usr/bin/caddy start --config caddyfile --adapter caddyfile
         sleep 2
-        curl -fsI http://127.0.0.1:8080/zerowrt/25-config-common >/dev/null 2>&1 \
-          && echo "caddy mirror ready" || echo "caddy mirror unavailable, build.sh will fall back"
+        curl -fsI http://127.0.0.1:8080/zerowrt/build.sh >/dev/null && echo "caddy mirror ready"
 
     - name: Free disk space
       uses: MinimaxFlora/actions@free-disk
@@ -161,22 +161,22 @@ jobs:
       id: compile
       continue-on-error: true
       run: |
-        if curl -fsI --connect-timeout 5 http://127.0.0.1:8080/zerowrt/25-config-common >/dev/null 2>&1; then
-          export ZEROWRT_MIRROR=http://127.0.0.1:8080
-        fi
-        export $BUILD_OPTIONS LAN="$LAN_ADDR" ENABLE_OTA=y
+        export ZEROWRT_MIRROR=http://127.0.0.1:8080
+        export $BUILD_OPTIONS LAN=$LAN_ADDR ENABLE_OTA=y USE_GCC${GCC_VERSION}=y
         [ "$CCACHE" = "true" ] && export ENABLE_CCACHE=y
         [ -n "$ROOT_PASSWORD" ] && export ROOT_PASSWORD="$ROOT_PASSWORD"
-        export "USE_GCC${GCC_VERSION}=y"
-
-        MIRROR="${ZEROWRT_MIRROR:-https://raw.githubusercontent.com/${ZEROWRT_REPO}/${ZEROWRT_BRANCH}}"
-        echo -e "\n\e[1;32mBuild script:\e[0m $MIRROR/zerowrt/build.sh"
-        bash <(curl -fsS "$MIRROR/zerowrt/build.sh") "$VERSION" "$DEVICE"
+        bash <(curl -fsS http://127.0.0.1:8080/zerowrt/build.sh) "$VERSION" "$DEVICE"
 
         cd openwrt
+        if [ "$VERSION" = release ]; then
+          tags=OpenWrt-$(git describe --abbrev=0 --tags)
+        else
+          tags=snapshot-25.12-$(git log -n 1 --date=format:"%Y%m%d" --format:"%cd")-$(git log --pretty=format:"%h" -1)
+        fi
         kernel=$(sed -n 's/^LINUX_VERSION-6\.12 = //p' target/linux/generic/kernel-6.12 2>/dev/null | head -1)
         echo "kernel=${kernel:-unknown}" >> "$GITHUB_ENV"
-        echo "source_rev=$(git describe --tags --always 2>/dev/null || true)" >> "$GITHUB_ENV"
+        echo "latest_release=$tags" >> "$GITHUB_ENV"
+        echo "source_rev=$tags" >> "$GITHUB_ENV"
 
     - name: Extensive logs after a failed compilation
       working-directory: /builder

@@ -11,19 +11,23 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
             https://github.com/sbwml/kmod_packages_net_xtables-addons /tmp/fork-xtables; then
         rm -rf feeds/packages/net/xtables-addons
         mv /tmp/fork-xtables feeds/packages/net/xtables-addons
-        # 他的 Makefile 直接 kbuild modules, 但 extensions/Makefile 里 `include $(src)/../mconfig`
-        # 需要 ./configure 生成的 mconfig, 否则报 "No rule to make target '../mconfig'"
-        python3 - <<'PY' || echo "  note: xtables-addons mconfig hook failed"
+        # 他的 Makefile 直接 kbuild modules。extensions/Kbuild 第一行是
+        #     include ${XA_ABSTOPSRCDIR}/mconfig
+        # XA_ABSTOPSRCDIR 是 autoconf 变量(abs_top_srcdir), 由顶层 Makefile 提供;
+        # 跳过 configure 时它是空的 -> 变成 include /mconfig -> make 试图重造该文件 ->
+        # "No rule to make target '../mconfig'"。kbuild 命令行把它传进去即可。
+        python3 - <<'PY' || echo "  note: xtables-addons XA_ABSTOPSRCDIR hook failed"
 p = "feeds/packages/net/xtables-addons/Makefile"
 s = open(p).read()
-if "mconfig" not in s:
-    anchor = "define Build/Compile\n"
-    add = ("\t[ -f $(PKG_BUILD_DIR)/mconfig ] || "
-           "(cd $(PKG_BUILD_DIR) && ./configure "
-           "--with-kbuild=\"$(LINUX_DIR)\" --with-xtlibdir=\"/usr/lib/iptables\")\n")
-    assert anchor in s
-    open(p, "w").write(s.replace(anchor, anchor + add, 1))
-    print("  xtables-addons: configure(before kbuild) inserted")
+if "XA_ABSTOPSRCDIR" in s:
+    print("  xtables-addons: already patched")
+else:
+    old = '\t\tM="$(PKG_BUILD_DIR)/extensions" \\\n'
+    new = old + '\t\tXA_ABSTOPSRCDIR="$(PKG_BUILD_DIR)" \\\n'
+    if old not in s:
+        raise SystemExit("  note: anchor not found")
+    open(p, "w").write(s.replace(old, new, 1))
+    print("  xtables-addons: XA_ABSTOPSRCDIR added")
 PY
     else
         echo "  note: xtables-addons fork clone failed, keep original"

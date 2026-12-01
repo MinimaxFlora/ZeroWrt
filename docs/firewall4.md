@@ -141,21 +141,21 @@ CONFIG_SHORTCUT_FE=y
 > 和 `CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y`（已在 `01` 里追加）。
 > **shortcut-fe**：内核侧 601/952/953 已加，包在 `package/new/shortcut-fe`。
 
-## 为什么「流量卸载类型」里没有 Shortcut-FE / Natflow
+## 「流量卸载类型」里的 Shortcut-FE / Natflow
 
-`luci-app-firewall` 里这两个选项是用系统特性门控的：
+这两个选项的显示条件是 **模块在不在**（源码 `/usr/share/rpcd/ucode/luci`）：
 
-```js
-if (L.hasSystemFeature('shortcutfe')) { o.value('3', _("Shortcut-FE flow offloading"), …); }
-if (L.hasSystemFeature('natflow'))    { o.value('4', _("Natflow offloading"), …); }
+```ucode
+shortcutfe: access('/sys/module/shortcut_fe/refcnt') == true,
+natflow:    access('/dev/natflow_ctl') == true,
 ```
 
-而 **上游 luci-base 的 `getFeatures` 里没有 `shortcutfe` / `natflow` 这两个键**
-（grep 整个 `openwrt/luci@openwrt-25.12` 为 0 命中），所以 `if` 永远是 false。
+所以只要装上对应模块就会出现：
 
-另外 `firewall4`（`fw4.uc`）也没有 `shortcut_fe` 的实现（r4s 的 999-01/100-* 补丁里同样没有），
-bootstrap 只有内核侧的 `CONFIG_SHORTCUT_FE`（`953` 补丁）和内核模块。
+| 选项 | 需要的包 | 我们的配置 |
+| --- | --- | --- |
+| Shortcut-FE | `kmod-shortcut-fe-cm`（依赖 `kmod-shortcut-fe`）+ `kmod-fast-classifier` | `=y`（都装进镜像） |
+| Natflow | `kmod-natflow` | `=m`（编出来但不装，和 r4s 一致，所以默认不显示） |
 
-结论：**这个下拉里只有 无 / 软件 / 硬件 三项是正常现象**，和 r4s 一致。
-要让它显示并生效，需要（1）给 luci-base 的 `getFeatures` 加上 `shortcutfe`
-（2）给 `fw4.uc` 补 SFE 的 nft 规则，两件事 r4s 都没做。
+短接引擎的规则由 `shortcut-fe` 模块自己接管转发路径，`fw4` 不需要认识 `shortcut_fe`
+选项（fw4 只把 `flow_offloading` 关掉，SFE 生效后由内核模块处理）。

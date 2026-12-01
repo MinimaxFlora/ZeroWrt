@@ -118,3 +118,50 @@ done
 
 本文档记录的验证结果：bbr3 **20/20**、lrng **30/30** 可应用（仅 offset，
 `011-LRNG-0022` 有一处 fuzz 1）。
+
+## vermagic 与官方 kmod 源
+
+### 为什么要把 vermagic 对齐官方
+
+`vermagic` 是内核和模块之间的兼容性标识，模块加载时内核会做字符串比对。OpenWrt 的算法是
+把 `target/linux/generic/kernel-6.12` 里 `HASH-xxx` 那几行做 md5，所以我们一旦打了
+BBRv3 / LRNG / SFE / bcm-fullcone 这些内核补丁，算出来的值就和官方 release 不一样：
+
+```
+自己算:  946ca38f89a6f46ad5abc7df4327b90d
+官方:    b4125196ecec75391093e1e2edeba490   (25.12.6 x86/64)
+```
+
+结果就是官方源的 kmod 装得上但 `modprobe` 报 `Invalid module format`。
+
+### 现在的做法（`01-prepare_base-mainline.sh`）
+
+release 构建时优先对齐官方：
+
+```bash
+rel="${branch#v}"                       # v25.12.6 -> 25.12.6
+curl -fsS "https://downloads.openwrt.org/releases/$rel/targets/x86/64/profiles.json"
+jq -r '.linux_kernel.vermagic'          # -> b4125196…
+```
+
+拿到后写进 `.vermagic`（`kernel-defaults.mk` 会 `cp` 到内核目录），同时把官方 kmod 源地址
+写到 `package/base-files/files/etc/zerowrt-kmods.url`。取不到（例如 snapshot 构建、断网）
+就退回本地 md5 算法，不会中断构建。
+
+### 官方 kmod 源
+
+目录名格式是 `<内核版本>-<内核包 release>-<vermagic>`：
+
+```
+https://mirror.sjtu.edu.cn/openwrt/releases/25.12.6/targets/x86/64/kmods/6.12.112-1-b4125196ecec75391093e1e2edeba490/packages.adb
+```
+
+这条源由 `MinimaxFlora/default-settings` 的 `zzz-default-settings` 在首次开机时追加到
+`/etc/apk/repositories.d/distfeeds.list`（顺带加同一版本的 `targets/x86/64/packages`），
+幂等，重复执行不会重复写。
+
+### 风险
+
+vermagic 只是个**字符串校验**，不代表 ABI 真的一致。我们的内核打了 SFE / LRNG / BBRv3
+补丁，如果装的官方 kmod 恰好落在被改动的子系统（netfilter conntrack、random、tcp 拥塞控制），
+理论上存在崩溃风险。实践上装网卡/串口/文件系统类 kmod 是安全的；动 conntrack 的模块要谨慎。

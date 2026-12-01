@@ -91,6 +91,78 @@ if [ -d feeds/luci ]; then
     popd >/dev/null
 fi
 
+# ---------------------------------------------------------------------------
+# Firewall4 增强（fullcone / bcm-fullcone / flow offload / 自定义 nft 命令）
+# 补丁来自 sbwml 的 master 分支（25.12 版；6.12 分支那套是给 24.10 写的，
+# 对 25.12 的 firewall4@b6e5157 打不上）。全部已对
+#   firewall4 b6e5157 / libnftnl 1.3.1 / nftables 1.1.6 / luci openwrt-25.12
+# 验证可累积应用。
+# ---------------------------------------------------------------------------
+if [ -d package/network/config/firewall4 ]; then
+    # fw4 的源码镜像改成 github（默认的 git.openwrt.org 偶尔连不上）
+    sed -i 's|$(PROJECT_GIT)/project|https://github.com/openwrt|g' \
+        package/network/config/firewall4/Makefile
+
+    mkdir -p package/network/config/firewall4/patches
+    for fp in \
+        001-fix-fw4-flow-offload.patch \
+        999-01-firewall4-add-fullcone-support.patch \
+        999-02-firewall4-add-bcm-fullconenat-support.patch
+    do
+        curl -fsS "$mirror/zerowrt/patch/firewall4/firewall4_patches/$fp" \
+            > "package/network/config/firewall4/patches/$fp" \
+            || echo "  note: firewall4/$fp 下载失败"
+    done
+
+    # 自定义 nft 命令支持（同时会给 firewall4 增加一个包内补丁）
+    curl -fsS "$mirror/zerowrt/patch/firewall4/100-openwrt-firewall4-add-custom-nft-command-support.patch" \
+        | patch -p1 --forward >/dev/null 2>&1 \
+        || echo "  note: firewall4 100-custom-nft patch 未应用(可能已打)"
+    rm -f package/network/config/firewall4/Makefile.rej
+
+    # libnftnl：fullcone / brcm-fullcone 表达式
+    mkdir -p package/libs/libnftnl/patches
+    for lp in \
+        0001-libnftnl-add-fullcone-expression-support.patch \
+        0002-libnftnl-add-brcm-fullcone-support.patch
+    do
+        curl -fsS "$mirror/zerowrt/patch/firewall4/libnftnl/$lp" \
+            > "package/libs/libnftnl/patches/$lp" \
+            || echo "  note: libnftnl/$lp 下载失败"
+    done
+
+    # nftables：fullcone / brcm-fullconenat 语句
+    mkdir -p package/network/utils/nftables/patches
+    for np in \
+        0001-nftables-add-fullcone-expression-support.patch \
+        0002-nftables-add-brcm-fullconenat-support.patch
+    do
+        curl -fsS "$mirror/zerowrt/patch/firewall4/nftables/$np" \
+            > "package/network/utils/nftables/patches/$np" \
+            || echo "  note: nftables/$np 下载失败"
+    done
+
+    # luci-app-firewall：fullcone / bcm-fullcone / shortcut-fe / ipv6-nat /
+    # natflow / 自定义 nft 规则 / fullcone6 开关
+    if [ -d feeds/luci ]; then
+        pushd feeds/luci >/dev/null
+        for lu in \
+            0001-luci-app-firewall-add-nft-fullcone-and-bcm-fullcone-.patch \
+            0002-luci-app-firewall-add-shortcut-fe-option.patch \
+            0003-luci-app-firewall-add-ipv6-nat-option.patch \
+            0004-luci-add-firewall-add-custom-nft-rule-support.patch \
+            0005-luci-app-firewall-add-natflow-offload-support.patch \
+            0006-luci-app-firewall-enable-hardware-offload-only-on-de.patch \
+            0007-luci-app-firewall-add-fullcone6-option-for-nftables-.patch
+        do
+            curl -fsS "$mirror/zerowrt/patch/firewall4/luci-25.12/$lu" \
+                | patch -p1 --forward >/dev/null 2>&1 \
+                || echo "  warning: luci/$lu 未应用"
+        done
+        popd >/dev/null
+    fi
+fi
+
 # 优化 LTO 并行编译
 sed -i 's/-flto=auto/-flto=jobserver/g' include/package.mk
 

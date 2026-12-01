@@ -11,6 +11,7 @@ ZeroWrt 的文档。**如果你是 AI 工具，请先读 [`ai-quickstart.md`](ai
 | [`kernel.md`](kernel.md) | 内核补丁（BBRv3 / LRNG / BTF）、应用顺序、olddefconfig hook、clang 内核 |
 | [`toolchain-cache.md`](toolchain-cache.md) | `openwrt_caches` 仓库、缓存生成与使用、命名规则、顺序要求 |
 | [`ota.md`](ota.md) | `ota.json` 结构、`gen_ota_index.py`、luci-app-ota 的衔接 |
+| [`firewall4.md`](firewall4.md) | Firewall4 增强补丁（fullcone / bcm-fullcone / 自定义 nft） |
 | [`troubleshooting.md`](troubleshooting.md) | 已知失败模式与结论（kconfig 交互提问、gcc16、clang、`IGNORE_ERRORS`…） |
 | [`release.md`](release.md) | release 产物清单、镜像命名、发布流程、OTA 索引发布 |
 

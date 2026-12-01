@@ -21,6 +21,7 @@
 | [`docs/toolchain-cache.md`](docs/toolchain-cache.md) | `openwrt_caches` 缓存仓库、命名规则、顺序要求 |
 | [`docs/ota.md`](docs/ota.md) | `ota.json` 结构和生成方式 |
 | [`docs/release.md`](docs/release.md) | 产物清单、镜像命名、发布流程 |
+| [`docs/firewall4.md`](docs/firewall4.md) | Firewall4 增强（fullcone / 自定义 nft） |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | 已知失败模式与结论（kconfig 交互提问、gcc16、clang…） |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | 怎么改代码、提交规范、三条硬规则 |
 | [`SECURITY.md`](SECURITY.md) | 漏洞报告渠道 + 已知风险（公开的 apk 私钥） |

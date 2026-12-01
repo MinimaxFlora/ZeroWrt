@@ -124,26 +124,54 @@ make[5]: *** No rule to make target '../mconfig'.  Stop.
 make[4]: *** [.../linux-6.12.112/Makefile:1967: .../xtables-addons-3.27/extensions] Error 2
 ```
 
-### 原因
+### 原因（完整链条）
 
-sbwml 的 fork 把 `Build/Compile` 改成直接 kbuild：
+`mconfig` **不是** configure 生成的，它是 tarball 里自带的文件（377 字节）。问题是
+`extensions/Kbuild` 第一行：
 
 ```make
-$(KERNEL_MAKE) $(PKG_JOBS) -C $(LINUX_DIR) $(KERNEL_MAKE_FLAGS) \
-    M="$(PKG_BUILD_DIR)/extensions" modules
+include ${XA_ABSTOPSRCDIR}/mconfig
 ```
 
-而 `extensions/Makefile` 里有 `include $(src)/../mconfig`，`mconfig` 是 `./configure`
-生成的。fork 里没有 configure 步骤。
+`XA_ABSTOPSRCDIR` 来自 `Makefile.extra`：
+
+```make
+# Makefile.extra:8,11
+XA_ABSTOPSRCDIR = ${abs_top_srcdir}
+export XA_ABSTOPSRCDIR
+```
+
+上游的构建流程是：`configure` 生成顶层 `Makefile` → 顶层 `Makefile` include
+`Makefile.extra` → 变量被赋值并 **export** → 顶层 make 再调 kbuild，子进程继承环境变量。
+
+而 sbwml 的 fork 把中间那层删了，直接调 kbuild：
+
+```make
+define Build/Compile
+	$(KERNEL_MAKE) $(PKG_JOBS) -C $(LINUX_DIR) $(KERNEL_MAKE_FLAGS) \
+		M="$(PKG_BUILD_DIR)/extensions" modules
+endef
+```
+
+`Makefile.extra` 永远不被读 → 变量为空 → `include /mconfig` → GNU make 会尝试
+"重造"这个 included 文件 → 报 `No rule to make target '../mconfig'`。
 
 ### 修法
 
-`05` 里 clone 完 fork 之后补一行：
+**用我们自己的 fork**：<https://github.com/MinimaxFlora/kmod_packages_net_xtables-addons>
+的 `openwrt-25.12` 分支（= xtables-addons 3.27 + 8 个补丁），其中
+`patches/0008-fix-include-mconfig-path.patch` 直接把那行改成相对路径：
 
-```make
-[ -f $(PKG_BUILD_DIR)/mconfig ] || (cd $(PKG_BUILD_DIR) && ./configure \
-    --with-kbuild="$(LINUX_DIR)" --with-xtlibdir="/usr/lib/iptables")
+```diff
+-include ${XA_ABSTOPSRCDIR}/mconfig
++include ../mconfig
 ```
+
+`05-fix-source.sh` 里就是普通的 `rm -rf` + `git clone -b openwrt-25.12 <我们的仓库>`，
+不需要额外 sed / 环境变量。8 个补丁对 3.27 源码实测全部可应用。
+
+> 注：sbwml 的构建里同样会打印这行 ERROR，只是 `xtables-addons` 是 `=m` 不进镜像，
+> 又被 `IGNORE_ERRORS="n m"` 吞掉，所以整体仍然 `Build success` —— 属于静默失败。
 
 ---
 

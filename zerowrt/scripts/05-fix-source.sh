@@ -2,83 +2,45 @@
 
 # ---------------------------------------------------------------------------
 # clang (KERNEL_CLANG_LTO=y)
-# 完全按 sbwml 的 04-fix_kmod.sh: 这几个内核模块在 clang 下编不过, 他是换 fork / 打补丁
 # ---------------------------------------------------------------------------
+# 和 sbwml 的 04-fix_kmod.sh 一样的写法: 这几个内核模块在 clang 下编不过, 换 fork / 打补丁。
 if [ "$KERNEL_CLANG_LTO" = "y" ]; then
-    # 1) xtables-addons -> 他的 fork (分支 openwrt-25.12)
-    rm -rf /tmp/fork-xtables
-    if git clone --depth=1 -b openwrt-25.12 \
-            https://github.com/sbwml/kmod_packages_net_xtables-addons /tmp/fork-xtables; then
-        rm -rf feeds/packages/net/xtables-addons
-        mv /tmp/fork-xtables feeds/packages/net/xtables-addons
-        # 他的 Makefile 直接 kbuild modules, 但 extensions/Makefile 里 `include $(src)/../mconfig`
-        # 需要 ./configure 生成的 mconfig, 否则报 "No rule to make target '../mconfig'"
-        python3 - <<'PY' || echo "  note: xtables-addons mconfig hook failed"
-p = "feeds/packages/net/xtables-addons/Makefile"
-s = open(p).read()
-if "mconfig" not in s:
-    anchor = "define Build/Compile\n"
-    add = ("\t[ -f $(PKG_BUILD_DIR)/mconfig ] || "
-           "(cd $(PKG_BUILD_DIR) && ./configure "
-           "--with-kbuild=\"$(LINUX_DIR)\" --with-xtlibdir=\"/usr/lib/iptables\")\n")
-    assert anchor in s
-    open(p, "w").write(s.replace(anchor, anchor + add, 1))
-    print("  xtables-addons: configure(before kbuild) inserted")
-PY
-    else
-        echo "  note: xtables-addons fork clone failed, keep original"
-    fi
+    # xtables-addons module
+    #   用我们自己的仓库(openwrt-25.12 分支 = 3.27 + 8 个补丁), 其中
+    #   0008-fix-include-mconfig-path.patch 把 extensions/Kbuild 里的
+    #   `include ${XA_ABSTOPSRCDIR}/mconfig` 改成 `include ../mconfig`,
+    #   配合 tarball 自带的 mconfig 就能编, 不需要额外传变量。
+    rm -rf feeds/packages/net/xtables-addons
+    git clone --depth=1 -b openwrt-25.12 \
+        https://github.com/MinimaxFlora/kmod_packages_net_xtables-addons \
+        feeds/packages/net/xtables-addons
 
-    # 2) netatop: $(MAKE) -> $(KERNEL_MAKE) + 源码补丁
-    if [ -f feeds/packages/admin/netatop/Makefile ]; then
-        sed -i 's/$(MAKE)/$(KERNEL_MAKE)/g' feeds/packages/admin/netatop/Makefile
-        mkdir -p feeds/packages/admin/netatop/patches
-        curl -fsS "$mirror/zerowrt/patch/clang/netatop/900-fix-build-with-clang.patch" \
-            > feeds/packages/admin/netatop/patches/900-fix-build-with-clang.patch \
-            || echo "  note: netatop clang patch download failed"
-    fi
+    # netatop
+    sed -i 's/$(MAKE)/$(KERNEL_MAKE)/g' feeds/packages/admin/netatop/Makefile
+    curl -fsS "$mirror/zerowrt/patch/clang/netatop/900-fix-build-with-clang.patch" \
+        > feeds/packages/admin/netatop/patches/900-fix-build-with-clang.patch
 
-    # 3) dmx_usb_module -> 他的 fork (在他自己的 gitea 上)
-    rm -rf /tmp/fork-dmx
-    if git clone --depth=1 \
-            https://git.cooluc.com/sbwml/feeds_packages_libs_dmx_usb_module /tmp/fork-dmx; then
-        rm -rf feeds/packages/libs/dmx_usb_module
-        mv /tmp/fork-dmx feeds/packages/libs/dmx_usb_module
-    else
-        echo "  note: dmx_usb_module fork clone failed, keep original"
-    fi
+    # dmx_usb_module
+    rm -rf feeds/packages/libs/dmx_usb_module
+    git clone --depth=1 https://git.cooluc.com/sbwml/feeds_packages_libs_dmx_usb_module \
+        feeds/packages/libs/dmx_usb_module
 
-    # 4) macremapper: 模块 Makefile 不会自动带 clang 的 CC/LD
-    if [ -f feeds/packages/kernel/macremapper/Makefile ]; then
-        curl -fsS "$mirror/zerowrt/patch/clang/macremapper/100-macremapper-fix-clang-build.patch" \
-            | patch -p1 --forward >/dev/null 2>&1 \
-            || echo "  note: macremapper clang patch skipped (already applied?)"
-        rm -f feeds/packages/kernel/macremapper/Makefile.rej
-    fi
+    # macremapper
+    curl -fsS "$mirror/zerowrt/patch/clang/macremapper/100-macremapper-fix-clang-build.patch" \
+        | patch -p1
 
-    # 5) coova-chilli -> 他的 fork
-    rm -rf /tmp/fork-coova
-    if git clone --depth=1 \
-            https://github.com/sbwml/kmod_packages_net_coova-chilli /tmp/fork-coova; then
-        rm -rf feeds/packages/net/coova-chilli
-        mv /tmp/fork-coova feeds/packages/net/coova-chilli
-    else
-        echo "  note: coova-chilli fork clone failed, keep original"
-    fi
+    # coova-chilli module
+    rm -rf feeds/packages/net/coova-chilli
+    git clone --depth=1 https://github.com/sbwml/kmod_packages_net_coova-chilli \
+        feeds/packages/net/coova-chilli
 
-    # 6) linux-atm: kernel.mk 必须在 package.mk 之后 (0005 在 clang 下重定义了 MAKE)
-    if [ -f package/network/utils/linux-atm/Makefile ]; then
-        curl -fsS "$mirror/zerowrt/patch/clang/linux-atm/openwrt-fix-build-with-clang.patch" \
-            | patch -p1 --forward >/dev/null 2>&1 \
-            || echo "  note: linux-atm clang patch skipped (already applied?)"
-        rm -f package/network/utils/linux-atm/Makefile.rej
-    fi
+    # linux-atm: 0005 在 clang 下重定义了 MAKE, include 顺序要换
+    curl -fsS "$mirror/zerowrt/patch/clang/linux-atm/openwrt-fix-build-with-clang.patch" \
+        | patch -p1
 
-    # 7) clang 编不过的模块/驱动标 @BROKEN (他 04 对 rtl8812au-ct 就是这么做的)
+    # Realtek 无线驱动在 clang 下编不过(他 04 里对 rtl8812au-ct 就是这么标的)
     for d in package/kernel/rtl8812au-ct package/kernel/rtl8822cs package/kernel/rtl8852au; do
-        [ -f "$d/Makefile" ] || continue
-        sed -i 's/^\([[:space:]]*DEPENDS:=.*\)$/\1 @BROKEN/' "$d/Makefile"
-        echo "  @BROKEN: $d"
+        [ -f "$d/Makefile" ] && sed -i 's/^\([[:space:]]*DEPENDS:=.*\)$/\1 @BROKEN/' "$d/Makefile"
     done
 fi
 

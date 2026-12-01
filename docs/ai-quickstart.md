@@ -46,6 +46,7 @@ zerowrt/patch/generic-25.12/  15 个 OpenWrt 树补丁（UPX/LTO/mold/gcc16/clan
 zerowrt/patch/kernel-6.12/    bbr3(20) / lrng(30) / btf(2)，给 linux 6.12
 zerowrt/patch/clang/          linux-atm / macremapper / netatop
 zerowrt/patch/luci/           8 个 LuCI 界面补丁(重启弹窗/内存/存储/dmesg 颜色…)
+zerowrt/patch/firewall4/      fullcone / bcm-fullcone / flow-offload / 自定义 nft 命令
 zerowrt/patch/packages-patches_gcc16/  elfutils / libwebsockets
 zerowrt/25-config-common     所有设备共用的 .config
 zerowrt/25-config-musl-x86   x86_64 专属 .config
@@ -109,7 +110,7 @@ LRNG 里有回退 OpenWrt backport 的补丁（`0026~0029`），所以只能在 
 | `KMSAN ... (NEW)` / `LTO_CLANG_THIN (NEW)` / `LRNG_AIS2031...(NEW)` + `Restart config` | 内核配置重复赋值，靠 olddefconfig hook 兜底；不要手动往 `config-6.12` 再写一遍 LRNG |
 | `sqlite3` : `C compiler...false ...` / `Checking for stdlib.h...not found` | 环境变量 `CCACHE` 泄漏，见 4.2 |
 | `elfutils` 失败 | 缺 gcc16 的 `900-fix-gcc16-null-dereference-with-lto.patch`（在 `05` 里） |
-| `xtables-addons`: `No rule to make target '../mconfig'` | 他的 fork 直接 kbuild，需要先 `./configure` 生成 `mconfig`（`05` 里补了） |
+| `xtables-addons`: `No rule to make target '../mconfig'` | sbwml 的 fork 跳过了 `Makefile.extra`，`XA_ABSTOPSRCDIR` 为空；用 `MinimaxFlora/kmod_packages_net_xtables-addons@openwrt-25.12`（补丁 0008 已修） |
 | `xtables-addons`/`coova-chilli`/`dmx_usb_module` 在 clang 下编不过 | 换 sbwml 的 fork（`05` 的 clang 段） |
 | `rtl8812au-ct`/`rtl8852au`/`rtl8822cs` 失败 | clang 不兼容，`05` 里标 `@BROKEN` |
 | `No rule to make target 'package/feeds/...'` | feeds 没装（`feeds install -a` 失败），不是代码问题 |

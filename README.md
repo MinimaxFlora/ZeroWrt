@@ -21,6 +21,7 @@ the download site is [ota.tatalvpai.vip](https://ota.tatalvpai.vip/).
 | [`docs/toolchain-cache.md`](docs/toolchain-cache.md) | The `openwrt_caches` repo, asset naming, ordering |
 | [`docs/ota.md`](docs/ota.md) | `ota.json` schema and generation |
 | [`docs/release.md`](docs/release.md) | Release assets, image naming, publish flow |
+| [`docs/firewall4.md`](docs/firewall4.md) | Firewall4 fullcone / custom nft patch set |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | Known failure modes and their conclusions |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Workflow, commit style, three hard rules |
 | [`SECURITY.md`](SECURITY.md) | Reporting + known risks (the public apk signing key) |

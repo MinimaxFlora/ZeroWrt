@@ -93,3 +93,30 @@ CI 用的是 `MinimaxFlora/actions@openwrt-build-setup` + `@install-llvm`（装 
 | `release_tag` | 空 | 空则 `X86_64` / `X86_64-snapshot` |
 
 还有定时任务：`schedule: 0 18 * * 5`（每周五 18:00 UTC）。
+
+## 只编译一个包（调试用）
+
+```bash
+ZEROWRT_ONLY_PACKAGE=package/feeds/packages/xtables-addons \
+  bash build.sh release x86_64
+```
+
+它会先跑 `tools/install` → `toolchain/install` → `target/linux/prepare` →
+`target/linux/compile`，再只编指定的包（`V=s`），打印日志尾部和产出的 `.ko`。
+适合验证某个包改动（比整机 3.5 小时快很多）。其他环境变量照旧。
+
+## 外部仓库
+
+构建会从这些仓库拉包（都可以替换成自己的 fork）：
+
+| 路径 | 来源 |
+| --- | --- |
+| `package/system/autocore` | `sbwml/autocore-arm` |
+| `package/new/default-settings` | `MinimaxFlora/default-settings` |
+| `package/new/nft-fullcone` | `MinimaxFlora/nft-fullcone` |
+| `package/new/natflow` | `MinimaxFlora/package_new_natflow` |
+| `package/new/shortcut-fe` | `MinimaxFlora/shortcut-fe` |
+| `package/new/nat6` | `sbwml/packages_new_nat6` |
+| `feeds/luci/applications/luci-app-sqm` | `MinimaxFlora/luci-app-sqm` |
+| `feeds/packages/net/xtables-addons` | `MinimaxFlora/kmod_packages_net_xtables-addons` |
+| `feeds/packages/net/helloworld` | `sbwml/openwrt_helloworld` |

@@ -257,3 +257,32 @@ action 版本旧了。已经升级到 `checkout@v7` / `upload-artifact@v7` / `ca
 | 固件构建（无缓存，从源码编工具链） | 3.5-4 小时 |
 
 `KERNEL_CLANG_LTO=y` + `ALL_KMODS`（~966 个 kmod）= 慢的主要来源，属正常。
+
+## 11. 状态 → 防火墙 里多出「IPtables 防火墙」这个 tab
+
+### 现象
+
+`状态 → 防火墙` 顶部出现 `NFTables 防火墙` 和 `IPtables 防火墙` 两个 tab；
+r4s 的固件只有一个。
+
+### 原因
+
+tab 由 `luci-mod-status` 的菜单项决定：
+
+```json
+"admin/status/firewall/iptables": { "depends": { "fs": { "/usr/sbin/iptables": "executable" } } }
+```
+
+只要镜像里有 `/usr/sbin/iptables` 就会显示。而 `sqm-scripts`（feeds 原版）依赖
+`+iptables +iptables-mod-ipopt`，会把 `iptables-nft` 拉进镜像。
+
+### 修法
+
+用 r4s 的 `sqm-scripts` Makefile（`zerowrt/patch/sqm-scripts/Makefile`，`02` 里覆盖）：
+
+```diff
+-  DEPENDS:=+tc +ip +kmod-sched-cake +kmod-ifb +iptables +iptables-mod-ipopt
++  DEPENDS:=+tc +kmod-sched-cake +kmod-ifb
+```
+
+镜像里没有 iptables 二进制，tab 自然消失，SQM 功能不受影响。

@@ -140,3 +140,22 @@ CONFIG_SHORTCUT_FE=y
 > **bcm-fullcone**：内核侧 982/983 已加，但还需要 `libnftnl`/`nftables` 的补丁（已加）
 > 和 `CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y`（已在 `01` 里追加）。
 > **shortcut-fe**：内核侧 601/952/953 已加，包在 `package/new/shortcut-fe`。
+
+## 为什么「流量卸载类型」里没有 Shortcut-FE / Natflow
+
+`luci-app-firewall` 里这两个选项是用系统特性门控的：
+
+```js
+if (L.hasSystemFeature('shortcutfe')) { o.value('3', _("Shortcut-FE flow offloading"), …); }
+if (L.hasSystemFeature('natflow'))    { o.value('4', _("Natflow offloading"), …); }
+```
+
+而 **上游 luci-base 的 `getFeatures` 里没有 `shortcutfe` / `natflow` 这两个键**
+（grep 整个 `openwrt/luci@openwrt-25.12` 为 0 命中），所以 `if` 永远是 false。
+
+另外 `firewall4`（`fw4.uc`）也没有 `shortcut_fe` 的实现（r4s 的 999-01/100-* 补丁里同样没有），
+bootstrap 只有内核侧的 `CONFIG_SHORTCUT_FE`（`953` 补丁）和内核模块。
+
+结论：**这个下拉里只有 无 / 软件 / 硬件 三项是正常现象**，和 r4s 一致。
+要让它显示并生效，需要（1）给 luci-base 的 `getFeatures` 加上 `shortcutfe`
+（2）给 `fw4.uc` 补 SFE 的 nft 规则，两件事 r4s 都没做。

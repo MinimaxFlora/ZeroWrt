@@ -126,23 +126,35 @@ make[4]: *** [.../linux-6.12.112/Makefile:1967: .../xtables-addons-3.27/extensio
 
 ### 原因
 
-sbwml 的 fork 把 `Build/Compile` 改成直接 kbuild：
+`mconfig` **不是** configure 生成的——它就在 tarball 里（377 字节）。真正的问题是
+`extensions/Kbuild` 第一行：
 
 ```make
-$(KERNEL_MAKE) $(PKG_JOBS) -C $(LINUX_DIR) $(KERNEL_MAKE_FLAGS) \
-    M="$(PKG_BUILD_DIR)/extensions" modules
+include ${XA_ABSTOPSRCDIR}/mconfig
 ```
 
-而 `extensions/Makefile` 里有 `include $(src)/../mconfig`，`mconfig` 是 `./configure`
-生成的。fork 里没有 configure 步骤。
+`XA_ABSTOPSRCDIR` 是 autoconf 变量（`abs_top_srcdir`），由顶层 `Makefile` 注入。
+fork 的 `Build/Compile` 跳过 configure 直接 kbuild，这个变量是空的 →
+`include /mconfig` → GNU make 会尝试"重造"这个 included 文件 → 报
+`No rule to make target '../mconfig'`。
 
 ### 修法
 
-`05` 里 clone 完 fork 之后补一行：
+`05` 里 clone 完 fork 之后，把变量传给 kbuild（一行 sed）：
+
+```bash
+sed -i 's|^\(\s*M="\$(PKG_BUILD_DIR)/extensions" \\\)$|\1\n\t\tXA_ABSTOPSRCDIR="$(PKG_BUILD_DIR)" \\|' \
+    feeds/packages/net/xtables-addons/Makefile
+```
+
+得到的 `Build/Compile`：
 
 ```make
-[ -f $(PKG_BUILD_DIR)/mconfig ] || (cd $(PKG_BUILD_DIR) && ./configure \
-    --with-kbuild="$(LINUX_DIR)" --with-xtlibdir="/usr/lib/iptables")
+$(KERNEL_MAKE) $(PKG_JOBS) -C $(LINUX_DIR) \
+    $(KERNEL_MAKE_FLAGS) \
+    M="$(PKG_BUILD_DIR)/extensions" \
+    XA_ABSTOPSRCDIR="$(PKG_BUILD_DIR)" \
+    modules
 ```
 
 ---

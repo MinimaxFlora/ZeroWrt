@@ -130,6 +130,14 @@ if [ -d package/network/config/firewall4 ]; then
             > "package/libs/libnftnl/patches/$lp" \
             || echo "  note: libnftnl/$lp 下载失败"
     done
+    # 补丁改了 src/Makefile.am, 必须重新生成 Makefile.in 才会把 fullcone.c 编进去。
+    # 但 tarball 是 automake 1.17 生成的, OpenWrt host 是 1.18, 直接跑会
+    #   "version mismatch ... aclocal to recreate aclocal.m4"
+    # 所以加 PKG_FIXUP:=autoreconf, 让 autoreconf 用 1.18 的 aclocal+automake 一起重生成
+    # (这就是 r4s 里注释成 "fix build on rhel9" 的那行)
+    if ! grep -q '^PKG_FIXUP' package/libs/libnftnl/Makefile; then
+        sed -i '/^PKG_BUILD_FLAGS[[:space:]]*:/aPKG_FIXUP:=autoreconf' package/libs/libnftnl/Makefile
+    fi
 
     # nftables：fullcone / brcm-fullconenat 语句
     mkdir -p package/network/utils/nftables/patches

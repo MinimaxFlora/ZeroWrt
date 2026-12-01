@@ -1,0 +1,42 @@
+--- a/modules/luci-mod-status/root/usr/share/luci/menu.d/luci-mod-status.json
++++ b/modules/luci-mod-status/root/usr/share/luci/menu.d/luci-mod-status.json
+@@ -44,21 +44,6 @@
+ 		}
+ 	},
+ 
+-	"admin/status/iptables": {
+-		"title": "Firewall",
+-		"order": 3,
+-		"action": {
+-			"type": "view",
+-			"path": "status/iptables"
+-		},
+-		"depends": {
+-			"acl": [ "luci-mod-status-firewall" ],
+-			"fs": [
+-				{ "/usr/sbin/nft": "absent", "/usr/sbin/iptables": "executable" },
+-				{ "/usr/sbin/nft": "absent", "/usr/sbin/ip6tables": "executable" }
+-			]
+-		}
+-	},
+ 
+ 	"admin/status/firewall": {
+ 		"title": "Firewall",
+@@ -84,17 +69,6 @@
+ 		}
+ 	},
+ 
+-	"admin/status/firewall/iptables": {
+-		"title": "IPtables Firewall",
+-		"order": 2,
+-		"action": {
+-			"type": "view",
+-			"path": "status/iptables"
+-		},
+-		"depends": {
+-			"fs": { "/usr/sbin/iptables": "executable" }
+-		}
+-	},
+ 
+ 	"admin/status/logs": {
+ 		"title": "System Log",

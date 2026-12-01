@@ -200,9 +200,21 @@ sed -i "s/192\.168\.1\.1/${LAN:-10.0.0.1}/g" package/base-files/files/bin/config
 # 默认主机名 ZeroWrt
 sed -i "s/OpenWrt/ZeroWrt/g" package/base-files/files/bin/config_generate
 
-# 版本/发行版标识: 只改 VERSION_DIST / VERSION_MANUFACTURER 的默认值,
-# /etc/openwrt_release 和 /etc/os-release 里的 %D / %M 会自动渲染成 ZeroWrt
+# 版本设置
+#   镜像名前缀 IMG_PREFIX = <VERSION_DIST 小写>-<版本>-<board>-<subtarget>
+#   VERSION_DIST 来自 CONFIG_VERSION_DIST, 它的默认值在 image-config.in 里;
+#   只改 version.mk 没用(defconfig 会写回 OpenWrt), 必须改 Kconfig 的 default
+sed -i 's/^\t\tdefault "OpenWrt"$/\t\tdefault "ZeroWrt"/' package/base-files/image-config.in
+#   兜底: version.mk 里的默认值(VERSION_DIST / VERSION_MANUFACTURER)
 sed -i 's/,OpenWrt)/,ZeroWrt)/g' include/version.mk
+#   /etc/openwrt_release 的文案
+sed -i "s/DISTRIB_DESCRIPTION='[^']*'/DISTRIB_DESCRIPTION='ZeroWrt-$(date +%Y%m%d)'/g" \
+    package/base-files/files/etc/openwrt_release
+sed -i "s/DISTRIB_REVISION='[^']*'/DISTRIB_REVISION=' By MinimaxFlora'/g" \
+    package/base-files/files/etc/openwrt_release
+#   /usr/lib/os-release 的 OPENWRT_RELEASE 文案
+sed -i "s|^OPENWRT_RELEASE=\".*\"|OPENWRT_RELEASE=\"ZeroWrt 标准版 @R$(date +%Y%m%d) BY MinimaxFlora\"|" \
+    package/base-files/files/usr/lib/os-release
 
 # 默认 root 密码 (ROOT_PASSWORD 为空时保持 password)
 default_password=$(openssl passwd -5 "${ROOT_PASSWORD:-password}")

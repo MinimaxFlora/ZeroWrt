@@ -207,17 +207,16 @@ jobs:
         esac
         [ -d "$TARGET" ] || { echo "::error::$TARGET not found"; exit 1; }
 
-        # 镜像统一改成 zerowrt-<board>-<profile>-... 的命名 (去掉 openwrt-<版本>- 前缀),
-        # 这样 release 里的名字、release notes 里写的名字、以及历史版本保持一致
+        # 构建产物的名字由 CONFIG_VERSION_DIST 决定, 现在是 zerowrt-<版本>-<board>-<profile>-...
+        # (VERSION_DIST=ZeroWrt 经 sanitize 转小写), 直接用原名放进 release
         for f in "$TARGET"/*.img.gz; do
           [ -e "$f" ] || continue
-          n=$(basename "$f" | sed -E 's/^openwrt-[0-9][0-9.]*-//')
-          cp -a "$f" "rom/zerowrt-$n"
+          cp -a "$f" "rom/$(basename "$f")"
         done
         for f in "$TARGET"/*-kernel.bin; do
-          [ -e "$f" ] && cp -a "$f" rom/zerowrt-x86-64-generic-kernel.bin
+          [ -e "$f" ] && cp -a "$f" "rom/$(basename "$f")"
         done
-        cp -a "$TARGET"/*.manifest rom/zerowrt-x86-64-generic.manifest
+        cp -a "$TARGET"/*.manifest rom/
         cp -a "$TARGET"/config.buildinfo rom/build.config 2>/dev/null || true
         cp -a "$TARGET"/profiles.json rom/profiles.json 2>/dev/null || true
         cp -a "$TARGET"/*.manifest info/manifest.txt
@@ -246,6 +245,9 @@ jobs:
       if: steps.prepare.outcome == 'success'
       working-directory: /builder
       run: |
+        EFI_IMG=$(ls rom/*squashfs-combined-efi.img.gz 2>/dev/null | head -1 | xargs -r basename)
+        EFI_IMG=${EFI_IMG:-zerowrt-x86-64-generic-squashfs-combined-efi.img.gz}
+        export EFI_IMG
         {
           echo "## ZeroWrt ${RELEASE_TAG}"
           echo
@@ -263,7 +265,7 @@ jobs:
           echo "### 安装"
           echo
           echo '```sh'
-          echo "gunzip -c zerowrt-x86-64-generic-squashfs-combined-efi.img.gz | sudo dd of=/dev/sdX bs=4M status=progress"
+          echo "gunzip -c ${EFI_IMG} | sudo dd of=/dev/sdX bs=4M status=progress"
           echo '```'
           echo
           echo "开机请用 UEFI 引导, 镜像为 \`squashfs-combined-efi\`。校验请使用附件里的 \`sha256sums.txt\`。"

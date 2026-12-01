@@ -416,6 +416,12 @@ if [ -f private-key.pem ]; then
     echo 'CONFIG_SIGNED_PACKAGES=y' >> .config
 fi
 
+# 发行版标识: IMG_PREFIX = <VERSION_DIST 小写>-<版本>-<board>-<subtarget>
+# 先删掉已有的同名项(重复赋值会让 kconfig 取到旧的 OpenWrt), 再写一次
+sed -i '/^CONFIG_VERSION_DIST=/d;/^CONFIG_VERSION_MANUFACTURER=/d' .config
+echo 'CONFIG_VERSION_DIST="ZeroWrt"' >> .config
+echo 'CONFIG_VERSION_MANUFACTURER="ZeroWrt"' >> .config
+
 # bpf
 curl -fsS "$mirror/zerowrt/generic/config-bpf" >> .config || {
     echo -e "${RED_COLOR}Failed to download zerowrt/generic/config-bpf${RES}"

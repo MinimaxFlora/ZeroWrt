@@ -80,7 +80,7 @@ endgroup() {
 # ---------------------------------------------------------------------------
 ZEROWRT_REPO=${ZEROWRT_REPO:-MinimaxFlora/ZeroWrt}
 # 仓库默认分支; 工作流会用 github.repository / github.ref_name 覆盖这两个值
-ZEROWRT_BRANCH=${ZEROWRT_BRANCH:-official}
+ZEROWRT_BRANCH=${ZEROWRT_BRANCH:-openwrt-25.12}
 default_mirror="https://raw.githubusercontent.com/${ZEROWRT_REPO}/${ZEROWRT_BRANCH}"
 mirror="${ZEROWRT_MIRROR:-$default_mirror}"
 

@@ -32,7 +32,7 @@ GitHub Actions (build-release.yml)                本地
 
 1. **解析参数**：`release|snapshot-25.12` + `x86_64`，一堆 `ENABLE_*` 环境变量。
    gcc 版本来源优先级：`ZEROWRT_GCC_VERSION` > `USE_GCC16/USE_GCC15/USE_GCC14` > 默认 15。
-2. **镜像源**：默认 `raw.githubusercontent.com/MinimaxFlora/ZeroWrt/official`；
+2. **镜像源**：默认 `raw.githubusercontent.com/MinimaxFlora/ZeroWrt/openwrt-25.12`；
    `ZEROWRT_MIRROR` 可覆盖；探活失败自动回退。CI 里 caddy 起在 `127.0.0.1:8080`。
 3. **克隆源码**：`release` → `git clone -b v25.12.x --depth=1`；`snapshot-25.12` → 分支。
 4. **feeds**：写 `feeds.conf`，packages/luci/routing/telephony/video 全部 **pin 到固定 commit**。

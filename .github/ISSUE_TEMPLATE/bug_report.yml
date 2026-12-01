@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        感谢反馈。**请先看 [docs/troubleshooting.md](../blob/official/docs/troubleshooting.md)**，
+        感谢反馈。**请先看 [docs/troubleshooting.md](../blob/openwrt-25.12/docs/troubleshooting.md)**，
         很多问题（kconfig 交互提问、`sqlite3`/`elfutils` 失败、缓存顺序）那里已有结论。
 
   - type: input

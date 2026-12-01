@@ -13,13 +13,13 @@
 
 | 仓库 | 作用 |
 | --- | --- |
-| `MinimaxFlora/ZeroWrt` | 构建脚本 + 补丁 + `.config` 片段（默认分支 **`official`**） |
+| `MinimaxFlora/ZeroWrt` | 构建脚本 + 补丁 + `.config` 片段（默认分支 **`openwrt-25.12`**） |
 | `MinimaxFlora/openwrt_caches` | 预编译工具链（tag **`openwrt-25.12`**，分支 `main`） |
 
 ## 2. 构建链路（唯一正确顺序）
 
 ```
-① 改代码 → 推 ZeroWrt(official)
+① 改代码 → 推 ZeroWrt(openwrt-25.12)
 ② 触发 openwrt_caches 的 gcc14/15/16（3 个，各含 noccache/ccache 两个 job）
 ③ 三个都 success → 触发 ZeroWrt 的 Build release（gcc16）
 ```

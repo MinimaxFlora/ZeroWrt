@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: 文档（构建参数、架构、排错）
-    url: https://github.com/MinimaxFlora/ZeroWrt/tree/official/docs
+    url: https://github.com/MinimaxFlora/ZeroWrt/tree/openwrt-25.12/docs
     about: 出问题先看 docs/，尤其是 troubleshooting.md 和 ai-quickstart.md
   - name: 工具链缓存仓库
     url: https://github.com/MinimaxFlora/openwrt_caches

@@ -183,18 +183,12 @@ fi
     git clone --depth=1 https://git.cooluc.com/sbwml/nft-fullcone package/new/nft-fullcone
 [ -d package/new/nat6 ] || \
     git clone --depth=1 -b openwrt-25.12 https://github.com/sbwml/packages_new_nat6 package/new/nat6
+#   natflow 用我们自己的仓库: 已把 patches/101 的版本条件改成 6.11.0(适配 6.12 的 ipset API)
 [ -d package/new/natflow ] || \
-    git clone --depth=1 https://github.com/sbwml/package_new_natflow package/new/natflow
-# natflow 的 patches/101 把 6.11~6.18.21 归到
-#   ip_set_id_find_byname() + ip_set_get_byindex()
-# 这两个函数在 6.12 已经被删了, 而 6.12 的 ip_set_get_byname(net, nlattr, set) 正是它
-# 6.18.22 分支的写法, 所以把版本条件改成 6.11.0
-if [ -f package/new/natflow/patches/101-fix-compilation-error-in-natflow_common.c-for-Linux-.patch ]; then
-    sed -i 's/KERNEL_VERSION(6, 18, 22)/KERNEL_VERSION(6, 11, 0)/' \
-        package/new/natflow/patches/101-fix-compilation-error-in-natflow_common.c-for-Linux-.patch
-fi
+    git clone --depth=1 https://github.com/MinimaxFlora/package_new_natflow package/new/natflow
+#   shortcut-fe 同样用我们自己的仓库(内容来自 git.cooluc.com/sbwml/shortcut-fe)
 [ -d package/new/shortcut-fe ] || \
-    git clone --depth=1 https://git.cooluc.com/sbwml/shortcut-fe package/new/shortcut-fe
+    git clone --depth=1 https://github.com/MinimaxFlora/shortcut-fe package/new/shortcut-fe
 
 # 优化 LTO 并行编译
 sed -i 's/-flto=auto/-flto=jobserver/g' include/package.mk

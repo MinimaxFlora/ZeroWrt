@@ -196,3 +196,15 @@ sed -i 's,frp 客户端,Frp 客户端,g' feeds/luci/applications/luci-app-frpc/p
 
 # Watchcat: 清空默认配置
 true > feeds/packages/utils/watchcat/files/watchcat.config
+
+# luci-app-sqm（用我们自己的仓库, 内容来自 git.cooluc.com/sbwml/luci-app-sqm）
+rm -rf feeds/luci/applications/luci-app-sqm
+git clone --depth=1 https://github.com/MinimaxFlora/luci-app-sqm \
+    feeds/luci/applications/luci-app-sqm
+
+# sqm-scripts: 用 r4s 的 Makefile（去掉 +ip +iptables +iptables-mod-ipopt 依赖）
+# 这样镜像里不会再有 /usr/sbin/iptables，LuCI 状态页就只剩「NFtables 防火墙」一个 tab
+curl -fsS "$mirror/zerowrt/patch/sqm-scripts/Makefile" \
+    > feeds/packages/net/sqm-scripts/Makefile \
+    || echo "  note: sqm-scripts Makefile 下载失败"
+

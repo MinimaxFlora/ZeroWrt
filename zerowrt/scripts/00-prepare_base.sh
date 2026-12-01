@@ -63,10 +63,10 @@ if [ -d package/firmware/wireless-regdb/patches ]; then
 fi
 
 # ---------------------------------------------------------------------------
-# LuCI 界面增强 (0001-0008 来自 r4s, 0009 是我们加的刷写页修复)
+# LuCI 界面增强 (来自 r4s 的 patch/luci/0001-0008)
 #   重启确认弹窗 / 内存真实占用 / 存储索引只在有数据时显示 / 防火墙旧规则提示 /
 #   刷新间隔设置 / docker 挂载点 / zram 的 ucitrack / dmesg 颜色
-# 补丁以 feeds/luci 为根(-p1), 全部已对 openwrt-25.12 分支验证可应用。
+# 补丁以 feeds/luci 为根(-p1), 8 个都已对 openwrt-25.12 分支验证可应用。
 # ---------------------------------------------------------------------------
 if [ -d feeds/luci ]; then
     pushd feeds/luci >/dev/null
@@ -78,8 +78,7 @@ if [ -d feeds/luci ]; then
         0005-luci-mod-system-add-refresh-interval-setting.patch \
         0006-luci-mod-system-mounts-add-docker-directory-mount-po.patch \
         0007-luci-mod-system-add-ucitrack-luci-mod-system-zram.js.patch \
-        0008-luci-mod-status-dmesg-add-ANSI-terminal-color-and-re.patch \
-        0009-luci-mod-system-await-reconnect-use-current-host.patch
+        0008-luci-mod-status-dmesg-add-ANSI-terminal-color-and-re.patch
     do
         if curl -fsS "$mirror/zerowrt/patch/luci/$lp" -o /tmp/zw-luci.patch \
                 && patch -p1 --forward < /tmp/zw-luci.patch >/dev/null 2>&1; then

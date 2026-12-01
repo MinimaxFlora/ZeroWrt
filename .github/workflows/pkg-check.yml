@@ -1,4 +1,4 @@
-name: Single package check
+name: Package check
 
 # 临时用: 只编译一个包, 用来验证某个包(比如 xtables-addons)能否编过。
 # 用法: Actions -> Single package check -> Run workflow, package 填

@@ -611,9 +611,16 @@ else
     # ZEROWRT_ONLY_PACKAGE=package/feeds/packages/xxx 时只编这一个包(用于 CI 里单独验证某个包)
     if [ -n "${ZEROWRT_ONLY_PACKAGE:-}" ]; then
         echo -e "\r\n${GREEN_COLOR}Building only: $ZEROWRT_ONLY_PACKAGE${RES}\r\n"
+        # 先保证 host 工具和工具链就绪; 单包目标本身不会去编 tools/toolchain
+        make -j$cores tools/install || make -j$cores tools/install V=s || exit 1
+        make -j$cores toolchain/install || make -j$cores toolchain/install V=s || exit 1
+        # kmod 依赖内核已配置并编好(.config / Module.symvers), 否则报
+        #   No rule to make target '.../linux-6.12.x/.config'
+        make -j$cores target/linux/prepare || make -j$cores target/linux/prepare V=s || exit 1
+        make -j$cores target/linux/compile || make -j$cores target/linux/compile V=s || exit 1
         set +e
         make -j$cores "$ZEROWRT_ONLY_PACKAGE/compile" V=s 2>&1 | tee /tmp/zw-only.log
-        only_rc=${PIPESTATUS[1]}
+        only_rc=${PIPESTATUS[0]}
         set -e
         echo -e "\r\n${GREEN_COLOR}---- log tail ----${RES}"
         tail -n 60 /tmp/zw-only.log

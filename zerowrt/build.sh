@@ -608,6 +608,25 @@ if [ "$BUILD_TOOLCHAIN" = "y" ]; then
     echo -e "\n${GREEN_COLOR} Build success! ${RES}"
     exit 0
 else
+    # ZEROWRT_ONLY_PACKAGE=package/feeds/packages/xxx 时只编这一个包(用于 CI 里单独验证某个包)
+    if [ -n "${ZEROWRT_ONLY_PACKAGE:-}" ]; then
+        echo -e "\r\n${GREEN_COLOR}Building only: $ZEROWRT_ONLY_PACKAGE${RES}\r\n"
+        set +e
+        make -j$cores "$ZEROWRT_ONLY_PACKAGE/compile" V=s 2>&1 | tee /tmp/zw-only.log
+        only_rc=${PIPESTATUS[1]}
+        set -e
+        echo -e "\r\n${GREEN_COLOR}---- log tail ----${RES}"
+        tail -n 60 /tmp/zw-only.log
+        echo -e "\r\n${GREEN_COLOR}---- built files ----${RES}"
+        find build_dir -name '*.ko' -newermt '-2 hours' 2>/dev/null | head -20
+        if [ "$only_rc" = "0" ]; then
+            echo -e "\r\n${GREEN_COLOR} Build success! ${RES}"
+        else
+            echo -e "\r\n${RED_COLOR}package build failed${RES}"
+        fi
+        exit "$only_rc"
+    fi
+
     echo -e "\r\n${GREEN_COLOR}Building OpenWrt ...${RES}\r\n"
     # 只刷新自己写入的构建时间, 保留上游 os-release 里的 OPENWRT_BUILD_DATE(%B)
     if [ -f package/base-files/files/usr/lib/os-release ]; then

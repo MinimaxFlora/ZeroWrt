@@ -77,7 +77,7 @@ $(KERNEL_MAKE) olddefconfig >/dev/null 2>&1 || true
 | `linux-atm` | `kernel.mk` 在 `package.mk` 之前 include，顺序反了编不过 | 打 `patch/clang/linux-atm/...` 把 include 挪后 |
 | `macremapper` | 模块 Makefile 不带 clang 的 `CC`/`LD` | `patch/clang/macremapper/...` |
 | `netatop` | 用 `$(MAKE)`；模块 `-Wstrict-prototypes` 报错 | `sed MAKE→KERNEL_MAKE` + `patch/clang/netatop/...` |
-| `xtables-addons` | fork 跳过了 `Makefile.extra`，`XA_ABSTOPSRCDIR` 为空 | 用 `MinimaxFlora/kmod_packages_net_xtables-addons@openwrt-25.12`（补丁 0008 换成 `include ../mconfig`） |
+| `xtables-addons` | fork 跳过了 `Makefile.extra`，`XA_ABSTOPSRCDIR` 为空 | 用 `MinimaxFlora/kmod_packages_net_xtables-addons@openwrt-25.12`（补丁 0008 换成 `include $(src)/../mconfig`） |
 | `coova-chilli` / `dmx_usb_module` | 同上 | 换 sbwml 的 fork |
 | `rtl8812au-ct` / `rtl8852au` / `rtl8822cs` | Realtek 驱动不兼容 | 标 `@BROKEN` |
 | `jool` | clang + 6.12 编不过 | 在 `25-config-common` 里 `is not set` |

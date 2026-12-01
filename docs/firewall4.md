@@ -33,7 +33,6 @@ zerowrt/patch/firewall4/
     0005-luci-app-firewall-add-natflow-offload-support.patch
     0006-luci-app-firewall-enable-hardware-offload-only-on-de.patch
     0007-luci-app-firewall-add-fullcone6-option-for-nftables-.patch
-    0008-luci-base-getFeatures-expose-fullcone.patch        # 本仓库自己加的
 ```
 
 ## 怎么应用（`00-prepare_base.sh` 里）
@@ -76,31 +75,20 @@ for p in zerowrt/patch/firewall4/luci-25.12/*.patch; do
 done
 ```
 
-## 为什么需要 0008（自己加的）
+## LuCI 开关的可见性
 
-`luci-app-firewall` 的这些开关是用 `L.hasSystemFeature()` 门控的：
+`luci-app-firewall` 的这些开关用 `L.hasSystemFeature()` 门控：
 
 ```js
 if (L.hasSystemFeature('fullcone')) { ... }
 if (L.hasSystemFeature('shortcutfe')) { ... }
 if (L.hasSystemFeature('natflow')) { ... }
-if (L.hasSystemFeature('offload_hw')) { ... }
 ```
 
-但 **上游 luci-base 的 `getFeatures`（`modules/luci-base/root/usr/share/rpcd/ucode/luci`）
-里根本没有这几个键**，只有 `firewall4 / offloading / ipv6 / zram / mptcp …`。
-所以只打 sbwml 的那 7 个 LuCI 补丁，选项永远是隐藏的——他的构建也一样。
-
-因此补丁 `0008-luci-base-getFeatures-expose-fullcone.patch` 往 features 字典里加了：
-
-```ucode
-fullcone:   access('/sys/module/nft_fullcone'),
-shortcutfe: access('/sys/module/shortcut_fe'),
-natflow:    access('/sys/module/natflow'),
-offload_hw: false,     // x86 没有硬件 offload
-```
-
-模块存在（`kmod-nft-fullcone` 默认装进固件）时，LuCI 的 "Full Cone NAT" 下拉才会出现。
+上游 luci-base 的 `getFeatures` 里没有这几个键（只有 `firewall4 / offloading / ipv6 / zram / mptcp …`），
+所以这些选项默认是隐藏的。本仓库**不再**额外改 `getFeatures`（那属于改上游行为，
+而且会让没装对应模块的固件也显示开关）；要显示就在自己的 luci 里加 feature，
+或者直接用 `uci set firewall.@zone[0].fullcone4=1` 之类的方式配置。
 
 ## 后端包（00 里一起 clone）
 
@@ -115,6 +103,31 @@ offload_hw: false,     // x86 没有硬件 offload
 `natflow` / `shortcut-fe` / `nat6` 默认没有 `=y`（需要的话自己加到 config 里），
 它们的内核模块会由 `CONFIG_ALL_KMODS=y` 编出来，只是不装进镜像。
 
+## 内核侧补丁（`01` 里，来自 r4s 的 linux-6.12 分支）
+
+```
+zerowrt/patch/kernel-6.12/net/
+  601-netfilter-export-udp_get_timeouts-function.patch          # SFE 需要
+  952-net-conntrack-events-support-multiple-registrant.patch    # SFE + bcm-fullcone 需要
+  953-net-patch-linux-kernel-to-support-shortcut-fe.patch       # SHORTCUT_FE
+  982-add-bcm-fullcone-support.patch                            # bcm-fullcone
+  983-add-bcm-fullcone-nft_masq-support.patch                   # bcm-fullcone 的 nft_masq
+```
+
+全部放进 `target/linux/generic/hack-6.12/`（在 backport/pending 之后应用），
+并在 `target/linux/generic/config-6.12` 里加：
+
+```
+CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y
+CONFIG_SHORTCUT_FE=y
+```
+
+**953 做过适配**：原补丁在 `include/linux/skbuff.h` 的 hunk 上下文是 6.18 的
+（`unreadable:1;` 后面直接是 `#if defined(CONFIG_NET_SCHED)...`），而 6.12.112 里
+中间多了 `__u8 tc_depth:2;`。已按 6.12.112 的真实上下文重写该 hunk（起始行 1010）。
+
+实测（linux-6.12.112 源码，按文件名顺序累积）：5 个补丁 **全部 OK**，无 `.rej`。
+
 ## 运行时还需要什么
 
 补丁只让 `firewall4`/`nftables`/`libnftnl` 认识 `fullcone` 语句、让 LuCI 露出开关。
@@ -124,5 +137,6 @@ offload_hw: false,     // x86 没有硬件 offload
 - 可选：`kmod-natflow` / `kmod-shortcut-fe` / `kmod-fast-classifier` / `nat6` —
   包已经 clone 进来，但默认没装；要用就在 `25-config-common` 里加 `CONFIG_PACKAGE_...=y`
 
-> **bcm-fullcone**（Broadcom 方案）还需要内核侧补丁（sbwml 的 `kernel-6.18/net/982,983`），
-> 本项目只加了 firewall4/libnftnl/nftables 的用户态支持。x86 上一般用 nft-fullcone 就够。
+> **bcm-fullcone**：内核侧 982/983 已加，但还需要 `libnftnl`/`nftables` 的补丁（已加）
+> 和 `CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y`（已在 `01` 里追加）。
+> **shortcut-fe**：内核侧 601/952/953 已加，包在 `package/new/shortcut-fe`。

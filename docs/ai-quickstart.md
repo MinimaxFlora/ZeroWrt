@@ -110,7 +110,7 @@ LRNG 里有回退 OpenWrt backport 的补丁（`0026~0029`），所以只能在 
 | `KMSAN ... (NEW)` / `LTO_CLANG_THIN (NEW)` / `LRNG_AIS2031...(NEW)` + `Restart config` | 内核配置重复赋值，靠 olddefconfig hook 兜底；不要手动往 `config-6.12` 再写一遍 LRNG |
 | `sqlite3` : `C compiler...false ...` / `Checking for stdlib.h...not found` | 环境变量 `CCACHE` 泄漏，见 4.2 |
 | `elfutils` 失败 | 缺 gcc16 的 `900-fix-gcc16-null-dereference-with-lto.patch`（在 `05` 里） |
-| `xtables-addons`: `No rule to make target '../mconfig'` | sbwml 的 fork 跳过了 `Makefile.extra`，`XA_ABSTOPSRCDIR` 为空；用 `MinimaxFlora/kmod_packages_net_xtables-addons@openwrt-25.12`（补丁 0008 已修） |
+| `xtables-addons`: `No rule to make target '../mconfig'` | sbwml 的 fork 跳过了 `Makefile.extra`，`XA_ABSTOPSRCDIR` 为空；用 `MinimaxFlora/kmod_packages_net_xtables-addons@openwrt-25.12`（补丁 0008 已修：`include $(src)/../mconfig`） |
 | `xtables-addons`/`coova-chilli`/`dmx_usb_module` 在 clang 下编不过 | 换 sbwml 的 fork（`05` 的 clang 段） |
 | `rtl8812au-ct`/`rtl8852au`/`rtl8822cs` 失败 | clang 不兼容，`05` 里标 `@BROKEN` |
 | `No rule to make target 'package/feeds/...'` | feeds 没装（`feeds install -a` 失败），不是代码问题 |

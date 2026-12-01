@@ -160,12 +160,17 @@ endef
 
 **用我们自己的 fork**：<https://github.com/MinimaxFlora/kmod_packages_net_xtables-addons>
 的 `openwrt-25.12` 分支（= xtables-addons 3.27 + 8 个补丁），其中
-`patches/0008-fix-include-mconfig-path.patch` 直接把那行改成相对路径：
+`patches/0008-fix-include-mconfig-path.patch` 把那行改成：
 
 ```diff
 -include ${XA_ABSTOPSRCDIR}/mconfig
-+include ../mconfig
++include $(src)/../mconfig
 ```
+
+**注意 `$(src)` 不能省**：GNU make 的 `include` 是相对 **当前工作目录** 解析的，
+而 kbuild 的 CWD 是内核目录（`LINUX_DIR`），所以写 `include ../mconfig` 会解析成
+内核目录的上一级，报**一模一样**的 `No rule to make target '../mconfig'`。
+`$(src)` 由 kbuild 注入（= 模块目录绝对路径），这样才指向包自己的 `mconfig`。
 
 `05-fix-source.sh` 里就是普通的 `rm -rf` + `git clone -b openwrt-25.12 <我们的仓库>`，
 不需要额外 sed / 环境变量。8 个补丁对 3.27 源码实测全部可应用。

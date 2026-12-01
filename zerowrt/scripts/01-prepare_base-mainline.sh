@@ -116,6 +116,37 @@ else:
     print("  olddefconfig hook: inserted into %d define(s)" % n)
 PY
 
+# netfilter 扩展补丁 (来自 r4s 的 linux-6.12 分支, 已对 linux-6.12.112 验证)
+#   601 导出 udp_get_timeouts              -> shortcut-fe 需要
+#   952 ct events 支持多个注册者           -> shortcut-fe / bcm-fullcone 需要
+#   953 shortcut-fe (SHORTCUT_FE)          -> SFE 加速
+#   982 bcm-fullcone 支持
+#   983 bcm-fullcone 的 nft_masq 支持
+for np in \
+    601-netfilter-export-udp_get_timeouts-function.patch \
+    952-net-conntrack-events-support-multiple-registrant.patch \
+    953-net-patch-linux-kernel-to-support-shortcut-fe.patch \
+    982-add-bcm-fullcone-support.patch \
+    983-add-bcm-fullcone-nft_masq-support.patch
+do
+    curl -fsS "$mirror/zerowrt/patch/kernel-6.12/net/$np" \
+        > "target/linux/generic/hack-6.12/$np" \
+        || echo "  warning: kernel net/$np 下载失败"
+done
+echo "  net: 5 patches -> hack-6.12 (601/952/953/982/983)"
+
+# 上面补丁引入的两个内核选项
+nconf=target/linux/generic/config-6.12
+if [ -f "$nconf" ] && ! grep -q '^CONFIG_SHORTCUT_FE=y' "$nconf"; then
+    cat >> "$nconf" <<'EOF'
+
+# netfilter 扩展 (ZeroWrt: bcm-fullcone / shortcut-fe, 见 hack-6.12/601,952,953,982,983)
+CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y
+CONFIG_SHORTCUT_FE=y
+EOF
+    echo "  net: config-6.12 += NF_CONNTRACK_CHAIN_EVENTS / SHORTCUT_FE"
+fi
+
 # BTF: 关掉 BTF 模块告警 + 跳过 struct module 尺寸校验
 curl -fsS "$mirror/zerowrt/patch/kernel-6.12/btf/990-btf-silence-btf-module-warning-messages.patch" > "target/linux/generic/hack-6.12/990-btf-silence-btf-module-warning-messages.patch"
 curl -fsS "$mirror/zerowrt/patch/kernel-6.12/btf/991-skip-struct-module-size-validation.patch" > "target/linux/generic/hack-6.12/991-skip-struct-module-size-validation.patch"

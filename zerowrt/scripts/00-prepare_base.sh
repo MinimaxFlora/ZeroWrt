@@ -153,8 +153,7 @@ if [ -d package/network/config/firewall4 ]; then
             0004-luci-add-firewall-add-custom-nft-rule-support.patch \
             0005-luci-app-firewall-add-natflow-offload-support.patch \
             0006-luci-app-firewall-enable-hardware-offload-only-on-de.patch \
-            0007-luci-app-firewall-add-fullcone6-option-for-nftables-.patch \
-            0008-luci-base-getFeatures-expose-fullcone.patch
+            0007-luci-app-firewall-add-fullcone6-option-for-nftables-.patch
         do
             curl -fsS "$mirror/zerowrt/patch/firewall4/luci-25.12/$lu" \
                 | patch -p1 --forward >/dev/null 2>&1 \

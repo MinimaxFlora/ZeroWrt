@@ -179,8 +179,9 @@ fi
 #   shortcut-fe   : shortcut-fe / fast-classifier 加速
 # 没有这些, LuCI 里就算有开关也只是摆设。
 # ---------------------------------------------------------------------------
+#   nft-fullcone 用我们自己的仓库(内容来自 git.cooluc.com/sbwml/nft-fullcone)
 [ -d package/new/nft-fullcone ] || \
-    git clone --depth=1 https://git.cooluc.com/sbwml/nft-fullcone package/new/nft-fullcone
+    git clone --depth=1 https://github.com/MinimaxFlora/nft-fullcone package/new/nft-fullcone
 [ -d package/new/nat6 ] || \
     git clone --depth=1 -b openwrt-25.12 https://github.com/sbwml/packages_new_nat6 package/new/nat6
 #   natflow 用我们自己的仓库: 已把 patches/101 的版本条件改成 6.11.0(适配 6.12 的 ipset API)

@@ -614,16 +614,26 @@ else
         sed -i '/^BUILD_DATE=/d' package/base-files/files/usr/lib/os-release
         sed -i "/^BUILD_ID=/aBUILD_DATE=\"$CURRENT_DATE\"" package/base-files/files/usr/lib/os-release
     fi
-    set +e
-    yes "" | make -j$cores IGNORE_ERRORS="n m" 2>&1 | tee /tmp/zw-build.log
-    make_rc=${PIPESTATUS[1]}
-    set -e
-    if [ "$make_rc" != "0" ]; then
+    # 主构建。下载源偶发抖动(比如 curl: (22) ... 618/404)会让整个构建白跑,
+    # 这里只针对"日志里有 curl 下载错误"的情况自动重试一次(增量构建, 很快)。
+    make_try=0
+    while :; do
+        make_try=$((make_try + 1))
+        set +e
+        yes "" | make -j$cores IGNORE_ERRORS="n m" 2>&1 | tee /tmp/zw-build.log
+        make_rc=${PIPESTATUS[1]}
+        set -e
+        [ "$make_rc" = "0" ] && break
+        if [ "$make_try" -lt 2 ] && grep -q 'curl: (' /tmp/zw-build.log 2>/dev/null; then
+            echo -e "${YELLOW_COLOR}download flake detected, retry in 60s (attempt $make_try)${RES}"
+            sleep 60
+            continue
+        fi
         echo -e "${RED_COLOR}make failed${RES}"
         diag_failed_pkgs_from_log
         dump_package_logs
         exit 1
-    fi
+    done
 fi
 
 # ---------------------------------------------------------------------------

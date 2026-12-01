@@ -47,10 +47,12 @@ zerowrt/patch/kernel-6.12/    bbr3(20) / lrng(30) / btf(2)，给 linux 6.12
 zerowrt/patch/clang/          linux-atm / macremapper / netatop
 zerowrt/patch/luci/           8 个 LuCI 界面补丁(重启弹窗/内存/存储/dmesg 颜色…)
 zerowrt/patch/firewall4/      fullcone / bcm-fullcone / flow-offload / 自定义 nft 命令
+zerowrt/patch/sqm-scripts/    r4s 的 sqm-scripts Makefile（去掉 iptables 依赖）
+zerowrt/patch/key2.tar.gz     apk 签名私钥（公开的，见 SECURITY.md）
 zerowrt/patch/packages-patches_gcc16/  elfutils / libwebsockets
 zerowrt/25-config-common     所有设备共用的 .config
 zerowrt/25-config-musl-x86   x86_64 专属 .config
-zerowrt/generic/config-*     bpf / lto / mold / dpdk / wwan / glibc 片段
+zerowrt/generic/config-*     bpf / lto / mold / dpdk / glibc 片段 + upx_list.txt
 .github/workflows/build-release.yml   固件构建
 docs/                        本目录
 ```

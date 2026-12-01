@@ -90,11 +90,11 @@ if [ "$(id -u)" = "0" ]; then
 fi
 
 # Start time
-starttime=`date +'%Y-%m-%d %H:%M:%S'`
+starttime=$(date +'%Y-%m-%d %H:%M:%S')
 CURRENT_DATE=$(date +%s)
 
 # Cpus
-cores=`expr $(nproc) + 1`
+cores=$(( $(nproc) + 1 ))
 
 # $CURL_BAR
 if curl --help | grep progress-bar >/dev/null 2>&1; then
@@ -668,12 +668,12 @@ diag_failed_pkgs_from_log
 dump_package_logs
 
 # Compile time
-endtime=`date +'%Y-%m-%d %H:%M:%S'`
-start_seconds=$(date --date="$starttime" +%s);
-end_seconds=$(date --date="$endtime" +%s);
-SEC=$((end_seconds-start_seconds));
+endtime=$(date +'%Y-%m-%d %H:%M:%S')
+start_seconds=$(date --date="$starttime" +%s)
+end_seconds=$(date --date="$endtime" +%s)
+SEC=$((end_seconds - start_seconds))
 
-if [ -f bin/targets/*/*/sha256sums ]; then
+if compgen -G "bin/targets/*/*/sha256sums" >/dev/null; then
     echo -e "${GREEN_COLOR} Build success! ${RES}"
     echo -e " Build time: $(( SEC / 3600 ))h,$(( (SEC % 3600) / 60 ))m,$(( (SEC % 3600) % 60 ))s"
 else

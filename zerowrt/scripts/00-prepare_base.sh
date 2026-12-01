@@ -153,7 +153,8 @@ if [ -d package/network/config/firewall4 ]; then
             0004-luci-add-firewall-add-custom-nft-rule-support.patch \
             0005-luci-app-firewall-add-natflow-offload-support.patch \
             0006-luci-app-firewall-enable-hardware-offload-only-on-de.patch \
-            0007-luci-app-firewall-add-fullcone6-option-for-nftables-.patch
+            0007-luci-app-firewall-add-fullcone6-option-for-nftables-.patch \
+            0008-luci-base-getFeatures-expose-fullcone.patch
         do
             curl -fsS "$mirror/zerowrt/patch/firewall4/luci-25.12/$lu" \
                 | patch -p1 --forward >/dev/null 2>&1 \
@@ -162,6 +163,23 @@ if [ -d package/network/config/firewall4 ]; then
         popd >/dev/null
     fi
 fi
+
+# ---------------------------------------------------------------------------
+# Firewall4 各功能的后端包
+#   nft-fullcone  : nft 的 fullcone 表达式内核模块(kmod-nft-fullcone)
+#   nat6          : IPv6 NAT 辅助脚本
+#   natflow       : natflow 加速(kmod-natflow)
+#   shortcut-fe   : shortcut-fe / fast-classifier 加速
+# 没有这些, LuCI 里就算有开关也只是摆设。
+# ---------------------------------------------------------------------------
+[ -d package/new/nft-fullcone ] || \
+    git clone --depth=1 https://git.cooluc.com/sbwml/nft-fullcone package/new/nft-fullcone
+[ -d package/new/nat6 ] || \
+    git clone --depth=1 -b openwrt-25.12 https://github.com/sbwml/packages_new_nat6 package/new/nat6
+[ -d package/new/natflow ] || \
+    git clone --depth=1 https://github.com/sbwml/package_new_natflow package/new/natflow
+[ -d package/new/shortcut-fe ] || \
+    git clone --depth=1 https://git.cooluc.com/sbwml/shortcut-fe package/new/shortcut-fe
 
 # 优化 LTO 并行编译
 sed -i 's/-flto=auto/-flto=jobserver/g' include/package.mk

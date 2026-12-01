@@ -253,3 +253,6 @@ CONFIG_ZLIB_OPTIMIZE_SPEED=y
 ### jool（NAT64，clang 内核下编不过，且不进镜像）###
 # CONFIG_PACKAGE_kmod-jool-netfilter is not set
 # CONFIG_PACKAGE_jool-tools-netfilter is not set
+
+### Firewall4 fullcone（nft 表达式内核模块）###
+CONFIG_PACKAGE_kmod-nft-fullcone=y

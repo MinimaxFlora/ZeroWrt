@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ZeroWrt <noreply@example.com>
+Date: Tue, 1 Dec 2026 00:00:00 +0800
+Subject: [PATCH] luci-base: getFeatures 暴露 fullcone / shortcutfe / natflow
+
+luci-app-firewall 的这几个开关是用 L.hasSystemFeature('fullcone') 之类的门控的,
+但上游 luci-base 的 getFeatures 里没有这些键, 所以那些选项永远不显示。
+
+本仓库的固件默认装了 kmod-nft-fullcone(见 25-config-common), 因此这里把 fullcone
+打开; shortcutfe / natflow 取决于是否装了对应 kmod, 通过模块是否存在判断。
+offload_hw 在 x86 上是 false(没有硬件 offload)。
+
+--- a/modules/luci-base/root/usr/share/rpcd/ucode/luci
++++ b/modules/luci-base/root/usr/share/rpcd/ucode/luci
+@@ -240,6 +240,10 @@
+ 				vrf:        access('/sys/module/vrf/refcnt') == true, // vrf.ko is loaded
+ 				netifd_vrf: false,
+ 				mptcp:      access('/proc/sys/net/mptcp/enabled'),
++				fullcone:   access('/sys/module/nft_fullcone'),
++				shortcutfe: access('/sys/module/shortcut_fe'),
++				natflow:    access('/sys/module/natflow'),
++				offload_hw: false,
+ 			};
+ 
+ 			const wifi_features = [

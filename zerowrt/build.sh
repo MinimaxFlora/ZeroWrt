@@ -411,7 +411,7 @@ if [ "$ENABLE_OTA" = "y" ] && [ "$version" = "release" ]; then
     grep -q '^CONFIG_PACKAGE_luci-app-ota=y' .config || echo 'CONFIG_PACKAGE_luci-app-ota=y' >> .config
 fi
 
-# apk 签名: 源码树里有 private-key.pem (key2.tar.gz 解出来的) 才签 packages.adb
+# apk 签名: 源码树里有 private-key.pem (key.tar.gz 解出来的) 才签 packages.adb
 if [ -f private-key.pem ]; then
     echo 'CONFIG_SIGNED_PACKAGES=y' >> .config
 fi

@@ -694,32 +694,25 @@ fi
 
 # ---------------------------------------------------------------------------
 # kmods 打包（对齐 sbwml/r4s_build_script）
-#   目录名 = <内核版本>~<vermagic>-r1，和 .vermagic 里算出来的 md5 一致，
-#   所以固件里 `grep kernel /etc/apk/world` 得到的版本号刚好能拼出源地址。
-#   索引由 kmod-sign 用同一把 private-key.pem 重签，固件自带它的公钥。
+#   OpenWrt 的 package/index 阶段已经对 bin/targets/x86/64/packages 跑过：
+#     apk mkndx --root $(TOPDIR) --keys-dir $(TOPDIR) --allow-untrusted \
+#               --sign $(BUILD_KEY_APK_SEC) --output packages.adb *.apk
+#   同时也生成了 index.json，也就是说这个目录里的索引**已经是签好名的**，
+#   这里不需要再签一次，只要整目录打包即可。
+#   目录名 = <内核版本>~<vermagic>-r1，和 .vermagic、kernel 包版本完全一致，
+#   固件里 `sed -n 's/^kernel=//p' /etc/apk/world` 就能拼出源地址。
 # ---------------------------------------------------------------------------
-if [ "${NO_KMOD:-}" != "y" ] && [ -d "bin/targets/x86/64/packages" ] && [ -f private-key.pem ]; then
+if [ "${NO_KMOD:-}" != "y" ] && [ -f bin/targets/x86/64/packages/packages.adb ]; then
     kmod_hash=$(grep HASH target/linux/generic/kernel-6.12 | awk -F'HASH-' '{print $2}' | awk '{print $1}' | md5sum | awk '{print $1}')
     kmodpkg_name="${kernel_version}~${kmod_hash}-r1"
     echo -e "${GREEN_COLOR}kmods:${RES} $kmodpkg_name"
-
     rm -rf "$kmodpkg_name"
     cp -a bin/targets/x86/64/packages "$kmodpkg_name"
-    rm -f "$kmodpkg_name"/Packages*
-    for f in bin/packages/x86_64/base/rtl88*a-firmware*.apk; do
-        [ -e "$f" ] && cp -a "$f" "$kmodpkg_name"/ 2>/dev/null || true
-    done
-
-    if curl -fsS "$mirror/zerowrt/kmod-sign" -o /tmp/zw-kmod-sign \
-            && bash /tmp/zw-kmod-sign "$kmodpkg_name" private-key.pem; then
-        tar zcf "x86_64-${kmodpkg_name}.tar.gz" "$kmodpkg_name"
-        echo -e "${GREEN_COLOR}kmods archive:${RES} x86_64-${kmodpkg_name}.tar.gz ($(du -h "x86_64-${kmodpkg_name}.tar.gz" | cut -f1))"
-    else
-        echo -e "${RED_COLOR}kmod-sign failed, skip kmods archive${RES}"
-    fi
+    tar zcf "x86_64-${kmodpkg_name}.tar.gz" "$kmodpkg_name"
+    echo -e "${GREEN_COLOR}kmods archive:${RES} x86_64-${kmodpkg_name}.tar.gz ($(du -h "x86_64-${kmodpkg_name}.tar.gz" | cut -f1))"
     rm -rf "$kmodpkg_name"
 else
-    echo -e "${YELLOW_COLOR}kmods: skipped (NO_KMOD=$NO_KMOD, key=$([ -f private-key.pem ] && echo yes || echo no))${RES}"
+    echo -e "${YELLOW_COLOR}kmods: bin/targets/x86/64/packages/packages.adb not found, skip${RES}"
 fi
 
 exit 0

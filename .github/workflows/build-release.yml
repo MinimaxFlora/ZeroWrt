@@ -160,6 +160,10 @@ jobs:
       working-directory: /builder
       id: compile
       continue-on-error: true
+      env:
+        # 固定的 apk 签名密钥：构建时写进源码树，固件自带公钥，kmods/插件源同源
+        ZEROWRT_APK_KEY_SEC: ${{ secrets.APK_KEY_SEC }}
+        ZEROWRT_APK_KEY_PUB: ${{ secrets.APK_KEY_PUB }}
       run: |
         export ZEROWRT_MIRROR=http://127.0.0.1:8080
         export $BUILD_OPTIONS LAN=$LAN_ADDR ENABLE_OTA=y USE_GCC${GCC_VERSION}=y
@@ -307,6 +311,32 @@ jobs:
         bodyFile: ${{ env.build_dir }}/info/release-body.md
         artifacts: |
           ${{ env.build_dir }}/rom/*
+
+    - name: Upload kmods to kmod-snapshot
+      if: steps.compile.outcome == 'success'
+      uses: ncipollo/release-action@v1.21.0
+      with:
+        name: kmod-snapshot
+        tag: kmod-snapshot
+        commit: ${{ github.sha }}
+        allowUpdates: true
+        replacesArtifacts: true
+        prerelease: true
+        artifactErrorsFailBuild: false
+        token: ${{ secrets.GITHUB_TOKEN }}
+        body: |
+          ZeroWrt kernel modules snapshot
+          kernel: ${{ env.kernel }}
+        artifacts: |
+          ${{ env.build_dir }}/openwrt/x86_64-*.tar.gz
+
+    - name: Trigger openwrt_core kmod sync
+      if: steps.compile.outcome == 'success'
+      uses: peter-evans/repository-dispatch@main
+      with:
+        token: ${{ secrets.workflow_token }}
+        repository: MinimaxFlora/openwrt_core
+        event-type: sync
 
     - name: Job summary
       if: always()

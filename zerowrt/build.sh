@@ -284,7 +284,11 @@ cd openwrt || exit 1
 #   private-key.pem 用来给 packages.adb 签名, public-key.pem 会被 package/base-files
 #   装进固件的 /etc/apk/keys/, 所以两个都必须放在源码树根目录。
 # ---------------------------------------------------------------------------
-if curl -fsS "$mirror/zerowrt/patch/key2.tar.gz" -o key2.tar.gz; then
+if [ -n "${ZEROWRT_APK_KEY_SEC:-}" ] && [ -n "${ZEROWRT_APK_KEY_PUB:-}" ]; then
+    printf '%s\n' "$ZEROWRT_APK_KEY_SEC" > private-key.pem
+    printf '%s\n' "$ZEROWRT_APK_KEY_PUB" > public-key.pem
+    echo -e "${GREEN_COLOR}apk keys:${RES} private-key.pem public-key.pem (from CI secrets)"
+elif curl -fsS "$mirror/zerowrt/patch/key2.tar.gz" -o key2.tar.gz; then
     tar zxf key2.tar.gz && rm -f key2.tar.gz
     echo -e "${GREEN_COLOR}apk keys:${RES} $(ls -1 private-key.pem public-key.pem 2>/dev/null | tr '\n' ' ')"
 else
@@ -686,6 +690,36 @@ fi
 # OTA 元数据副本放到固件目录, 供 gen_ota_index.py 使用
 if [ -f ota-meta.json ] && [ -d "bin/targets/$target_dir" ]; then
     cp -f ota-meta.json "bin/targets/$target_dir/ota-meta.json"
+fi
+
+# ---------------------------------------------------------------------------
+# kmods 打包（对齐 sbwml/r4s_build_script）
+#   目录名 = <内核版本>~<vermagic>-r1，和 .vermagic 里算出来的 md5 一致，
+#   所以固件里 `grep kernel /etc/apk/world` 得到的版本号刚好能拼出源地址。
+#   索引由 kmod-sign 用同一把 private-key.pem 重签，固件自带它的公钥。
+# ---------------------------------------------------------------------------
+if [ "${NO_KMOD:-}" != "y" ] && [ -d "bin/targets/x86/64/packages" ] && [ -f private-key.pem ]; then
+    kmod_hash=$(grep HASH target/linux/generic/kernel-6.12 | awk -F'HASH-' '{print $2}' | awk '{print $1}' | md5sum | awk '{print $1}')
+    kmodpkg_name="${kernel_version}~${kmod_hash}-r1"
+    echo -e "${GREEN_COLOR}kmods:${RES} $kmodpkg_name"
+
+    rm -rf "$kmodpkg_name"
+    cp -a bin/targets/x86/64/packages "$kmodpkg_name"
+    rm -f "$kmodpkg_name"/Packages*
+    for f in bin/packages/x86_64/base/rtl88*a-firmware*.apk; do
+        [ -e "$f" ] && cp -a "$f" "$kmodpkg_name"/ 2>/dev/null || true
+    done
+
+    if curl -fsS "$mirror/zerowrt/kmod-sign" -o /tmp/zw-kmod-sign \
+            && bash /tmp/zw-kmod-sign "$kmodpkg_name" private-key.pem; then
+        tar zcf "x86_64-${kmodpkg_name}.tar.gz" "$kmodpkg_name"
+        echo -e "${GREEN_COLOR}kmods archive:${RES} x86_64-${kmodpkg_name}.tar.gz ($(du -h "x86_64-${kmodpkg_name}.tar.gz" | cut -f1))"
+    else
+        echo -e "${RED_COLOR}kmod-sign failed, skip kmods archive${RES}"
+    fi
+    rm -rf "$kmodpkg_name"
+else
+    echo -e "${YELLOW_COLOR}kmods: skipped (NO_KMOD=$NO_KMOD, key=$([ -f private-key.pem ] && echo yes || echo no))${RES}"
 fi
 
 exit 0

@@ -21,43 +21,13 @@ git clone --depth=1 -b openwrt-25.12 https://github.com/sbwml/autocore-arm packa
 # 内核编译时用我们写的 .vermagic 当 vermagic。
 sed -ie 's/^\(.\).*vermagic$/\1cp $(TOPDIR)\/.vermagic $(LINUX_DIR)\/.vermagic/' include/kernel-defaults.mk
 
-# 默认算法和 OpenWrt 一样: 拿 target/linux/generic/kernel-6.12 的 HASH 行做 md5。
-# 但我们打了 BBRv3 / LRNG / SFE / bcm-fullcone 等内核补丁, 算出来的值和官方 release 不同,
-# 官方 kmod(vermagic 校验)就装不上/加载不了。
-# 所以 release 构建时优先对齐官方: 从 profiles.json 的 linux_kernel.vermagic 取值。
-linux_ver=$(sed -n 's/^LINUX_VERSION-6\.12 = //p' target/linux/generic/kernel-6.12 2>/dev/null | head -1)
-rel="${branch#v}"                       # v25.12.6 -> 25.12.6
-tp="targets/x86/64"                     # 本仓库只出 x86_64
-official_vermagic=""
-
-if [ "$version" = "release" ] && [ -n "$linux_ver" ]; then
-    if curl -fsS --max-time 30 "https://downloads.openwrt.org/releases/$rel/$tp/profiles.json" \
-            -o /tmp/zw-profiles.json 2>/dev/null; then
-        official_vermagic=$(jq -r '.linux_kernel.vermagic // empty' /tmp/zw-profiles.json 2>/dev/null)
-    fi
-fi
-
-if [ -n "$official_vermagic" ]; then
-    echo "$official_vermagic" > .vermagic
-    # 官方 kmod 源目录名: <内核版本>-<内核包 release>-<vermagic>, 用 HEAD 探一下, 不行就解析目录
-    kmods_dir="${linux_ver}-1-${official_vermagic}"
-    if ! curl -fsS -o /dev/null --max-time 20 \
-            "https://downloads.openwrt.org/releases/$rel/$tp/kmods/$kmods_dir/packages.adb" 2>/dev/null; then
-        kmods_dir=$(curl -fsS --max-time 20 "https://downloads.openwrt.org/releases/$rel/$tp/kmods/" 2>/dev/null \
-            | grep -oE '[0-9]+\.[0-9]+\.[0-9]+-[0-9]+-[0-9a-f]{32}' | head -1)
-        [ -n "$kmods_dir" ] || kmods_dir="${linux_ver}-1-${official_vermagic}"
-    fi
-    mkdir -p package/base-files/files/etc
-    echo "https://mirror.sjtu.edu.cn/openwrt/releases/$rel/$tp/kmods/$kmods_dir/packages.adb" \
-        > package/base-files/files/etc/zerowrt-kmods.url
-    echo "  vermagic: $official_vermagic  (对齐官方 $rel, 官方 kmod 可用)"
-    echo "  kmods 源: $(cat package/base-files/files/etc/zerowrt-kmods.url)"
-else
-    grep HASH target/linux/generic/kernel-6.12 | awk -F'HASH-' '{print $2}' | awk '{print $1}' \
-        | md5sum | awk '{print $1}' > .vermagic
-    rm -f package/base-files/files/etc/zerowrt-kmods.url
-    echo "  vermagic: $(cat .vermagic)  (本地计算, 未对齐官方)"
-fi
+# vermagic: 和 sbwml/r4s_build_script 一致，直接用 kernel-6.12 的 HASH 行算 md5。
+#   这样 kmods 目录名 / 内核包版本 / .vermagic 三者对得上，
+#   自己编的 kmods 一定能装、能加载（不再去对齐官方 release）。
+grep HASH target/linux/generic/kernel-6.12 | awk -F'HASH-' '{print $2}' | awk '{print $1}' \
+    | md5sum | awk '{print $1}' > .vermagic
+rm -f package/base-files/files/etc/zerowrt-kmods.url
+echo "  vermagic: $(cat .vermagic)"
 
 # BBRv3 - linux-6.12 (默认无条件应用, 和 r4s 一样; 由 25-config-common 里的
 # CONFIG_PACKAGE_kmod-tcp-bbr=y 把它编成模块)

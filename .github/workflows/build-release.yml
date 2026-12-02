@@ -360,7 +360,7 @@ jobs:
           file=${entry##*:}
           count=$(curl -fsS -H "Authorization: Bearer ${TOKEN}" -H "Accept: application/vnd.github+json" \
                     "${API}/repos/${repo}/actions/runs?per_page=20" \
-                  | jq -r --arg since "${SINCE}" '[.workflow_runs[] | select(.created_at >= $since)] | length')
+                  | jq -r --arg since "${SINCE}" '[.workflow_runs[] | select(.created_at >= $since) | select(.event == "workflow_dispatch" or .event == "repository_dispatch")] | length')
           echo "${repo}: ${count} run(s) in the last 10 minutes"
           if [ "${count}" -eq 0 ]; then
             curl -fsS -X POST -H "Authorization: Bearer ${TOKEN}" -H "Accept: application/vnd.github+json" \

@@ -329,7 +329,7 @@ jobs:
         artifacts: |
           ${{ env.build_dir }}/openwrt/x86_64-*.tar.gz
 
-    - name: Trigger openwrt_core kmod sync
+    - name: Sync kernel modules
       if: steps.compile.outcome == 'success'
       uses: peter-evans/repository-dispatch@main
       with:
@@ -337,37 +337,13 @@ jobs:
         repository: MinimaxFlora/openwrt_core
         event-type: sync
 
-    - name: Trigger Zerowrt-Website OTA index
+    - name: Sync OTA index
       if: steps.compile.outcome == 'success'
       uses: peter-evans/repository-dispatch@main
       with:
         token: ${{ secrets.workflow_token }}
         repository: MinimaxFlora/Zerowrt-Website
         event-type: sync
-
-    # 这两个仓库的 repository_dispatch 目前不会真正启动工作流（API 返回 204 但没有运行），
-    # 所以下面兜底用 workflow_dispatch 再触发一次；已经启动了就不会重复触发。
-    - name: Make sure both syncs started
-      if: steps.compile.outcome == 'success'
-      env:
-        TOKEN: ${{ secrets.workflow_token }}
-      run: |
-        sleep 20
-        API=https://api.github.com
-        SINCE=$(date -u -d '10 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
-        for entry in "MinimaxFlora/openwrt_core:openwrt_core.yml" "MinimaxFlora/Zerowrt-Website:update-index.yml"; do
-          repo=${entry%%:*}
-          file=${entry##*:}
-          count=$(curl -fsS -H "Authorization: Bearer ${TOKEN}" -H "Accept: application/vnd.github+json" \
-                    "${API}/repos/${repo}/actions/runs?per_page=20" \
-                  | jq -r --arg since "${SINCE}" '[.workflow_runs[] | select(.created_at >= $since) | select(.event == "workflow_dispatch" or .event == "repository_dispatch")] | length')
-          echo "${repo}: ${count} run(s) in the last 10 minutes"
-          if [ "${count}" -eq 0 ]; then
-            curl -fsS -X POST -H "Authorization: Bearer ${TOKEN}" -H "Accept: application/vnd.github+json" \
-              "${API}/repos/${repo}/actions/workflows/${file}/dispatches" -d '{"ref":"main"}'
-            echo "workflow_dispatch fallback -> ${repo}/${file}"
-          fi
-        done
 
     - name: Job summary
       if: always()

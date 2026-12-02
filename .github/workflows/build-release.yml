@@ -234,6 +234,9 @@ jobs:
           x86_64) TARGET="openwrt/bin/targets/x86/64" ;;
           *) echo "no OTA index rule for $DEVICE, skip"; exit 0 ;;
         esac
+        # 让索引里的设备名和固件里 /etc/ota/build.json 的 device 保持一致，
+        # 否则会生成 generic+efi，而机器上报的是 x86_64，索引里就会长期有两套 key
+        cp -f /builder/openwrt/ota-meta.json /builder/rom/ota-meta.json 2>/dev/null || true
         python3 "$GITHUB_WORKSPACE/ZeroWrt/zerowrt/scripts/gen_ota_index.py" \
           --dir /builder/rom \
           --tag "$RELEASE_TAG" \

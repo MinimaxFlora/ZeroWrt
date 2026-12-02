@@ -26,7 +26,6 @@ sed -ie 's/^\(.\).*vermagic$/\1cp $(TOPDIR)\/.vermagic $(LINUX_DIR)\/.vermagic/'
 #   自己编的 kmods 一定能装、能加载（不再去对齐官方 release）。
 grep HASH target/linux/generic/kernel-6.12 | awk -F'HASH-' '{print $2}' | awk '{print $1}' \
     | md5sum | awk '{print $1}' > .vermagic
-rm -f package/base-files/files/etc/zerowrt-kmods.url
 echo "  vermagic: $(cat .vermagic)"
 
 # BBRv3 - linux-6.12 (默认无条件应用, 和 r4s 一样; 由 25-config-common 里的

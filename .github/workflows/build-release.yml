@@ -160,10 +160,6 @@ jobs:
       working-directory: /builder
       id: compile
       continue-on-error: true
-      env:
-        # 固定的 apk 签名密钥：构建时写进源码树，固件自带公钥，kmods/插件源同源
-        ZEROWRT_APK_KEY_SEC: ${{ secrets.APK_KEY_SEC }}
-        ZEROWRT_APK_KEY_PUB: ${{ secrets.APK_KEY_PUB }}
       run: |
         export ZEROWRT_MIRROR=http://127.0.0.1:8080
         export $BUILD_OPTIONS LAN=$LAN_ADDR ENABLE_OTA=y USE_GCC${GCC_VERSION}=y

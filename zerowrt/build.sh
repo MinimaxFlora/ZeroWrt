@@ -284,16 +284,12 @@ cd openwrt || exit 1
 #   private-key.pem 用来给 packages.adb 签名, public-key.pem 会被 package/base-files
 #   装进固件的 /etc/apk/keys/, 所以两个都必须放在源码树根目录。
 # ---------------------------------------------------------------------------
-if [ -n "${ZEROWRT_APK_KEY_SEC:-}" ] && [ -n "${ZEROWRT_APK_KEY_PUB:-}" ]; then
-    printf '%s\n' "$ZEROWRT_APK_KEY_SEC" > private-key.pem
-    printf '%s\n' "$ZEROWRT_APK_KEY_PUB" > public-key.pem
-    echo -e "${GREEN_COLOR}apk keys:${RES} private-key.pem public-key.pem (from CI secrets)"
-elif curl -fsS "$mirror/zerowrt/patch/key2.tar.gz" -o key2.tar.gz; then
-    tar zxf key2.tar.gz && rm -f key2.tar.gz
-    echo -e "${GREEN_COLOR}apk keys:${RES} $(ls -1 private-key.pem public-key.pem 2>/dev/null | tr '\n' ' ')"
+if curl -fsS "$mirror/zerowrt/patch/key.tar.gz" -o key.tar.gz; then
+    tar zxf key.tar.gz && rm -f key.tar.gz
+    echo -e "${GREEN_COLOR}apk keys:${RES} $(ls -1 private-key.pem public-key.pem kmod-sign 2>/dev/null | tr '\n' ' ')"
 else
-    rm -f key2.tar.gz
-    echo -e "${YELLOW_COLOR}key2.tar.gz not found, packages.adb will not be signed${RES}"
+    rm -f key.tar.gz
+    echo -e "${YELLOW_COLOR}key.tar.gz not found, packages.adb will not be signed${RES}"
 fi
 
 # kernel version (for the build summary)
@@ -693,26 +689,33 @@ if [ -f ota-meta.json ] && [ -d "bin/targets/$target_dir" ]; then
 fi
 
 # ---------------------------------------------------------------------------
-# kmods 打包（对齐 sbwml/r4s_build_script）
-#   OpenWrt 的 package/index 阶段已经对 bin/targets/x86/64/packages 跑过：
-#     apk mkndx --root $(TOPDIR) --keys-dir $(TOPDIR) --allow-untrusted \
-#               --sign $(BUILD_KEY_APK_SEC) --output packages.adb *.apk
-#   同时也生成了 index.json，也就是说这个目录里的索引**已经是签好名的**，
-#   这里不需要再签一次，只要整目录打包即可。
-#   目录名 = <内核版本>~<vermagic>-r1，和 .vermagic、kernel 包版本完全一致，
-#   固件里 `sed -n 's/^kernel=//p' /etc/apk/world` 就能拼出源地址。
+# kmods 打包（和 sbwml/r4s_build_script 一致）
+#   key.tar.gz 解出来的 kmod-sign 会用 OpenWrt 自己的 apk 工具 + 源码树里的
+#   private-key.pem 重新生成 packages.adb / index.json（因为我们往目录里补了
+#   rtl88xx 固件包，原来的索引已经过期，必须重建）。
+#   目录名 = <内核版本>~<vermagic>-r1，和 .vermagic、kernel 包版本一致。
 # ---------------------------------------------------------------------------
-if [ "${NO_KMOD:-}" != "y" ] && [ -f bin/targets/x86/64/packages/packages.adb ]; then
+if [ "${NO_KMOD:-}" != "y" ] && [ -d bin/targets/x86/64/packages ] && [ -f private-key.pem ]; then
     kmod_hash=$(grep HASH target/linux/generic/kernel-6.12 | awk -F'HASH-' '{print $2}' | awk '{print $1}' | md5sum | awk '{print $1}')
     kmodpkg_name="${kernel_version}~${kmod_hash}-r1"
     echo -e "${GREEN_COLOR}kmods:${RES} $kmodpkg_name"
+
     rm -rf "$kmodpkg_name"
     cp -a bin/targets/x86/64/packages "$kmodpkg_name"
-    tar zcf "x86_64-${kmodpkg_name}.tar.gz" "$kmodpkg_name"
-    echo -e "${GREEN_COLOR}kmods archive:${RES} x86_64-${kmodpkg_name}.tar.gz ($(du -h "x86_64-${kmodpkg_name}.tar.gz" | cut -f1))"
+    rm -f "$kmodpkg_name"/Packages*
+    for f in bin/packages/x86_64/base/rtl88*a-firmware*.apk; do
+        [ -e "$f" ] && cp -a "$f" "$kmodpkg_name"/ 2>/dev/null || true
+    done
+
+    if bash kmod-sign "$kmodpkg_name"; then
+        tar zcf "x86_64-${kmodpkg_name}.tar.gz" "$kmodpkg_name"
+        echo -e "${GREEN_COLOR}kmods archive:${RES} x86_64-${kmodpkg_name}.tar.gz ($(du -h "x86_64-${kmodpkg_name}.tar.gz" | cut -f1))"
+    else
+        echo -e "${RED_COLOR}kmod-sign failed, skip kmods archive${RES}"
+    fi
     rm -rf "$kmodpkg_name"
 else
-    echo -e "${YELLOW_COLOR}kmods: bin/targets/x86/64/packages/packages.adb not found, skip${RES}"
+    echo -e "${YELLOW_COLOR}kmods: skipped (NO_KMOD=$NO_KMOD)${RES}"
 fi
 
 exit 0

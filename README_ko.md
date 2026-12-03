@@ -20,7 +20,7 @@
 [![Toolchain](https://img.shields.io/badge/toolchain-gcc%2014%20%7C%2015%20%7C%2016-informational)](#-직접-빌드하기)
 [![OTA](https://img.shields.io/badge/OTA-luci--app--ota-brightgreen)](https://github.com/MinimaxFlora/luci-app-ota)
 
-[简体中文](README_zh.md) · [English](README.md) · [日本語](README_ja.md) · 한국어
+[简体中文](README_zh.md) · [繁體中文](README_zh_TW.md) · [English](README.md) · [日本語](README_ja.md) · 한국어
 
 [**다운로드**](https://github.com/MinimaxFlora/ZeroWrt/releases/tag/X86_64) ·
 [**미러 사이트**](https://ota.tatalvpai.vip/) ·

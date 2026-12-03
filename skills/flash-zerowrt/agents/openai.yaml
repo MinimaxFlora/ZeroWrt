@@ -1,0 +1,5 @@
+interface:
+  display_name: "Flash ZeroWrt"
+  short_description: "Write or OTA-flash ZeroWrt firmware safely"
+policy:
+  allow_implicit_invocation: true

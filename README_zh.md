@@ -243,27 +243,125 @@ gcc 16 需要 [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 
 ## ❓ 常见问题
 
-<details><summary><b>用 EFI 还是传统 BIOS？</b></summary>
+<details><summary><b>用 EFI 还是传统 BIOS？该下哪个文件？</b></summary>
 
-两种都有。UEFI 选 `*-squashfs-combined-efi.img.gz`（推荐），传统 BIOS 选
-`*-squashfs-combined.img.gz`；另外还有 `ext4-*` 变体和只有 rootfs 的镜像。
+两种引导都会发布，看文件名就能选对：
+
+| 引导方式 | 文件 | 说明 |
+| --- | --- | --- |
+| UEFI | `zerowrt-25.12.6-x86-64-generic-squashfs-combined-efi.img.gz` | 推荐，磁盘需为 GPT/ESP 布局 |
+| 传统 BIOS | `zerowrt-25.12.6-x86-64-generic-squashfs-combined.img.gz` | 老机器，开启 CSM/Legacy |
+
+怎么判断：BIOS 设置里有 UEFI、磁盘是 GPT，就用带 `-efi` 的；只有 Legacy/CSM 选项，就用普通的
+`combined`。已经在跑 Linux 的话：`[ -d /sys/firmware/efi ] && echo UEFI || echo BIOS`。
+
+另外两个维度：
+
+* **squashfs 与 ext4** —— `squashfs` 根文件系统只读，改动进 overlay：可以一键恢复出厂
+  （`firstboot`），是推荐默认。`ext4` 直接写根分区（不能恢复出厂，改起来直观，但写坏了就麻烦）。
+* **combined 与 rootfs / kernel.bin** —— `combined` 含引导 + 内核 + 根文件系统，可以直接 dd/Etcher。
+  `rootfs`、`kernel.bin` 是给 PVE / ESXi / 自己写 GRUB 的场景用的。
+
+选错引导方式不会损坏设备，只是起不来，换另一个文件重刷即可。
 </details>
 
-<details><summary><b>磁盘比镜像大？</b></summary>
+<details><summary><b>磁盘比镜像大，剩下的空间怎么用？</b></summary>
 
-首次启动后用 DiskMan 扩容 overlay（或 `cfdisk` + `resize2fs` / `mkfs.f2fs`）。
+镜像按原样写入，256G 的盘刷完还是只有原来那么点空间。两种办法：
+
+1. **图形界面** —— 系统 → DiskMan，选中根分区（squashfs 镜像是 `/dev/sda2`），点 *扩容*，确认，重启。
+   分区和文件系统一次搞定。
+2. **命令行** ——
+
+   ```sh
+   lsblk                  # 找根分区，通常是 /dev/sda2
+   cfdisk /dev/sda        # 把 sda2 拉满，写入，退出
+   resize2fs /dev/sda2    # ext4；f2fs 用 `mount -o remount,resize /dev/sda2`
+   df -h /
+   ```
+
+   squashfs 镜像里可写的是 **overlay**：先扩分区，再扩 overlay 的文件系统（DiskMan 会一起做）。
+
+只是跑几个容器、用不了几个 G 的话可以不动，overlay 会按需占用剩余空间。
 </details>
 
-<details><summary><b>OTA 提示「索引中没有适用于此设备的固件」？</b></summary>
+<details><summary><b>OTA 提示「索引中没有适用于此设备的固件」</b></summary>
 
-设备 key 没对上。看 OTA 页面里的 *Device key*，确认它在
-<https://ota.tatalvpai.vip/ota.json> 中存在；也可以在 **在线升级 → 配置** 里手动指定。
+索引是「设备键 → 镜像」的映射，机器上报的键不在列表里就会这样。
+
+键从哪来：`/etc/ota/build.json` 里的 `device`（例如 `x86_64`）加上引导变体，所以 x86 的键是
+`x86_64+efi` / `x86_64+bios`；路由器类设备用 profile 名（如 `ruijie_rg-x60-new`）。
+客户端会拼一串候选键（`x86_64+efi`、`x86_64`、`<board_name>+efi`、`generic+efi`…），
+取 **build_date 最新** 的那条。没有候选键就是"没有固件"。
+
+排查：
+
+1. 打开 **系统 → OTA Firmware Update**，记下页面显示的 *Device key*
+2. 到 <https://ota.tatalvpai.vip/ota.json> 里搜这个键
+3. 找不到？要么等——每次编译完成后几分钟索引会自动刷新；要么在 **OTA → 配置 → Device** 手动指定
+4. 编译完好几个小时还没有？去看 [Zerowrt-Website](https://github.com/MinimaxFlora/Zerowrt-Website/actions)
+   的同步任务是不是失败了
+
+命令行等价：`uci set ota.@ota[0].device='x86_64'; uci commit ota`，然后点 *重试*。
 </details>
 
-<details><summary><b>想加一台新设备？</b></summary>
+<details><summary><b>想加一台新设备 / 新平台怎么做？</b></summary>
 
-放一份 `zerowrt/25-config-musl-<device>`，在 `build.sh` 的 `case "$device"` 里加一项、
-把设备名加进 `SUPPORTED_BOARDS`，再在 `.github/workflows/build-release.yml` 的 `device` 选项里加一项。
+目前只接了 `x86_64`，但零件都是通用的：
+
+1. **平台配置** —— 复制 `zerowrt/25-config-musl-x86` 为 `zerowrt/25-config-musl-<设备>`，改
+   `CONFIG_TARGET_*`（target / subtarget / device）和镜像类型
+2. **build.sh** —— 加一个 `case` 分支设置 `target_dir`（`<target>/<subtarget>`）和 profile 名，
+   并把设备名加进 `SUPPORTED_BOARDS`
+3. **工作流** —— 在 `.github/workflows/build-release.yml` 的 `device` 选项里加一项
+4. **OTA** —— 确认 `embed_ota_meta.py` 写出的 `device` / `target` 正确；kmods 打包步骤和
+   `default-settings` 里的源地址现在写死 `x86/64`（`25.12/targets/x86/64`），要改成对应的
+   `<target>/<subtarget>` 并重新生成 kmods 包
+
+除此之外（OTA 索引、kmods 发布、站点生成）都只认编译产出的 target，不用改。
+</details>
+
+<details><summary><b>升级时怎么保留配置？</b></summary>
+
+OTA 默认保留（`ota apply --keep 1`，或页面上的"保留配置"开关）。要清空就用 `ota apply --keep 0`，
+等价于 `sysupgrade -n`。
+
+手动刷：`sysupgrade -k` 保留，`sysupgrade -n` 清空。备份覆盖 `/etc/config` 和你在 `/etc` 下加的东西，
+`sysupgrade -b /tmp/backup.tar.gz` 生成的就是重刷时会还原的那份档案。
+</details>
+
+<details><summary><b>怎么装额外插件？</b></summary>
+
+源已经写在 `/etc/apk/repositories.d/distfeeds.list` 里了：
+
+```sh
+apk update
+apk add luci-app-xxx
+```
+
+首次启动会自动追加两个自建源——插件源 <https://opkg.tatalvpai.vip/> 和 kmods 源
+<https://kmod.tatalvpai.vip/>，后者按内核版本精确匹配，所以 `kmod-*` 一定对应正在跑的内核。
+公钥已在 `/etc/apk/keys/`，不用手动导入。
+</details>
+
+<details><summary><b>编译要多久？为什么有包编译失败？</b></summary>
+
+GitHub 上完整编译约 2.5~4 小时；开了 `BUILD_FAST=y` 命中工具链缓存会快不少。
+`IGNORE_ERRORS="n m"` 允许个别包失败（主要是 clang 下的 `rtl88*au`、`xtables-addons`、`jool`），
+它们只是不进镜像，不影响固件完整性。完整日志会作为每次运行的 `*-logs` artifact 上传。
+</details>
+
+<details><summary><b>怎么恢复出厂设置？</b></summary>
+
+squashfs 镜像：`firstboot -y && reboot`（或 系统 → 备份/刷机 → 执行重置）。
+ext4 镜像没有 overlay 可重置，直接重刷镜像。
+</details>
+
+<details><summary><b>默认密码和 LAN 地址</b></summary>
+
+`10.0.0.1`，`root` / `password`。改密码用 `passwd`（或编译时指定 `root_password`）；改 LAN 地址在
+网络 → 接口 → LAN，或
+`uci set network.lan.ipaddr='192.168.1.1' && uci commit network && reboot`。
 </details>
 
 ## 🙏 鸣谢 ![](https://img.shields.io/badge/-跪谢各大佬-FFFFFF.svg)

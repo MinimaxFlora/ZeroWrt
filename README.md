@@ -250,28 +250,131 @@ otherwise.
 
 ## ❓ FAQ
 
-<details><summary><b>EFI or legacy BIOS?</b></summary>
+<details><summary><b>EFI or legacy BIOS — which image do I need?</b></summary>
 
-Both are published. Pick `*-squashfs-combined-efi.img.gz` for UEFI (recommended) or
-`*-squashfs-combined.img.gz` for legacy BIOS; `ext4-*` variants and rootfs-only images are there
-as well.
+Both boot modes are published and the file name tells you which one to take:
+
+| Boot mode | File | Notes |
+| --- | --- | --- |
+| UEFI | `zerowrt-25.12.6-x86-64-generic-squashfs-combined-efi.img.gz` | recommended, needs a GPT/ESP layout |
+| Legacy BIOS | `zerowrt-25.12.6-x86-64-generic-squashfs-combined.img.gz` | older boards, CSM/Legacy enabled |
+
+How to tell: if the firmware setup has "UEFI" and the disk is GPT, take the `-efi` image; if it only has
+"Legacy"/"CSM", take the plain `combined` one. On a running Linux: `[ -d /sys/firmware/efi ] && echo UEFI || echo BIOS`.
+
+Two more axes:
+
+* **squashfs vs ext4** — `squashfs` keeps the root filesystem read-only and sends changes to an overlay:
+  it can be factory-reset (`firstboot`) and is the recommended default. `ext4` writes straight to the
+  root partition (no reset, easier to poke at, but a bad write can break the system).
+* **combined vs rootfs / kernel.bin** — `combined` is loader + kernel + rootfs, ready for dd/Etcher.
+  `rootfs` and `kernel.bin` are for PVE / ESXi / GRUB setups where you assemble the boot yourself.
+
+Picking the wrong boot mode damages nothing, it simply will not boot — re-flash with the other file.
 </details>
 
-<details><summary><b>The disk is larger than the image?</b></summary>
+<details><summary><b>The disk is bigger than the image — how do I use the rest?</b></summary>
 
-After the first boot, expand the overlay with DiskMan (or `cfdisk` + `resize2fs` / `mkfs.f2fs`).
+The image is written as-is, so a 256 GB SSD still shows the original small rootfs. Two ways to fix it:
+
+1. **GUI** — System → DiskMan, select the root partition (`/dev/sda2` with the squashfs image), press
+   *Expand*, confirm, reboot. Partition and filesystem grow in one step.
+2. **CLI** —
+
+   ```sh
+   lsblk                  # find the root partition, usually /dev/sda2
+   cfdisk /dev/sda        # resize sda2 to fill the disk, write, quit
+   resize2fs /dev/sda2    # ext4; for f2fs use `mount -o remount,resize /dev/sda2`
+   df -h /
+   ```
+
+   With a squashfs image the writable part is the **overlay**: expand the partition first, then grow the
+   overlay filesystem (DiskMan does both).
+
+Only need a few GB for containers? Leave it alone — the overlay grows into free space on demand.
 </details>
 
-<details><summary><b>OTA says "no firmware for this device in the index"?</b></summary>
+<details><summary><b>OTA says "no firmware for this device in the index"</b></summary>
 
-The device key does not match. Check the *Device key* shown on the OTA page and confirm it exists in
-<https://ota.tatalvpai.vip/ota.json>; you can also set it manually under **OTA → Configuration**.
+The index maps a *device key* to an image; the key your box reports is not in the list.
+
+Where the key comes from: `/etc/ota/build.json` carries `device` (e.g. `x86_64`) plus the boot variant,
+so x86 entries are `x86_64+efi` / `x86_64+bios`; routers use their profile name
+(e.g. `ruijie_rg-x60-new`). The client builds a candidate list (`x86_64+efi`, `x86_64`,
+`<board_name>+efi`, `generic+efi`, …) and picks the entry with the **newest build_date**.
+"No firmware" means none of those keys exist.
+
+How to fix:
+
+1. Open **System → OTA Firmware Update** and note the *Device key* it prints.
+2. Look it up in <https://ota.tatalvpai.vip/ota.json>.
+3. Missing? Either wait — the index is regenerated a few minutes after every build — or set it by hand
+   under **OTA → Configuration → Device**.
+4. Still missing after a build? The site workflow did not run; check
+   [Zerowrt-Website](https://github.com/MinimaxFlora/Zerowrt-Website/actions) for a failed run.
+
+From the shell: `uci set ota.@ota[0].device='x86_64'; uci commit ota` then press *Retry*.
 </details>
 
-<details><summary><b>How do I add another device?</b></summary>
+<details><summary><b>How do I add another device or target?</b></summary>
 
-Add `zerowrt/25-config-musl-<device>`, a `case "$device"` entry in `build.sh`, the name in
-`SUPPORTED_BOARDS`, and an option under `.github/workflows/build-release.yml`'s `device` input.
+Only `x86_64` is wired up today, but the pieces are generic:
+
+1. **Platform config** — copy `zerowrt/25-config-musl-x86` to `zerowrt/25-config-musl-<device>`, adjust
+   `CONFIG_TARGET_*` (target / subtarget / device) and the image type.
+2. **build.sh** — add a `case` branch that sets `target_dir` (`<target>/<subtarget>`) and the profile
+   name, and add the device to `SUPPORTED_BOARDS`.
+3. **Workflow** — add it to the `device` choice in `.github/workflows/build-release.yml`.
+4. **OTA** — make sure `embed_ota_meta.py` writes the right `device` / `target`; the kmods archive step
+   and the `default-settings` feed lines are currently hardcoded to `x86/64`
+   (`25.12/targets/x86/64`), so they need the matching path and a rebuilt kmods tarball.
+
+Everything else — OTA index, kmods release, site generator — just takes whatever target the build
+produces.
+</details>
+
+<details><summary><b>How do I keep my settings during an upgrade?</b></summary>
+
+OTA keeps them by default (`ota apply --keep 1`, or the "keep configuration" switch on the page). To
+wipe them use `ota apply --keep 0`, which runs `sysupgrade -n`.
+
+Manual flash: `sysupgrade -k` keeps, `sysupgrade -n` wipes. The backup covers `/etc/config` and anything
+you added under `/etc`; `sysupgrade -b /tmp/backup.tar.gz` produces exactly the archive a re-flash restores.
+</details>
+
+<details><summary><b>How do I install extra packages?</b></summary>
+
+The feeds are already written to `/etc/apk/repositories.d/distfeeds.list`:
+
+```sh
+apk update
+apk add luci-app-xxx
+```
+
+Two self-hosted sources are appended on first boot — the plugin feed (<https://opkg.tatalvpai.vip/>) and
+the kmods feed (<https://kmod.tatalvpai.vip/>), the latter keyed by the exact kernel version so `kmod-*`
+always matches the running kernel. The public key already sits in `/etc/apk/keys/`, nothing to import.
+</details>
+
+<details><summary><b>How long does a build take, and why did a package fail?</b></summary>
+
+A full build runs about 2.5–4 hours on a GitHub runner; with `BUILD_FAST=y` and a cached toolchain it is
+shorter. `IGNORE_ERRORS="n m"` lets single package failures pass — mostly clang-only kmods such as
+`rtl88*au`, `xtables-addons`, `jool` — they are simply left out of the image. Full logs are uploaded as
+the `*-logs` artifact of each run.
+</details>
+
+<details><summary><b>How do I reset to factory defaults?</b></summary>
+
+`squashfs` images: `firstboot -y && reboot` (or System → Backup / Flash Firmware → *Perform reset*).
+`ext4` images have no overlay to reset — re-flash the image instead.
+</details>
+
+<details><summary><b>Default password and LAN address</b></summary>
+
+`10.0.0.1`, `root` / `password`. Change the password with `passwd` (or set `root_password` when
+building); change the LAN address under Network → Interfaces → LAN, or
+`uci set network.lan.ipaddr='192.168.1.1' && uci commit network && reboot`.
 </details>
 
 ## 🙏 Acknowledgements

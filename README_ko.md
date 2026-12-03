@@ -250,25 +250,126 @@ gcc 16 에는 [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 
 <details><summary><b>EFI 인가요, 레거시 BIOS 인가요?</b></summary>
 
-둘 다 배포합니다. UEFI 는 `*-squashfs-combined-efi.img.gz`(권장), 레거시 BIOS 는
-`*-squashfs-combined.img.gz` 를 고르세요. `ext4-*` 변형과 rootfs 전용 이미지도 있습니다.
+둘 다 배포하며 파일 이름으로 고르면 됩니다:
+
+| 부팅 방식 | 파일 | 비고 |
+| --- | --- | --- |
+| UEFI | `zerowrt-25.12.6-x86-64-generic-squashfs-combined-efi.img.gz` | 권장, GPT/ESP 구성 필요 |
+| 레거시 BIOS | `zerowrt-25.12.6-x86-64-generic-squashfs-combined.img.gz` | 구형 보드, CSM/Legacy 활성 |
+
+구분법: 펌웨어 설정에 UEFI 가 있고 디스크가 GPT 면 `-efi`, Legacy/CSM 만 있으면 일반 `combined` 를
+고르세요. 실행 중인 Linux 에서는 `[ -d /sys/firmware/efi ] && echo UEFI || echo BIOS`.
+
+두 가지 축이 더 있습니다:
+
+* **squashfs 와 ext4** — `squashfs` 는 루트를 읽기 전용으로 두고 변경을 overlay 에 저장합니다.
+  공장 초기화(`firstboot`)가 가능하고 기본 권장입니다. `ext4` 는 루트에 직접 쓰며(초기화 불가,
+  내부를 보기 쉽지만 잘못 쓰면 시스템이 깨질 수 있음) 입니다.
+* **combined 와 rootfs / kernel.bin** — `combined` 는 부트로더 + 커널 + 루트를 담아 dd/Etcher 로 바로
+  기록할 수 있습니다. `rootfs`, `kernel.bin` 은 PVE / ESXi / 직접 GRUB 을 구성하는 경우용입니다.
+
+부팅 방식을 잘못 골라도 손상되지는 않고, 그냥 부팅이 안 됩니다. 다른 파일로 다시 기록하세요.
 </details>
 
 <details><summary><b>디스크가 이미지보다 큽니다</b></summary>
 
-첫 부팅 후 DiskMan 으로 overlay 를 확장하세요(또는 `cfdisk` + `resize2fs` / `mkfs.f2fs`).
+이미지는 기록된 그대로라 256GB SSD 라도 처음에는 작은 루트만 보입니다. 두 가지 방법:
+
+1. **GUI** — 시스템 → DiskMan 에서 루트 파티션(squashfs 는 `/dev/sda2`)을 선택하고 *확장*, 확인 후 재부팅.
+   파티션과 파일시스템을 한 번에 확장합니다.
+2. **CLI** —
+
+   ```sh
+   lsblk                  # 루트 파티션 확인(보통 /dev/sda2)
+   cfdisk /dev/sda        # sda2 를 디스크 끝까지 확장, 저장, 종료
+   resize2fs /dev/sda2    # ext4. f2fs 는 `mount -o remount,resize /dev/sda2`
+   df -h /
+   ```
+
+   squashfs 이미지에서 쓰기 가능한 부분은 **overlay** 입니다. 파티션을 먼저 늘리고 overlay 파일시스템을
+   확장하세요(DiskMan 이 둘 다 처리).
+
+컨테이너용으로 몇 GB 만 필요하면 그대로 두어도 됩니다. overlay 가 필요할 때 빈 공간을 사용합니다.
 </details>
 
-<details><summary><b>OTA 에서 "이 장치용 펌웨어가 인덱스에 없습니다" 라고 나옵니다</b></summary>
+<details><summary><b>OTA 에서 "이 장치용 펌웨어가 인덱스에 없습니다"</b></summary>
 
-장치 키가 맞지 않습니다. OTA 화면의 *Device key* 를 확인해
-<https://ota.tatalvpai.vip/ota.json> 에 있는지 보세요. **OTA → 설정** 에서 직접 지정할 수도 있습니다.
+인덱스는 "장치 키 → 이미지" 대응표이고, 장치가 보고한 키가 목록에 없는 상태입니다.
+
+키의 출처: `/etc/ota/build.json` 의 `device`(예 `x86_64`)와 부팅 변형으로, x86 은
+`x86_64+efi` / `x86_64+bios`, 라우터는 프로필 이름(예 `ruijie_rg-x60-new`)입니다.
+클라이언트는 후보 키(`x86_64+efi`, `x86_64`, `<board_name>+efi`, `generic+efi` …)를 만들고
+**build_date 가 가장 최신**인 항목을 고릅니다. 어느 키도 없으면 "펌웨어 없음" 입니다.
+
+해결:
+
+1. **시스템 → OTA Firmware Update** 에서 *Device key* 확인
+2. <https://ota.tatalvpai.vip/ota.json> 에 그 키가 있는지 확인
+3. 없으면 빌드 후 몇 분 뒤 인덱스가 다시 생성되는 것을 기다리거나, **OTA → 설정 → Device** 에서 직접 지정
+4. 빌드 후에도 한참 없으면 [Zerowrt-Website](https://github.com/MinimaxFlora/Zerowrt-Website/actions)
+   동기화 작업이 실패했는지 확인
+
+셸에서도 가능: `uci set ota.@ota[0].device='x86_64'; uci commit ota` 후 *재시도*.
 </details>
 
-<details><summary><b>다른 장치를 추가하려면</b></summary>
+<details><summary><b>다른 장치 / 타깃을 추가하려면</b></summary>
 
-`zerowrt/25-config-musl-<device>` 를 추가하고, `build.sh` 의 `case "$device"` 에 한 줄,
-`SUPPORTED_BOARDS` 에 이름, `.github/workflows/build-release.yml` 의 `device` 선택지에 추가하면 됩니다.
+현재 연결된 것은 `x86_64` 뿐이지만 구성 요소는 일반적입니다:
+
+1. **플랫폼 설정** — `zerowrt/25-config-musl-x86` 를 `zerowrt/25-config-musl-<device>` 로 복사하고
+   `CONFIG_TARGET_*`(target / subtarget / device)와 이미지 종류를 조정
+2. **build.sh** — `target_dir`(`<target>/<subtarget>`)과 프로필 이름을 지정하는 `case` 를 추가하고
+   `SUPPORTED_BOARDS` 에 장치 이름 추가
+3. **워크플로** — `.github/workflows/build-release.yml` 의 `device` 선택지에 추가
+4. **OTA** — `embed_ota_meta.py` 가 올바른 `device` / `target` 을 쓰는지 확인. kmods 아카이브 단계와
+   `default-settings` 피드 줄은 현재 `x86/64`(`25.12/targets/x86/64`)로 고정되어 있어 해당 경로로 바꾸고
+   kmods 를 다시 만들어야 합니다
+
+그 외(OTA 인덱스, kmods 릴리스, 사이트 생성)는 빌드가 내놓는 target 을 그대로 사용합니다.
+</details>
+
+<details><summary><b>업그레이드할 때 설정 유지하기</b></summary>
+
+OTA 는 기본으로 설정을 유지합니다(`ota apply --keep 1`, 또는 화면의 "설정 유지"). 지우려면
+`ota apply --keep 0`(= `sysupgrade -n`).
+
+수동: `sysupgrade -k` 유지, `sysupgrade -n` 초기화. 백업 범위는 `/etc/config` 와 `/etc` 아래에 추가한
+것이며, `sysupgrade -b /tmp/backup.tar.gz` 가 재기록 시 복원되는 아카이브를 만듭니다.
+</details>
+
+<details><summary><b>추가 패키지 설치</b></summary>
+
+피드는 이미 `/etc/apk/repositories.d/distfeeds.list` 에 기록되어 있습니다:
+
+```sh
+apk update
+apk add luci-app-xxx
+```
+
+첫 부팅 시 자체 소스 두 개(플러그인 <https://opkg.tatalvpai.vip/>, kmods
+<https://kmod.tatalvpai.vip/>)가 추가됩니다. kmods 는 커널 버전에 정확히 맞춰지므로 `kmod-*` 는 항상
+실행 중인 커널과 일치합니다. 공개키는 `/etc/apk/keys/` 에 있어 직접 가져올 필요가 없습니다.
+</details>
+
+<details><summary><b>빌드 시간과 패키지 실패 이유</b></summary>
+
+GitHub 러너에서 전체 2.5~4시간 정도 걸립니다. `BUILD_FAST=y` 로 툴체인 캐시를 쓰면 단축됩니다.
+`IGNORE_ERRORS="n m"` 덕분에 개별 패키지 실패(주로 clang 사용 시 `rtl88*au`, `xtables-addons`,
+`jool`)가 빌드를 중단시키지 않습니다. 단지 이미지에 포함되지 않을 뿐입니다. 전체 로그는 각 실행의
+`*-logs` 아티팩트로 업로드됩니다.
+</details>
+
+<details><summary><b>공장 초기화</b></summary>
+
+squashfs 이미지: `firstboot -y && reboot`(또는 시스템 → 백업/펌웨어 → *초기화*).
+ext4 이미지는 overlay 가 없으므로 이미지를 다시 기록하세요.
+</details>
+
+<details><summary><b>기본 비밀번호와 LAN 주소</b></summary>
+
+`10.0.0.1`, `root` / `password`. 비밀번호는 `passwd`(빌드 시 `root_password` 지정 가능),
+LAN 주소는 네트워크 → 인터페이스 → LAN 또는
+`uci set network.lan.ipaddr='192.168.1.1' && uci commit network && reboot`.
 </details>
 
 ## 🙏 감사의 글

@@ -249,27 +249,128 @@ gcc 16 には [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 
 ## ❓ FAQ
 
-<details><summary><b>EFI とレガシー BIOS のどちら？</b></summary>
+<details><summary><b>EFI とレガシー BIOS、どちらのイメージ？</b></summary>
 
-両方公開しています。UEFI なら `*-squashfs-combined-efi.img.gz`（推奨）、レガシー BIOS なら
-`*-squashfs-combined.img.gz` を選んでください。`ext4-*` 版や rootfs のみのイメージもあります。
+両方公開しています。ファイル名で選べます：
+
+| ブート方式 | ファイル | 補足 |
+| --- | --- | --- |
+| UEFI | `zerowrt-25.12.6-x86-64-generic-squashfs-combined-efi.img.gz` | 推奨。GPT/ESP 構成が必要 |
+| レガシー BIOS | `zerowrt-25.12.6-x86-64-generic-squashfs-combined.img.gz` | 古い機種、CSM/Legacy 有効時 |
+
+見分け方：ファームウェア設定に UEFI がありディスクが GPT なら `-efi`、Legacy/CSM しかなければ
+通常の `combined`。Linux 上なら `[ -d /sys/firmware/efi ] && echo UEFI || echo BIOS`。
+
+さらに 2 つの軸があります：
+
+* **squashfs と ext4** — `squashfs` はルートを読み取り専用にし、変更を overlay に置きます。工場出荷状態に
+  戻せて（`firstboot`）、既定の推奨です。`ext4` はルートへ直接書き込みます（リセット不可、中を触るのは
+  簡単だが、書き損じると壊れやすい）。
+* **combined と rootfs / kernel.bin** — `combined` はブートローダ + カーネル + ルートを含み、
+  dd/Etcher でそのまま書けます。`rootfs` と `kernel.bin` は PVE / ESXi / 自前 GRUB 用です。
+
+ブート方式を間違えても壊れません。起動しないだけなので、もう一方のファイルで書き直してください。
 </details>
 
-<details><summary><b>ディスクがイメージより大きい</b></summary>
+<details><summary><b>ディスクがイメージより大きい場合</b></summary>
 
-初回起動後に DiskMan で overlay を拡張してください（または `cfdisk` + `resize2fs` / `mkfs.f2fs`）。
+イメージはそのまま書かれるため、256GB の SSD でも最初は元の小さなルートのままです。方法は 2 つ：
+
+1. **GUI** — システム → DiskMan でルートパーティション（squashfs なら `/dev/sda2`）を選び *拡張*、確認して再起動。
+   パーティションとファイルシステムをまとめて拡張します。
+2. **CLI** —
+
+   ```sh
+   lsblk                  # ルートパーティションを確認（通常 /dev/sda2）
+   cfdisk /dev/sda        # sda2 をディスク全体まで拡張、書き込み、終了
+   resize2fs /dev/sda2    # ext4。f2fs は `mount -o remount,resize /dev/sda2`
+   df -h /
+   ```
+
+   squashfs イメージで書き込み可能なのは **overlay** です。先にパーティション、次に overlay の
+   ファイルシステムを拡張します（DiskMan は両方行います）。
+
+コンテナ用に数 GB だけ必要なら放置で構いません。overlay は必要に応じて空き領域を使います。
 </details>
 
 <details><summary><b>OTA が「このデバイス向けのファームウェアがありません」と出る</b></summary>
 
-デバイスキーが一致していません。OTA 画面の *Device key* を確認し、
-<https://ota.tatalvpai.vip/ota.json> に存在するか見てください。**OTA → 設定** で手動指定もできます。
+インデックスは「デバイスキー → イメージ」の対応表で、端末が名乗るキーが一覧にない状態です。
+
+キーの出どころ：`/etc/ota/build.json` の `device`（例 `x86_64`）とブート変種で、x86 は
+`x86_64+efi` / `x86_64+bios`、ルータはプロファイル名（例 `ruijie_rg-x60-new`）です。
+クライアントは候補キー（`x86_64+efi`、`x86_64`、`<board_name>+efi`、`generic+efi` …）を作り、
+**build_date が最新**の項目を選びます。どれも無ければ「ファームウェアなし」になります。
+
+対処：
+
+1. **システム → OTA Firmware Update** を開き *Device key* を確認
+2. <https://ota.tatalvpai.vip/ota.json> にそのキーがあるか確認
+3. 無ければ、ビルド後数分でインデックスが再生成されるのを待つか、**OTA → 設定 → Device** で手動指定
+4. ビルド後かなり経っても無い場合は [Zerowrt-Website](https://github.com/MinimaxFlora/Zerowrt-Website/actions)
+   の同期ジョブが失敗していないか確認
+
+シェルからも可：`uci set ota.@ota[0].device='x86_64'; uci commit ota` のあと *再試行*。
 </details>
 
-<details><summary><b>別のデバイスを追加したい</b></summary>
+<details><summary><b>別のデバイス / ターゲットを追加したい</b></summary>
 
-`zerowrt/25-config-musl-<device>` を追加し、`build.sh` の `case "$device"` に 1 行、
-`SUPPORTED_BOARDS` にデバイス名、`.github/workflows/build-release.yml` の `device` に選択肢を追加します。
+現在つないであるのは `x86_64` だけですが、部品は汎用です：
+
+1. **プラットフォーム設定** — `zerowrt/25-config-musl-x86` を `zerowrt/25-config-musl-<device>` にコピーし、
+   `CONFIG_TARGET_*`（target / subtarget / device）とイメージ種別を調整
+2. **build.sh** — `target_dir`（`<target>/<subtarget>`）とプロファイル名を設定する `case` を追加し、
+   `SUPPORTED_BOARDS` にデバイス名を追加
+3. **ワークフロー** — `.github/workflows/build-release.yml` の `device` 選択肢に追加
+4. **OTA** — `embed_ota_meta.py` が正しい `device` / `target` を書くことを確認。kmods のアーカイブ手順と
+   `default-settings` のフィード行は現在 `x86/64`（`25.12/targets/x86/64`）固定なので、
+   対応するパスに変えて kmods を再生成する必要があります
+
+それ以外（OTA インデックス、kmods リリース、サイト生成）はビルドが出す target をそのまま使います。
+</details>
+
+<details><summary><b>アップグレード時に設定を残すには</b></summary>
+
+OTA は既定で設定を保持します（`ota apply --keep 1`、または画面の「設定を保持」）。消したい場合は
+`ota apply --keep 0`（= `sysupgrade -n`）。
+
+手動の場合：`sysupgrade -k` は保持、`sysupgrade -n` は消去。バックアップ対象は `/etc/config` と
+`/etc` 以下に追加したもので、`sysupgrade -b /tmp/backup.tar.gz` が再書き込み時に復元されるアーカイブです。
+</details>
+
+<details><summary><b>追加のパッケージを入れたい</b></summary>
+
+フィードは `/etc/apk/repositories.d/distfeeds.list` に設定済みです：
+
+```sh
+apk update
+apk add luci-app-xxx
+```
+
+初回起動時に自前の 2 つのソース（プラグイン <https://opkg.tatalvpai.vip/>、kmods
+<https://kmod.tatalvpai.vip/>）が追記されます。kmods はカーネル版に完全一致するので `kmod-*` は
+必ず実行中のカーネルに対応します。公開鍵は `/etc/apk/keys/` にあり、手動インポートは不要です。
+</details>
+
+<details><summary><b>ビルド時間と、パッケージが失敗する理由</b></summary>
+
+GitHub ランナーで全体 2.5〜4 時間ほど。`BUILD_FAST=y` でツールチェーンキャッシュが当たれば短縮されます。
+`IGNORE_ERRORS="n m"` により個別パッケージの失敗（主に clang 時の `rtl88*au`、`xtables-addons`、
+`jool`）はビルドを止めません。単にイメージに含まれないだけです。完全なログは各実行の `*-logs`
+アーティファクトとしてアップロードされます。
+</details>
+
+<details><summary><b>工場出荷状態に戻す</b></summary>
+
+squashfs イメージ：`firstboot -y && reboot`（または システム → バックアップ/ファームウェア →
+*リセット*）。ext4 イメージには overlay が無いので、イメージを書き直してください。
+</details>
+
+<details><summary><b>既定のパスワードと LAN アドレス</b></summary>
+
+`10.0.0.1`、`root` / `password`。パスワードは `passwd`（ビルド時に `root_password` でも可）、
+LAN アドレスは ネットワーク → インターフェース → LAN、または
+`uci set network.lan.ipaddr='192.168.1.1' && uci commit network && reboot`。
 </details>
 
 ## 🙏 謝辞

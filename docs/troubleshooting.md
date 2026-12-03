@@ -286,3 +286,53 @@ tab 由 `luci-mod-status` 的菜单项决定：
 ```
 
 镜像里没有 iptables 二进制，tab 自然消失，SQM 功能不受影响。
+
+---
+
+## N. OTA 一直显示「已是最新版本」
+
+### 现象
+
+索引里明明有新构建，`ota check` 返回 `newer: false`，`matched_key` 指向一条旧记录。
+
+### 原因
+
+索引里同一个设备存在多个键（例如 `x86_64+efi` 与 `generic+efi`）。旧版 `/usr/bin/ota`
+在候选键里**取第一个命中的**就停，于是读到了旧构建的那条（URL 往往已经 404）。
+
+### 结论 / 修法
+
+`luci-app-ota` 已改为在所有候选键里取 **build_date 最大** 的那条（1.0.0-r3）。确认方式：
+
+```sh
+ota check | grep -E 'matched_key|newer'
+```
+
+同时站点侧（`Zerowrt-Website/tools/gen_site_data.py`）会丢弃"该 release 里没有对应文件"
+的旧条目，避免 404 链接继续留在索引里。
+
+---
+
+## N+1. kmods 源 404 / `apk add` 找不到包
+
+| 检查 | 命令 |
+| --- | --- |
+| 站点上有没有这个内核目录 | `curl -sI https://kmod.tatalvpai.vip/25.12/targets/x86/64/<dir>/packages.adb` |
+| 固件里的 kernel 版本 | `grep '^kernel=' /etc/apk/world` |
+| 两者是否一致 | 目录名必须等于 `<内核版本>~<vermagic>-r1` |
+
+不一致的典型原因：换了内核但还在用旧固件；或者 `openwrt_core` 同步还没跑（构建结束后约 3 分钟）。
+
+---
+
+## N+2. `repository_dispatch` 好像没触发
+
+API 立刻返回 `204`，但工作流列表里要 **约 3 分钟**后才有运行。实测时间线：
+
+```
+t=0       dispatch -> HTTP 204
+t=32…161s 列表里没有新运行
+t=194s    出现 run（event=repository_dispatch），随后成功
+```
+
+等够时间再看，不要加 `sleep 20` 之类的兜底轮询，那只会造成重复运行。

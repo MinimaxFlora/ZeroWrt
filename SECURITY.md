@@ -24,7 +24,7 @@
 
 ### 1. apk 签名私钥在公开仓库里
 
-`zerowrt/patch/key2.tar.gz` 里包含：
+`zerowrt/patch/key.tar.gz` 里包含：
 
 ```
 private-key.pem   668B?  -> 实际 227B, 权限 600

@@ -21,7 +21,7 @@ GitHub Actions (build-release.yml)                本地
                               │
                        校验 CONFIG_GCC_USE_VERSION_16=y
                               │
-                   解 key2.tar.gz → CONFIG_SIGNED_PACKAGES=y
+                   解 key.tar.gz → CONFIG_SIGNED_PACKAGES=y
                               │
                         make -j world
                               │
@@ -97,3 +97,26 @@ Upload package build logs(always) → Upload artifact → ncipollo/release-actio
 | 内核补丁无条件打 | BBRv3/LRNG/BTF 不设开关，和 r4s 一致；`ENABLE_LRNG` 只负责写 `CONFIG_KERNEL_LRNG` 和关 `urandom-seed`/`urngd` |
 | 工具链缓存外置 | 工具链 30-60 分钟，缓存后固件构建从 3h 降到 ~3h（大头在包编译），但省了重复编工具链 |
 | `IGNORE_ERRORS` | 跟 r4s 一样容忍非关键包失败；但依赖包失败仍会中断，所以脚本要能打印失败原因 |
+
+## 阶段 N：kmods 打包与分发
+
+`make` 结束后 `build.sh` 还会做一件事（`NO_KMOD=y` 时跳过）：
+
+```bash
+kmodpkg_name="${kernel_version}~${kmod_hash}-r1"   # 与 kernel 包版本同源
+cp -a bin/targets/x86/64/packages "$kmodpkg_name"
+bash kmod-sign "$kmodpkg_name"                     # 重建 + 签名 packages.adb
+tar zcf "x86_64-${kmodpkg_name}.tar.gz" "$kmodpkg_name"
+```
+
+然后 workflow：
+
+```
+Upload kmods to kmod-snapshot  →  repository_dispatch "sync"
+                                    ├─ openwrt_core      → kmod.tatalvpai.vip
+                                    └─ Zerowrt-Website   → ota.tatalvpai.vip/ota.json
+```
+
+`kmod_hash` 就是写进 `.vermagic` 的那个 md5，所以目录名、kernel 包版本、固件里
+`grep kernel /etc/apk/world` 三者一致，`default-settings` 才能直接拼出源地址。
+详见 [`kmods.md`](kmods.md)。

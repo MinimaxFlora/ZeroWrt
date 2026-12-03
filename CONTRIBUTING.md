@@ -104,6 +104,6 @@ scope 常用：`kernel`、`clang`、`pkg`、`build`、`ci`、`release`、`deps`�
 
 ## 安全
 
-**仓库里有一个 apk 签名私钥**（`zerowrt/patch/key2.tar.gz` 里的 `private-key.pem`）。
+**仓库里有一个 apk 签名私钥**（`zerowrt/patch/key.tar.gz` 里的 `private-key.pem`）。
 它是公开的，任何人都能用它签出被本固件信任的包。请勿在公开仓库里放真实私钥——
 细节和影响见 [`SECURITY.md`](SECURITY.md)。

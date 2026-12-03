@@ -32,7 +32,7 @@
 ```
 拉脚本(00/01/02/05/10) → git clone openwrt(v25.12.x) → 写 feeds.conf(带 pin) →
 feeds update/install → 拼 .config → 【BUILD_FAST】下载解压工具链缓存 →
-跑 00/01/02/05/10 → 解 key2.tar.gz(apk 密钥) → CONFIG_SIGNED_PACKAGES=y →
+跑 00/01/02/05/10 → 解 key.tar.gz(apk 密钥) → CONFIG_SIGNED_PACKAGES=y →
 make defconfig → 校验 gcc 版本真的生效 → make -j world → 生成 ota-meta.json
 ```
 
@@ -48,7 +48,7 @@ zerowrt/patch/clang/          linux-atm / macremapper / netatop
 zerowrt/patch/luci/           8 个 LuCI 界面补丁(重启弹窗/内存/存储/dmesg 颜色…)
 zerowrt/patch/firewall4/      fullcone / bcm-fullcone / flow-offload / 自定义 nft 命令
 zerowrt/patch/sqm-scripts/    r4s 的 sqm-scripts Makefile（去掉 iptables 依赖）
-zerowrt/patch/key2.tar.gz     apk 签名私钥（公开的，见 SECURITY.md）
+zerowrt/patch/key.tar.gz     apk 签名私钥（公开的，见 SECURITY.md）
 zerowrt/patch/packages-patches_gcc16/  elfutils / libwebsockets
 zerowrt/25-config-common     所有设备共用的 .config
 zerowrt/25-config-musl-x86   x86_64 专属 .config
@@ -136,5 +136,5 @@ BUILD=n ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y KERNEL_CLANG_LTO=y USE_GCC16=y 
 
 ## 7. 安全注意
 
-`zerowrt/patch/key2.tar.gz` 里有**公开的 apk 签名私钥**。它让 `apk` 信任本固件的包，
+`zerowrt/patch/key.tar.gz` 里有**公开的 apk 签名私钥**。它让 `apk` 信任本固件的包，
 但因为私钥公开，任何人也都能签。分发固件前请读 [`../SECURITY.md`](../SECURITY.md)。

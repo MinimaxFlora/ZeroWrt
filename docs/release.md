@@ -91,3 +91,37 @@ schedule:
 
 `replacesArtifacts: true` 意味着相同文件名的资产会被覆盖，历史镜像不会保留。
 需要保留历史的话，用 `release_tag` 指定不同的 tag（比如带日期）。
+
+## kmod-snapshot（内核模块）
+
+固件之外还会发布一个固定的滚动 release：
+
+```
+tag:  kmod-snapshot          （prerelease，每次覆盖）
+asset: x86_64-<内核版本>~<vermagic>-r1.tar.gz
+```
+
+里面是本次构建的 `bin/targets/x86/64/packages` 目录（补了 rtl88xx 固件包后用 `kmod-sign`
+重新签名过索引），由 [openwrt_core](https://github.com/MinimaxFlora/openwrt_core) 同步成
+<https://kmod.tatalvpai.vip/>。细节见 [`kmods.md`](kmods.md)。
+
+## 构建完成后的自动触发
+
+两个 `peter-evans/repository-dispatch` 步骤（`secrets.workflow_token`）：
+
+```yaml
+- uses: peter-evans/repository-dispatch@main
+  with:
+    token: ${{ secrets.workflow_token }}
+    repository: MinimaxFlora/openwrt_core     # kmods 同步
+    event-type: sync
+
+- uses: peter-evans/repository-dispatch@main
+  with:
+    token: ${{ secrets.workflow_token }}
+    repository: MinimaxFlora/Zerowrt-Website  # OTA 索引刷新
+    event-type: sync
+```
+
+> `repository_dispatch` 大约 **3 分钟**后才会在工作流列表里出现（API 立刻返回 204），
+> 不是失败，也不需要加兜底轮询。

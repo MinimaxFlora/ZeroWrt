@@ -3,11 +3,11 @@ name: Check skills
 on:
   push:
     paths:
-      - ".github/skills/**"
+      - "skills/**"
       - ".github/workflows/check-skills.yml"
   pull_request:
     paths:
-      - ".github/skills/**"
+      - "skills/**"
 
 jobs:
   frontmatter:
@@ -34,7 +34,7 @@ jobs:
               "metadata", "disable-model-invocation", "license", "allowed-tools",
               "compatibility", "instructions", "type", "tags", "argument-hint", "user-invocable",
           }
-          files = sorted(glob.glob(".github/skills/**/SKILL.md", recursive=True))
+          files = sorted(glob.glob("skills/**/SKILL.md", recursive=True))
           if not files:
               print("no SKILL.md found under skills/")
               sys.exit(1)

@@ -244,19 +244,21 @@ gcc 16 需要 [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 
 ## 🤖 智能体技能
 
-`.github/skills/` 下有两个技能，都是纯 Markdown、零依赖，把目录复制到 agent 的 skills 目录即可使用。
+`skills/` 下有两个技能，都是纯 Markdown、零依赖。用 [`skills`](https://github.com/vercel-labs/skills)
+CLI 一条命令安装，**不需要克隆仓库**：
+
+```sh
+npx skills add MinimaxFlora/ZeroWrt -g                                  # 先列出再选
+npx skills add MinimaxFlora/ZeroWrt --skill zerowrt-user-guide -a claude-code
+npx skills add MinimaxFlora/ZeroWrt --skill flash-firmware -a codex
+```
 
 | 技能 | 负责 | 入口 |
 | --- | --- | --- |
-| **zerowrt-user-guide** | 安装、首次配置、LuCI、OTA、软件包、kmod、网络、排错 | [`SKILL.md`](.github/skills/zerowrt-user-guide/SKILL.md) |
-| **flash-firmware** | 写 U 盘/磁盘、OTA 刷写、刷完自检 | [`SKILL.md`](.github/skills/flash-firmware/SKILL.md) |
+| **zerowrt-user-guide** | 安装、首次配置、LuCI、OTA、软件包、kmod、网络、排错 | [`SKILL.md`](skills/zerowrt-user-guide/SKILL.md) |
+| **flash-firmware** | 写 U 盘/磁盘、OTA 刷写、刷完自检 | [`SKILL.md`](skills/flash-firmware/SKILL.md) |
 
-```sh
-git clone --depth 1 --filter=blob:none --sparse https://github.com/MinimaxFlora/ZeroWrt /tmp/zw
-cd /tmp/zw && git sparse-checkout set .github/skills
-mkdir -p ~/.claude/skills && cp -r .github/skills/* ~/.claude/skills/      # Codex 用 ~/.codex/skills
-```
-
+想手工复制也行：`git sparse-checkout set skills` 后 `cp -r skills/* ~/.claude/skills/`。
 刷写技能默认安全：先 `--dry-run`、自动校验 sha256、写盘必须加 `--yes`。
 
 ## ❓ 常见问题

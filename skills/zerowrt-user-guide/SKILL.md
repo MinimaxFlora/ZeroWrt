@@ -98,8 +98,8 @@ disable-model-invocation: false
 | --- | --- | --- |
 | 本地/CLI（技能目录） | Claude Code / Cursor / Windsurf / Roo / Continue / Kiro / Trae / DSH | 自动发现本目录 → 读 `SKILL.md` → 按需读 `NN-*.md`；安装路径见下面「安装」 |
 | 本地/CLI（规则文件） | Codex CLI / OpenCode / Gemini CLI | 读 `AGENTS.md` / `CLAUDE.md` 定位；无自动发现时让 AI 显式读 `SKILL.md`，再按相对路径读子文档 |
-| VS Code Copilot | GitHub Copilot | 自动发现 `.github/skills/<name>/SKILL.md`（本仓库即此路径） |
-| 网页/在线 | ChatGPT / Claude 网页版 | WebFetch 抓 `https://raw.githubusercontent.com/MinimaxFlora/ZeroWrt/openwrt-25.12/.github/skills/zerowrt-user-guide/NN-xxx.md`；抓不到就请用户粘贴该篇 |
+| VS Code Copilot | GitHub Copilot | 自动发现 `skills/<name>/SKILL.md`（本仓库即此路径） |
+| 网页/在线 | ChatGPT / Claude 网页版 | WebFetch 抓 `https://raw.githubusercontent.com/MinimaxFlora/ZeroWrt/openwrt-25.12/skills/zerowrt-user-guide/NN-xxx.md`；抓不到就请用户粘贴该篇 |
 
 ## 安装（复制粘贴即可用）
 
@@ -116,15 +116,15 @@ git sparse-checkout set .github/skills
 ```sh
 # Claude Code
 mkdir -p ~/.claude/skills
-cp -r .github/skills/zerowrt-user-guide .github/skills/flash-firmware ~/.claude/skills/
+cp -r skills/zerowrt-user-guide skills/flash-firmware ~/.claude/skills/
 
 # Codex CLI
 mkdir -p ~/.codex/skills
-cp -r .github/skills/zerowrt-user-guide .github/skills/flash-firmware ~/.codex/skills/
+cp -r skills/zerowrt-user-guide skills/flash-firmware ~/.codex/skills/
 
 # DSH
 mkdir -p ~/.dsh/skills
-cp -r .github/skills/zerowrt-user-guide .github/skills/flash-firmware ~/.dsh/skills/
+cp -r skills/zerowrt-user-guide skills/flash-firmware ~/.dsh/skills/
 
 # 其它支持 skills 目录的 agent：放到它的 skills/ 下即可
 ```

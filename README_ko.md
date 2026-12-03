@@ -249,20 +249,21 @@ gcc 16 에는 [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 
 ## 🤖 에이전트 스킬
 
-`.github/skills/` 에 스킬 두 개가 있습니다. 둘 다 순수 Markdown 이고 의존성이 없으며,
-폴더를 에이전트의 skills 디렉터리에 복사하면 바로 사용할 수 있습니다.
+`skills/` 에 스킬 두 개가 있습니다. 둘 다 순수 Markdown 이고 의존성이 없습니다.
+[`skills`](https://github.com/vercel-labs/skills) CLI 로 한 줄이면 설치되고, **저장소 clone 은 필요 없습니다**.
+
+```sh
+npx skills add MinimaxFlora/ZeroWrt -g                                  # 목록에서 선택
+npx skills add MinimaxFlora/ZeroWrt --skill zerowrt-user-guide -a claude-code
+npx skills add MinimaxFlora/ZeroWrt --skill flash-firmware -a codex
+```
 
 | 스킬 | 담당 | 진입점 |
 | --- | --- | --- |
-| **zerowrt-user-guide** | 설치, 초기 설정, LuCI, OTA, 패키지, kmod, 네트워크, 문제 해결 | [`SKILL.md`](.github/skills/zerowrt-user-guide/SKILL.md) |
-| **flash-firmware** | USB/디스크 기록, OTA 플래싱, 기록 후 점검 | [`SKILL.md`](.github/skills/flash-firmware/SKILL.md) |
+| **zerowrt-user-guide** | 설치, 초기 설정, LuCI, OTA, 패키지, kmod, 네트워크, 문제 해결 | [`SKILL.md`](skills/zerowrt-user-guide/SKILL.md) |
+| **flash-firmware** | USB/디스크 기록, OTA 플래싱, 기록 후 점검 | [`SKILL.md`](skills/flash-firmware/SKILL.md) |
 
-```sh
-git clone --depth 1 --filter=blob:none --sparse https://github.com/MinimaxFlora/ZeroWrt /tmp/zw
-cd /tmp/zw && git sparse-checkout set .github/skills
-mkdir -p ~/.claude/skills && cp -r .github/skills/* ~/.claude/skills/      # Codex 는 ~/.codex/skills
-```
-
+직접 복사하려면: `git sparse-checkout set skills` 후 `cp -r skills/* ~/.claude/skills/`.
 플래싱 스킬은 기본이 안전합니다: 먼저 `--dry-run`, sha256 자동 검증, 기록에는 `--yes` 필요.
 
 ## ❓ 자주 묻는 질문

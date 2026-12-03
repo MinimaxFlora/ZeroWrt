@@ -251,20 +251,21 @@ otherwise.
 
 ## 🤖 Agent skills
 
-Two self-contained skills live in `.github/skills/` — plain Markdown, no dependencies. Copy the folder
-into your agent's skills directory and it works.
+Two self-contained skills live in `skills/` — plain Markdown, no dependencies. Install them with the
+[`skills`](https://github.com/vercel-labs/skills) CLI, no repository clone needed:
+
+```sh
+npx skills add MinimaxFlora/ZeroWrt -g                                  # list, then pick
+npx skills add MinimaxFlora/ZeroWrt --skill zerowrt-user-guide -a claude-code
+npx skills add MinimaxFlora/ZeroWrt --skill flash-firmware -a codex
+```
 
 | Skill | Covers | Entry |
 | --- | --- | --- |
-| **zerowrt-user-guide** | install, first boot, LuCI, OTA, packages, kmods, network, diagnostics | [`SKILL.md`](.github/skills/zerowrt-user-guide/SKILL.md) |
-| **flash-firmware** | writing a USB/disk image, OTA flashing, post-flash checks | [`SKILL.md`](.github/skills/flash-firmware/SKILL.md) |
+| **zerowrt-user-guide** | install, first boot, LuCI, OTA, packages, kmods, network, diagnostics | [`SKILL.md`](skills/zerowrt-user-guide/SKILL.md) |
+| **flash-firmware** | writing a USB/disk image, OTA flashing, post-flash checks | [`SKILL.md`](skills/flash-firmware/SKILL.md) |
 
-```sh
-git clone --depth 1 --filter=blob:none --sparse https://github.com/MinimaxFlora/ZeroWrt /tmp/zw
-cd /tmp/zw && git sparse-checkout set .github/skills
-mkdir -p ~/.claude/skills && cp -r .github/skills/* ~/.claude/skills/      # Codex: ~/.codex/skills
-```
-
+Prefer a manual copy? `git sparse-checkout set skills` then `cp -r skills/* ~/.claude/skills/`.
 The flashing skill is safe by default: `--dry-run` first, checksums verified, `--yes` required to write.
 
 ## ❓ FAQ

@@ -1,37 +1,38 @@
-# 贡献指南
+# Contributing
 
-本项目是 **ZeroWrt**：在 `openwrt/openwrt` 的 **v25.12.x** 之上做 x86_64 固件的构建脚本集合。
-脚本结构参考 [sbwml/r4s_build_script](https://github.com/sbwml/r4s_build_script)，但目标平台是
-**x86/64 + 内核 6.12**。
+This repository is **ZeroWrt**: a set of build scripts that turn
+`openwrt/openwrt` **v25.12.x** into an x86_64 firmware image. The layout follows
+[sbwml/r4s_build_script](https://github.com/sbwml/r4s_build_script), but the target here is
+**x86/64 with kernel 6.12**.
 
-在动手之前，建议先读：
+Before you start, read:
 
-1. [`docs/ai-quickstart.md`](docs/ai-quickstart.md) —— 5 分钟摸清仓库结构和关键约束
-2. [`docs/architecture.md`](docs/architecture.md) —— 构建流程和目录职责
-3. [`docs/troubleshooting.md`](docs/troubleshooting.md) —— 已知坑（很多"玄学失败"都有结论）
+1. [`docs/ai-quickstart.md`](docs/ai-quickstart.md) — five minutes on the layout and the hard constraints
+2. [`docs/architecture.md`](docs/architecture.md) — what a build does, and which script owns what
+3. [`docs/troubleshooting.md`](docs/troubleshooting.md) — known failure modes, most "random" failures are in there
 
-## 仓库结构（改代码前先看这张图）
+## Repository layout (look here before touching anything)
 
 ```
-build.sh -> zerowrt/build.sh        # 根目录是软链接, 保持和 r4s 一样的入口
+build.sh -> zerowrt/build.sh        # root entry point is a symlink, same as r4s
 zerowrt/
-  build.sh                          # 主脚本: 拉 openwrt / feeds / 工具链缓存 / 跑脚本 / 编译
-  scripts/00-prepare_base.sh        # 通用补丁(generic-25.12) + 各种 sed + 越界优化
-  scripts/01-prepare_base-mainline.sh # autocore / vermagic / BBRv3 / LRNG / BTF 内核补丁
-  scripts/02-prepare_package.sh     # 克隆第三方包(luci-app-*、驱动、helloworld…)
-  scripts/05-fix-source.sh          # clang 与 gcc16 的源码级修补
-  scripts/10-custom.sh              # 留给你自己的钩子
-  scripts/gen_ota_index.py          # 生成 ota.json
-  patch/                            # 所有补丁, 见 docs/kernel.md
-  25-config-common                  # 所有设备共用的 .config 片段
-  25-config-musl-x86                # x86_64 专属片段
-  generic/                          # config-bpf / config-lto / config-mold / config-dpdk …
-  files/  nginx/                    # 打包进固件的文件与 nginx 配置
+  build.sh                          # main script: clone openwrt / feeds / toolchain cache / run scripts / build
+  scripts/00-prepare_base.sh        # generic-25.12 patches + sed edits + out-of-tree tweaks
+  scripts/01-prepare_base-mainline.sh # autocore / vermagic / BBRv3 / LRNG / BTF kernel patches
+  scripts/02-prepare_package.sh     # clone third-party packages (luci-app-*, drivers, helloworld, ...)
+  scripts/05-fix-source.sh          # source-level fixes for clang and gcc16
+  scripts/10-custom.sh              # your own hook
+  scripts/gen_ota_index.py          # generates ota.json
+  patch/                            # every patch, see docs/kernel.md
+  25-config-common                  # .config fragment shared by all devices
+  25-config-musl-x86                # x86_64-specific fragment
+  generic/                          # config-bpf / config-lto / config-mold / config-dpdk ...
+  files/  nginx/                    # files packed into the image, and the nginx config
 ```
 
-## 本地构建
+## Building locally
 
-依赖（Debian/Ubuntu）：
+Dependencies (Debian/Ubuntu):
 
 ```bash
 sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib \
@@ -39,71 +40,75 @@ sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib \
   zlib1g-dev file wget zstd
 ```
 
-最小验证（只生成 `.config`，不编译）：
+Minimal check (only generates `.config`, does not compile):
 
 ```bash
 BUILD=n ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y KERNEL_CLANG_LTO=y \
 USE_GCC16=y bash zerowrt/build.sh release x86_64
 ```
 
-完整构建：
+Full build:
 
 ```bash
 USE_GCC16=y BUILD_FAST=y bash zerowrt/build.sh release x86_64
 ```
 
-完整的参数表见 [`docs/build.md`](docs/build.md)。
+The complete flag list is in [`docs/build.md`](docs/build.md).
 
-## 改动的三条硬规则
+## Three hard rules
 
-### 1. 改了脚本就要重建工具链缓存
+### 1. Changed a script? Rebuild the toolchain cache
 
-`BUILD_FAST=y` 会从 [MinimaxFlora/openwrt_caches](https://github.com/MinimaxFlora/openwrt_caches)
-下载 `toolchain_musl_x86_64_gcc-<ver>[_ccache].tar.zst`。**缓存必须和脚本同源**，否则行为不可预期。
+`BUILD_FAST=y` downloads `toolchain_musl_x86_64_gcc-<ver>[_ccache].tar.zst` from
+[MinimaxFlora/openwrt_caches](https://github.com/MinimaxFlora/openwrt_caches).
+**The cache must match the scripts**, otherwise the build behaves unpredictably.
 
-顺序永远是：
-
-```
-改脚本 → 推送 ZeroWrt → 触发 openwrt_caches 的 gcc14/15/16 → 三个都成功 → 再触发固件构建
-```
-
-`openwrt_caches` 那边的 workflow 改了自己的文件也会自动重跑（`on: push: paths:`）。
-
-### 2. 内核补丁只针对 6.12
-
-本项目的 target 是 `x86/64`，内核 **6.12**（`KERNEL_PATCHVER:=6.12`）。
-`patch/kernel-6.12/{bbr3,lrng,btf}` 都是给 6.12 的；上游 6.18 的补丁**不能**直接搬。
-
-应用顺序由 OpenWrt 决定：`backport-6.12` → `pending-6.12` → `hack-6.12`，
-所以 LRNG 必须放在 `hack-6.12`（它要回退 backport）。
-
-### 3. 不要动 `.config` 里的 `CONFIG_KERNEL_*` 和内核符号的边界
-
-- `.config` 里的 `CONFIG_KERNEL_<SYM>` 会被 awk 转成内核 `.config.target` 里的 `CONFIG_<SYM>`
-- 如果同时又用 `Kernel/Configure` hook 往里写同一个符号，就是**重复赋值** → kconfig
-  会 `Restart config` 并交互提问，CI 没有 stdin 直接失败
-
-这条坑踩过好几次，具体见 [`docs/troubleshooting.md`](docs/troubleshooting.md#1-kconfig-restart-config)。
-
-## 提交规范
+The order is always:
 
 ```
-fix|feat|chore|docs|revert(scope): 一句话说明
-
-正文写：现象 / 原因 / 怎么修的 / 验证方式
+edit scripts → push ZeroWrt → run openwrt_caches gcc14/15/16 → all three green → trigger the firmware build
 ```
 
-scope 常用：`kernel`、`clang`、`pkg`、`build`、`ci`、`release`、`deps`、`lrng`。
+The `openwrt_caches` workflows also re-run themselves when their own files change
+(`on: push: paths:`).
 
-## 新增设备
+### 2. Kernel patches target 6.12 only
 
-1. 在 `zerowrt/` 放 `25-config-musl-<device>`
-2. `zerowrt/build.sh` 的 `case "$device"` 加分支，并加进 `SUPPORTED_BOARDS`
-3. `.github/workflows/build-release.yml` 的 `device` 选项加一项
-4. `25-config-common` 里如果有 x86 专属项，挪到 `25-config-musl-x86`
+The target is `x86/64` with kernel **6.12** (`KERNEL_PATCHVER:=6.12`).
+`patch/kernel-6.12/{bbr3,lrng,btf}` are all for 6.12; upstream 6.18 patches **cannot** be dropped in.
 
-## 安全
+OpenWrt decides the order: `backport-6.12` → `pending-6.12` → `hack-6.12`, which is why LRNG must live
+in `hack-6.12` (it reverts the backport).
 
-**仓库里有一个 apk 签名私钥**（`zerowrt/patch/key.tar.gz` 里的 `private-key.pem`）。
-它是公开的，任何人都能用它签出被本固件信任的包。请勿在公开仓库里放真实私钥——
-细节和影响见 [`SECURITY.md`](SECURITY.md)。
+### 3. Do not break the `CONFIG_KERNEL_*` boundary
+
+- `CONFIG_KERNEL_<SYM>` in `.config` is rewritten by awk into `CONFIG_<SYM>` in the kernel `.config.target`
+- Writing the same symbol again from a `Kernel/Configure` hook is a **duplicate assignment** → kconfig
+  prints `Restart config` and starts asking interactively; CI has no stdin and fails
+
+This has bitten us more than once — see
+[`docs/troubleshooting.md`](docs/troubleshooting.md#1-kconfig-restart-config).
+
+## Commit style
+
+```
+fix|feat|chore|docs|revert(scope): one-line summary
+
+Body: symptom / cause / fix / how it was verified
+```
+
+Common scopes: `kernel`, `clang`, `pkg`, `build`, `ci`, `release`, `deps`, `lrng`.
+
+## Adding a device
+
+1. Add `25-config-musl-<device>` under `zerowrt/`
+2. Add a `case "$device"` branch in `zerowrt/build.sh` and register the name in `SUPPORTED_BOARDS`
+3. Add the option to the `device` input of `.github/workflows/build-release.yml`
+4. Move anything x86-specific out of `25-config-common` into `25-config-musl-x86`
+
+## Security
+
+**The repository contains an apk signing private key** (`private-key.pem` inside
+`zerowrt/patch/key.tar.gz`). It is public, so anyone can sign packages this firmware would trust.
+Never put a real private key in a public repository — details and impact in
+[`SECURITY.md`](SECURITY.md).

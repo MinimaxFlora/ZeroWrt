@@ -1,75 +1,78 @@
-# 安全策略
+# Security Policy
 
-## 支持范围
+## Supported versions
 
-本项目只维护 **`openwrt-25.12` 分支 + 最新的 `X86_64` release**。更早的固件不再更新。
+Only the **`openwrt-25.12` branch and the latest `X86_64` release** are maintained. Older firmware is
+not updated any more.
 
-| 版本 | 是否维护 |
+| Version | Maintained |
 | --- | --- |
-| `openwrt-25.12` 分支最新提交 | ✅ |
-| `X86_64` release 最新一次构建 | ✅ |
-| 更早的 release / 其它分支 | ❌ |
+| Latest commit on `openwrt-25.12` | ✅ |
+| Latest build of the `X86_64` release | ✅ |
+| Older releases / other branches | ❌ |
 
-## 报告漏洞
+## Reporting a vulnerability
 
-**不要用公开 issue 报安全问题。** 请用 GitHub 的私有渠道：
+**Do not report security issues in a public issue.** Use GitHub's private channels:
 
-1. 打开 <https://github.com/MinimaxFlora/ZeroWrt/security/advisories/new>
-2. 或者直接给仓库维护者发邮件（见 GitHub 主页）
+1. Open <https://github.com/MinimaxFlora/ZeroWrt/security/advisories/new>
+2. Or mail the maintainer directly (address on the GitHub profile)
 
-请说明：影响的版本 / 触发条件 / 复现步骤 / 可能的后果。收到后我会在 `SECURITY.md`
-或 release notes 里公开致谢（如果你愿意）。
+Please include: affected version, trigger conditions, reproduction steps and possible impact.
+I will credit you in `SECURITY.md` or in the release notes (if you want).
 
-## 已知风险（重要）
+## Known risks (important)
 
-### 1. apk 签名私钥在公开仓库里
+### 1. The apk signing private key is in a public repository
 
-`zerowrt/patch/key.tar.gz` 里包含：
+`zerowrt/patch/key.tar.gz` contains:
 
 ```
-private-key.pem   668B?  -> 实际 227B, 权限 600
-public-key.pem     178B
-kmod-sign          668B
+private-key.pem   ~227 B, mode 600
+public-key.pem     178 B
+kmod-sign          668 B
 ```
 
-`build.sh` 在 `cd openwrt` 之后会把它解出来，于是构建会打开
-`CONFIG_SIGNED_PACKAGES=y`，用这把私钥给 `packages.adb`（apk 索引）签名，
-`package/base-files/Makefile` 再把 `public-key.pem` 装进固件的 `/etc/apk/keys/`。
+`build.sh` extracts it after `cd openwrt`, which makes the build enable `CONFIG_SIGNED_PACKAGES=y` and
+sign `packages.adb` (the apk index) with this key; `package/base-files/Makefile` then installs
+`public-key.pem` into the firmware at `/etc/apk/keys/`.
 
-**后果**：由于私钥是公开的，任何人都能签出一个被本固件信任的软件包。也就是说
-`apk add` 的信任链对"能改你的源或中间人"的攻击者没有防护作用。
+**Impact**: because the private key is public, anyone can sign a package that this firmware trusts.
+The `apk add` chain of trust therefore gives you no protection against an attacker who can modify your
+feeds or sit in the middle.
 
-**建议**：
+**Recommendations**:
 
-- 只是自己用 / 内网用：可以接受，别把固件暴露在不可信网络里
-- 要分发给别人：把私钥挪进 GitHub Secrets，构建时注入（`build.sh` 已经支持
-  "没有 `private-key.pem` 就不开 `CONFIG_SIGNED_PACKAGES`" 的路径），
-  或者干脆关掉 `CONFIG_SIGNED_PACKAGES` 并让用户自己接受未签名包
-- **不要**把这把私钥用来签任何其它项目
+- Personal / LAN use: acceptable, just do not expose the box to untrusted networks
+- Distributing to others: move the key into GitHub Secrets and inject it at build time (`build.sh`
+  already supports the "no `private-key.pem` → no `CONFIG_SIGNED_PACKAGES`" path), or turn
+  `CONFIG_SIGNED_PACKAGES` off and let users accept unsigned packages
+- **Do not** reuse this key to sign anything else
 
-### 2. 默认口令
+### 2. Default credentials
 
-release notes 里会写默认 LAN 地址和 root 密码（默认 `password`）。
-刷完请第一时间改掉：`passwd`，以及 LuCI → 系统 → 管理权。
+The release notes mention the default LAN address and root password (`password`).
+Change it right after flashing: `passwd`, and LuCI → System → Administration.
 
-### 3. 构建脚本从网络拉取大量第三方内容
+### 3. The build scripts pull a lot of third-party code
 
-`zerowrt/scripts/02-prepare_package.sh` 会 `git clone` 几十个第三方仓库
-（luci-app、驱动、helloworld 等），`build.sh` 还会从 `openwrt_caches` 下载工具链缓存。
-这些都不是本仓库控制的代码。想完全可复现 / 可审计，请：
+`zerowrt/scripts/02-prepare_package.sh` clones dozens of third-party repositories (luci apps, drivers,
+helloworld, ...) and `build.sh` downloads the toolchain cache from `openwrt_caches`. None of that code
+is controlled by this repository. For a fully reproducible / auditable build:
 
-- 把 `02` 里的仓库全部 fork 并锁定 commit
-- 自己构建工具链缓存（`BUILD_TOOLCHAIN=y`）而不是下载
+- fork every repository listed in `02` and pin it to a commit
+- build the toolchain yourself (`BUILD_TOOLCHAIN=y`) instead of downloading it
 
-### 4. 工具链缓存没有签名校验
+### 4. The toolchain cache is not signature-checked
 
-`BUILD_FAST=y` 只是下载 `tar.zst` 解开，没有校验哈希。它来自你自己的
-`openwrt_caches` release，但如果账号被入侵，缓存可以被替换成任意内容（等于任意代码执行）。
-介意的话用 `BUILD_FAST=n` 从源码编工具链。
+`BUILD_FAST=y` merely downloads the `tar.zst` and unpacks it — there is no hash check. It comes from
+your own `openwrt_caches` release, but if that account is compromised the cache can be replaced with
+arbitrary content (i.e. arbitrary code execution). If that matters to you, use `BUILD_FAST=n` and
+build the toolchain from source.
 
-## 报告构建产物问题时请附带
+## When reporting problems with build artifacts, include
 
-- run 链接（或本地完整命令）
-- `zerowrt-x86-64-generic.manifest`（包清单）
+- the run link (or the full local command)
+- `zerowrt-x86-64-generic.manifest` (the package list)
 - `sha256sums.txt`
-- 失败包的 `V=s` 日志（构建脚本会自动打印）
+- the `V=s` log of the failing package (the build script prints it automatically)

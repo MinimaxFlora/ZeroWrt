@@ -1,32 +1,32 @@
-## 这个 PR 做了什么
+## What does this PR do?
 
-<!-- 一句话说明 -->
+<!-- One sentence -->
 
-## 类型
+## Type
 
-- [ ] 修 bug
-- [ ] 新功能（设备 / 软件包 / 开关）
-- [ ] 文档
-- [ ] CI / 依赖升级
+- [ ] Bug fix
+- [ ] New feature (device / package / flag)
+- [ ] Documentation
+- [ ] CI / dependency update
 
-## 影响范围
+## Scope
 
 - [ ] `zerowrt/build.sh`
 - [ ] `zerowrt/scripts/*`
-- [ ] `zerowrt/patch/**`（内核 / 通用 / 包补丁）
+- [ ] `zerowrt/patch/**` (kernel / generic / package patches)
 - [ ] `zerowrt/25-config-*`
 - [ ] `.github/workflows/**`
 - [ ] `docs/**`
 
-## 自查清单
+## Checklist
 
-- [ ] `bash -n zerowrt/build.sh` 和改到的每个 `scripts/*.sh` 都通过
-- [ ] 如果改了 `.github/workflows/**`，YAML 能被 `yaml.safe_load` 解析
-- [ ] 如果动了 `zerowrt/build.sh` / `zerowrt/scripts/**`，记得**同步重建 `openwrt_caches`
-      的工具链缓存**（缓存内容和脚本必须一致）
-- [ ] 如果改了补丁，说明它在哪个内核版本上验证过（本项目是 **linux 6.12**）
-- [ ] 没有把 `private-key.pem` / 任何密钥内容贴进 PR
+- [ ] `bash -n zerowrt/build.sh` and every changed `scripts/*.sh` pass
+- [ ] If `.github/workflows/**` changed, the YAML still parses with `yaml.safe_load`
+- [ ] If `zerowrt/build.sh` / `zerowrt/scripts/**` changed, remember to **rebuild the `openwrt_caches`
+      toolchain cache** (cache content must match the scripts)
+- [ ] If a patch changed, state which kernel version it was verified on (this project is **linux 6.12**)
+- [ ] No `private-key.pem` or any key material was pasted into this PR
 
-## 验证方式
+## How it was verified
 
-<!-- 本地跑了哪条命令、CI 跑了哪个 run、结果如何 -->
+<!-- Which command ran locally, which CI run, and the result -->

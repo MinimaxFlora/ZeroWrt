@@ -1,32 +1,32 @@
-name: 功能请求
-description: 新增设备、软件包、编译开关或脚本能力
+name: Feature request
+description: New device, package, build flag or script capability
 title: "[Feature] "
 labels: ["enhancement"]
 body:
   - type: textarea
     id: why
     attributes:
-      label: 需求 / 使用场景
-      description: 为什么需要它，解决什么问题
+      label: Need / use case
+      description: Why do you need it, and what problem does it solve?
     validations:
       required: true
 
   - type: textarea
     id: how
     attributes:
-      label: 期望的做法
+      label: Expected implementation
       description: |
-        例如：
-        - 新增设备：需要哪份 `25-config-musl-<device>`、target 是什么
-        - 新增包：包名、来自哪个 feed
-        - 新增开关：环境变量名、默认值
+        For example:
+        - New device: which `25-config-musl-<device>` is needed, and what is the target?
+        - New package: package name and which feed it comes from
+        - New flag: environment variable name and its default
     validations:
       required: true
 
   - type: textarea
     id: ref
     attributes:
-      label: 参考实现（可选）
-      description: 比如 sbwml/r4s_build_script 里对应的做法
+      label: Reference implementation (optional)
+      description: e.g. how sbwml/r4s_build_script does it
     validations:
       required: false

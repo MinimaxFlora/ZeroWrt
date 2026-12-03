@@ -1,19 +1,20 @@
-name: Bug 报告
-description: 构建失败、脚本报错、固件异常
+name: Bug report
+description: Build failure, script error, or firmware misbehaviour
 title: "[Bug] "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        感谢反馈。**请先看 [docs/troubleshooting.md](../blob/openwrt-25.12/docs/troubleshooting.md)**，
-        很多问题（kconfig 交互提问、`sqlite3`/`elfutils` 失败、缓存顺序）那里已有结论。
+        Thanks for the report. **Please read [docs/troubleshooting.md](../blob/openwrt-25.12/docs/troubleshooting.md) first** —
+        many problems (kconfig interactive prompts, `sqlite3` / `elfutils` failures, cache ordering)
+        are already answered there.
 
   - type: input
     id: run
     attributes:
-      label: Actions run 链接或本地命令
-      description: 如果是 CI 构建，贴 run 的 URL；本地请贴完整命令
+      label: Actions run URL or local command
+      description: For a CI build paste the run URL; for a local build paste the full command
       placeholder: https://github.com/MinimaxFlora/ZeroWrt/actions/runs/...
     validations:
       required: true
@@ -21,7 +22,7 @@ body:
   - type: dropdown
     id: gcc
     attributes:
-      label: gcc 版本
+      label: gcc version
       options:
         - "14"
         - "15"
@@ -33,28 +34,28 @@ body:
     id: options
     attributes:
       label: build_options
-      description: 用的是默认那套还是改过
+      description: Did you use the default set or change it?
       options:
-        - 默认 (BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_LTO=y)
-        - 改过（在下面写）
+        - Default (BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_LTO=y)
+        - Modified (describe below)
     validations:
       required: true
 
   - type: textarea
     id: what
     attributes:
-      label: 现象
-      description: 什么步骤失败、有什么报错、预期是什么
+      label: What happens
+      description: Which step fails, what the error says, and what you expected instead
     validations:
       required: true
 
   - type: textarea
     id: logs
     attributes:
-      label: 关键日志
+      label: Relevant log
       description: |
-        构建脚本现在会把失败包的 `V=s` 输出打在日志末尾（`===== verbose retry: <pkg> =====`），
-        把那段贴上来最有帮助。
+        The build script prints the `V=s` output of a failing package at the end of the log
+        (`===== verbose retry: <pkg> =====`). Pasting that block helps the most.
       render: shell
     validations:
       required: false
@@ -62,9 +63,9 @@ body:
   - type: checkboxes
     id: checks
     attributes:
-      label: 自查
+      label: Self-check
       options:
-        - label: 已搜索过现有 issues
+        - label: I searched the existing issues
           required: true
-        - label: 已在 docs/ 里找过对应说明
+        - label: I looked for this in docs/
           required: false

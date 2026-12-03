@@ -125,6 +125,13 @@ npx skills add MinimaxFlora/ZeroWrt --all
 `-g` installs into the user directory (available in every project); without it the skills go into the
 current project. The CLI supports 80+ agents (`npx skills add --help`).
 
+If the machine has no `git`, the CLI cannot clone the repository — install from the GitHub archive
+instead (verified: discovers both skills and copies them correctly):
+
+```sh
+npx skills add https://github.com/MinimaxFlora/ZeroWrt/archive/refs/heads/openwrt-25.12.tar.gz -g
+```
+
 Prefer a manual copy?
 
 ```sh

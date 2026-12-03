@@ -1,0 +1,72 @@
+name: Check skills
+
+on:
+  push:
+    paths:
+      - "skills/**"
+      - ".github/workflows/check-skills.yml"
+  pull_request:
+    paths:
+      - "skills/**"
+
+jobs:
+  frontmatter:
+    name: SKILL.md frontmatter
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install PyYAML
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Validate every SKILL.md
+        run: |
+          python3 - <<'PY'
+          import glob
+          import re
+          import sys
+          import yaml
+
+          REQUIRED = ("name", "description")
+          ALLOWED = set(REQUIRED) | {"metadata", "disable-model-invocation", "license", "allowed-tools"}
+          files = sorted(glob.glob("skills/**/SKILL.md", recursive=True))
+          if not files:
+              print("no SKILL.md found under skills/")
+              sys.exit(1)
+
+          failures = []
+          for path in files:
+              text = open(path, encoding="utf-8").read()
+              m = re.match(r"^---\r?\n([\s\S]*?)\r?\n---", text)
+              if not m:
+                  failures.append(f"{path}: no frontmatter block")
+                  continue
+              try:
+                  data = yaml.safe_load(m.group(1))
+              except yaml.YAMLError as exc:
+                  failures.append(f"{path}: YAML error: {exc}")
+                  continue
+              if not isinstance(data, dict):
+                  failures.append(f"{path}: frontmatter is not a mapping")
+                  continue
+              for key in REQUIRED:
+                  if not isinstance(data.get(key), str) or not data[key].strip():
+                      failures.append(f"{path}: missing `{key}`")
+              if data.get("name") and not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", data["name"]):
+                  failures.append(f"{path}: `name` must be kebab-case")
+              if data.get("name") and path.split("/")[-2] != data["name"]:
+                  failures.append(f"{path}: directory name != `name`")
+              unknown = set(data) - ALLOWED
+              if unknown:
+                  failures.append(f"{path}: unknown frontmatter keys: {sorted(unknown)}")
+              print(f"ok  {path}  ({data.get('name')})")
+
+          if failures:
+              print()
+              for f in failures:
+                  print("FAIL", f)
+              sys.exit(1)
+          print(f"\n{len(files)} SKILL.md file(s) valid")
+          PY

@@ -13,6 +13,7 @@
 [![Release](https://img.shields.io/github/v/release/MinimaxFlora/ZeroWrt?label=release&color=blue)](https://github.com/MinimaxFlora/ZeroWrt/releases)
 [![Downloads](https://img.shields.io/github/downloads/MinimaxFlora/ZeroWrt/total?label=downloads&color=success)](https://github.com/MinimaxFlora/ZeroWrt/releases)
 [![Stars](https://img.shields.io/github/stars/MinimaxFlora/ZeroWrt?style=flat&color=yellow)](https://github.com/MinimaxFlora/ZeroWrt/stargazers)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/MinimaxFlora/ZeroWrt/openwrt-25.12?color=purple)](https://github.com/MinimaxFlora/ZeroWrt/commits/openwrt-25.12)
 
 [![Kernel](https://img.shields.io/badge/kernel-6.12-informational)](#-深入核心)
@@ -386,4 +387,10 @@ ext4 映像沒有 overlay 可重置，直接重刷映像檔。
 
 ## 📄 聲明
 
-各元件的授權條款依上游。本儲存庫的腳本按現狀提供，不附帶任何擔保；刷機有風險，請自行評估。
+本儲存庫的建置腳本採用 **MIT 授權條款**，全文見 [LICENSE](LICENSE)。
+
+```
+Copyright (c) 2026 MinimaxFlora
+```
+
+建置過程中取得的內容各自保留原有授權條款：OpenWrt 本體及其官方 feed 為 GPL-2.0，其餘第三方套件與主題依各自上游專案（見鳴謝表）。刷機有風險，這些腳本不附帶任何擔保。

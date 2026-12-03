@@ -13,6 +13,7 @@
 [![Release](https://img.shields.io/github/v/release/MinimaxFlora/ZeroWrt?label=release&color=blue)](https://github.com/MinimaxFlora/ZeroWrt/releases)
 [![Downloads](https://img.shields.io/github/downloads/MinimaxFlora/ZeroWrt/total?label=downloads&color=success)](https://github.com/MinimaxFlora/ZeroWrt/releases)
 [![Stars](https://img.shields.io/github/stars/MinimaxFlora/ZeroWrt?style=flat&color=yellow)](https://github.com/MinimaxFlora/ZeroWrt/stargazers)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/MinimaxFlora/ZeroWrt/openwrt-25.12?color=purple)](https://github.com/MinimaxFlora/ZeroWrt/commits/openwrt-25.12)
 
 [![Kernel](https://img.shields.io/badge/kernel-6.12-informational)](#-커널-내부)
@@ -394,5 +395,10 @@ LAN 주소는 네트워크 → 인터페이스 → LAN 또는
 
 ## 📄 라이선스
 
-각 구성 요소의 라이선스는 업스트림을 따릅니다. 이 저장소의 스크립트는 있는 그대로 제공되며
-어떤 보증도 하지 않습니다. 펌웨어 기록에는 항상 위험이 따릅니다.
+이 저장소의 빌드 스크립트는 **MIT 라이선스** 입니다(전문은 [LICENSE](LICENSE)).
+
+```
+Copyright (c) 2026 MinimaxFlora
+```
+
+빌드가 가져오는 것은 각자의 라이선스를 유지합니다: OpenWrt 본체와 공식 피드는 GPL-2.0, 서드파티 패키지와 테마는 각 업스트림 프로젝트를 따릅니다(감사의 글 참고). 펌웨어 기록에는 항상 위험이 따르며 이 스크립트에는 어떤 보증도 없습니다.

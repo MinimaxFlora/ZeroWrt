@@ -13,6 +13,7 @@
 [![Release](https://img.shields.io/github/v/release/MinimaxFlora/ZeroWrt?label=release&color=blue)](https://github.com/MinimaxFlora/ZeroWrt/releases)
 [![Downloads](https://img.shields.io/github/downloads/MinimaxFlora/ZeroWrt/total?label=downloads&color=success)](https://github.com/MinimaxFlora/ZeroWrt/releases)
 [![Stars](https://img.shields.io/github/stars/MinimaxFlora/ZeroWrt?style=flat&color=yellow)](https://github.com/MinimaxFlora/ZeroWrt/stargazers)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/MinimaxFlora/ZeroWrt/openwrt-25.12?color=purple)](https://github.com/MinimaxFlora/ZeroWrt/commits/openwrt-25.12)
 
 [![Kernel](https://img.shields.io/badge/kernel-6.12-informational)](#-inside-the-kernel)
@@ -399,5 +400,12 @@ Every project below is really pulled in by this build — the list comes from sc
 
 ## 📄 License
 
-Component licenses follow upstream. The scripts here are provided as-is, without warranty of any
-kind; flashing firmware always carries risk.
+The build scripts in this repository are released under the **MIT License** — see [LICENSE](LICENSE).
+
+```
+Copyright (c) 2026 MinimaxFlora
+```
+
+Everything the build pulls in keeps its own license: OpenWrt and its official feeds are GPL-2.0,
+and every third-party package or theme follows its upstream project (see the acknowledgements).
+Flashing firmware always carries risk; these scripts come with no warranty of any kind.

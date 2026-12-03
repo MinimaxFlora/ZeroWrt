@@ -13,6 +13,7 @@
 [![Release](https://img.shields.io/github/v/release/MinimaxFlora/ZeroWrt?label=release&color=blue)](https://github.com/MinimaxFlora/ZeroWrt/releases)
 [![Downloads](https://img.shields.io/github/downloads/MinimaxFlora/ZeroWrt/total?label=downloads&color=success)](https://github.com/MinimaxFlora/ZeroWrt/releases)
 [![Stars](https://img.shields.io/github/stars/MinimaxFlora/ZeroWrt?style=flat&color=yellow)](https://github.com/MinimaxFlora/ZeroWrt/stargazers)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/MinimaxFlora/ZeroWrt/openwrt-25.12?color=purple)](https://github.com/MinimaxFlora/ZeroWrt/commits/openwrt-25.12)
 
 [![Kernel](https://img.shields.io/badge/kernel-6.12-informational)](#-深入内核)
@@ -386,4 +387,10 @@ ext4 镜像没有 overlay 可重置，直接重刷镜像。
 
 ## 📄 声明
 
-各组件的许可证随上游。本仓库的脚本按现状提供，不附带任何担保；刷机有风险，请自行评估。
+本仓库的构建脚本采用 **MIT 许可证**，全文见 [LICENSE](LICENSE)。
+
+```
+Copyright (c) 2026 MinimaxFlora
+```
+
+构建过程中拉取的内容各自保留原有许可证：OpenWrt 本体及其官方 feed 是 GPL-2.0，其余第三方软件包与主题遵循各自上游项目（见鸣谢表）。刷机有风险，这些脚本不附带任何担保。

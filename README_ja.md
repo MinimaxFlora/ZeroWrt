@@ -13,6 +13,7 @@
 [![Release](https://img.shields.io/github/v/release/MinimaxFlora/ZeroWrt?label=release&color=blue)](https://github.com/MinimaxFlora/ZeroWrt/releases)
 [![Downloads](https://img.shields.io/github/downloads/MinimaxFlora/ZeroWrt/total?label=downloads&color=success)](https://github.com/MinimaxFlora/ZeroWrt/releases)
 [![Stars](https://img.shields.io/github/stars/MinimaxFlora/ZeroWrt?style=flat&color=yellow)](https://github.com/MinimaxFlora/ZeroWrt/stargazers)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/MinimaxFlora/ZeroWrt/openwrt-25.12?color=purple)](https://github.com/MinimaxFlora/ZeroWrt/commits/openwrt-25.12)
 
 [![Kernel](https://img.shields.io/badge/kernel-6.12-informational)](#-カーネルの中身)
@@ -395,5 +396,10 @@ LAN アドレスは ネットワーク → インターフェース → LAN、�
 
 ## 📄 ライセンス
 
-各コンポーネントのライセンスは上流に準じます。このリポジトリのスクリプトは現状のまま提供され、
-いかなる保証もありません。書き込みには常にリスクが伴います。
+このリポジトリのビルドスクリプトは **MIT ライセンス** です（全文は [LICENSE](LICENSE)）。
+
+```
+Copyright (c) 2026 MinimaxFlora
+```
+
+ビルドが取得するものはそれぞれのライセンスを保ちます: OpenWrt 本体と公式フィードは GPL-2.0、サードパーティのパッケージやテーマは各上流プロジェクトに従います（謝辞を参照）。書き込みには常にリスクが伴い、これらのスクリプトに保証はありません。

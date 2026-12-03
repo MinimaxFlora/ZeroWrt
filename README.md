@@ -274,7 +274,7 @@ Add `zerowrt/25-config-musl-<device>`, a `case "$device"` entry in `build.sh`, t
 `SUPPORTED_BOARDS`, and an option under `.github/workflows/build-release.yml`'s `device` input.
 </details>
 
-## Acknowledgements
+## 🙏 Acknowledgements
 
 Every project below is really pulled in by this build — the list comes from scanning
 `zerowrt/scripts/*` for the repositories they clone, plus the patch tree.

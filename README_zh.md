@@ -266,7 +266,7 @@ gcc 16 需要 [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 把设备名加进 `SUPPORTED_BOARDS`，再在 `.github/workflows/build-release.yml` 的 `device` 选项里加一项。
 </details>
 
-## 鸣谢 ![](https://img.shields.io/badge/-跪谢各大佬-FFFFFF.svg)
+## 🙏 鸣谢 ![](https://img.shields.io/badge/-跪谢各大佬-FFFFFF.svg)
 
 下面这些是**这份构建真的会去拉**的项目（扫 `zerowrt/scripts/*` 里的 `git clone` 和补丁来源统计出来的），
 用了谁就谢谁：

@@ -249,19 +249,21 @@ gcc 16 에는 [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 
 ## 🤖 에이전트 스킬
 
-`skills/flash-firmware/` 는 AI 에이전트용 플래싱 스킬입니다(Claude Code / Codex / DSH 호환).
-이미지 선택, 검증, 디스크 기록, OTA 를 안전한 기본값으로 처리합니다.
+`.github/skills/` 에 스킬 두 개가 있습니다. 둘 다 순수 Markdown 이고 의존성이 없으며,
+폴더를 에이전트의 skills 디렉터리에 복사하면 바로 사용할 수 있습니다.
+
+| 스킬 | 담당 | 진입점 |
+| --- | --- | --- |
+| **zerowrt-user-guide** | 설치, 초기 설정, LuCI, OTA, 패키지, kmod, 네트워크, 문제 해결 | [`SKILL.md`](.github/skills/zerowrt-user-guide/SKILL.md) |
+| **flash-firmware** | USB/디스크 기록, OTA 플래싱, 기록 후 점검 | [`SKILL.md`](.github/skills/flash-firmware/SKILL.md) |
 
 ```sh
-skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root          # 확인만
-skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root --yes    # 다운로드 후 기록
+git clone --depth 1 --filter=blob:none --sparse https://github.com/MinimaxFlora/ZeroWrt /tmp/zw
+cd /tmp/zw && git sparse-checkout set .github/skills
+mkdir -p ~/.claude/skills && cp -r .github/skills/* ~/.claude/skills/      # Codex 는 ~/.codex/skills
 ```
 
-- 기본이 안전: 먼저 `--dry-run`, sha256 자동 검증, 파티션과 마운트된 디스크 거부,
-  기록에는 `--yes` 필요
-- 기록 후 점검표는 [`skills/flash-firmware/VERIFY.md`](skills/flash-firmware/VERIFY.md),
-  문제 해결 표는 [`TROUBLESHOOTING.md`](skills/flash-firmware/TROUBLESHOOTING.md)
-- 내 에이전트에 설치: `cp -r skills/flash-firmware ~/.claude/skills/`
+플래싱 스킬은 기본이 안전합니다: 먼저 `--dry-run`, sha256 자동 검증, 기록에는 `--yes` 필요.
 
 ## ❓ 자주 묻는 질문
 

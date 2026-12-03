@@ -1,0 +1,5 @@
+interface:
+  display_name: "ZeroWrt User Guide"
+  short_description: "Install, configure, update and troubleshoot ZeroWrt"
+policy:
+  allow_implicit_invocation: true

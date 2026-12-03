@@ -249,21 +249,23 @@ otherwise.
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Workflow, commit style, three hard rules |
 | [`SECURITY.md`](SECURITY.md) | Reporting + known risks (the public apk key) |
 
-## 🤖 Agent skill
+## 🤖 Agent skills
 
-`skills/flash-firmware/` is an agent skill (Claude Code / Codex / DSH compatible) that flashes ZeroWrt
-safely — image choice, checksum verification, disk writing and OTA.
+Two self-contained skills live in `.github/skills/` — plain Markdown, no dependencies. Copy the folder
+into your agent's skills directory and it works.
+
+| Skill | Covers | Entry |
+| --- | --- | --- |
+| **zerowrt-user-guide** | install, first boot, LuCI, OTA, packages, kmods, network, diagnostics | [`SKILL.md`](.github/skills/zerowrt-user-guide/SKILL.md) |
+| **flash-firmware** | writing a USB/disk image, OTA flashing, post-flash checks | [`SKILL.md`](.github/skills/flash-firmware/SKILL.md) |
 
 ```sh
-skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root          # check only
-skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root --yes    # download and flash
+git clone --depth 1 --filter=blob:none --sparse https://github.com/MinimaxFlora/ZeroWrt /tmp/zw
+cd /tmp/zw && git sparse-checkout set .github/skills
+mkdir -p ~/.claude/skills && cp -r .github/skills/* ~/.claude/skills/      # Codex: ~/.codex/skills
 ```
 
-- safe by default: `--dry-run` first, checksums verified automatically, partitions and mounted disks
-  refused, `--yes` required to write
-- post-flash checklist in [`skills/flash-firmware/VERIFY.md`](skills/flash-firmware/VERIFY.md),
-  failure table in [`TROUBLESHOOTING.md`](skills/flash-firmware/TROUBLESHOOTING.md)
-- install it for your own agent: `cp -r skills/flash-firmware ~/.claude/skills/`
+The flashing skill is safe by default: `--dry-run` first, checksums verified, `--yes` required to write.
 
 ## ❓ FAQ
 

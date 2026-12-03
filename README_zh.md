@@ -244,18 +244,20 @@ gcc 16 需要 [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 
 ## 🤖 智能体技能
 
-`skills/flash-firmware/` 是一个给 AI agent 用的刷写技能（兼容 Claude Code / Codex / DSH）：
-选镜像、校验、写盘、OTA 全流程，默认不会误操作。
+`.github/skills/` 下有两个技能，都是纯 Markdown、零依赖，把目录复制到 agent 的 skills 目录即可使用。
+
+| 技能 | 负责 | 入口 |
+| --- | --- | --- |
+| **zerowrt-user-guide** | 安装、首次配置、LuCI、OTA、软件包、kmod、网络、排错 | [`SKILL.md`](.github/skills/zerowrt-user-guide/SKILL.md) |
+| **flash-firmware** | 写 U 盘/磁盘、OTA 刷写、刷完自检 | [`SKILL.md`](.github/skills/flash-firmware/SKILL.md) |
 
 ```sh
-skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root          # 只检查
-skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root --yes    # 下载并刷写
+git clone --depth 1 --filter=blob:none --sparse https://github.com/MinimaxFlora/ZeroWrt /tmp/zw
+cd /tmp/zw && git sparse-checkout set .github/skills
+mkdir -p ~/.claude/skills && cp -r .github/skills/* ~/.claude/skills/      # Codex 用 ~/.codex/skills
 ```
 
-- 默认安全：先 `--dry-run`，自动校验 sha256，拒绝分区和已挂载磁盘，写盘必须加 `--yes`
-- 刷完自检清单在 [`skills/flash-firmware/VERIFY.md`](skills/flash-firmware/VERIFY.md)，
-  故障对照表在 [`TROUBLESHOOTING.md`](skills/flash-firmware/TROUBLESHOOTING.md)
-- 装到你自己的 agent：`cp -r skills/flash-firmware ~/.claude/skills/`
+刷写技能默认安全：先 `--dry-run`、自动校验 sha256、写盘必须加 `--yes`。
 
 ## ❓ 常见问题
 

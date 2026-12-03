@@ -3,11 +3,11 @@ name: Check skills
 on:
   push:
     paths:
-      - "skills/**"
+      - ".github/skills/**"
       - ".github/workflows/check-skills.yml"
   pull_request:
     paths:
-      - "skills/**"
+      - ".github/skills/**"
 
 jobs:
   frontmatter:
@@ -30,8 +30,11 @@ jobs:
           import yaml
 
           REQUIRED = ("name", "description")
-          ALLOWED = set(REQUIRED) | {"metadata", "disable-model-invocation", "license", "allowed-tools"}
-          files = sorted(glob.glob("skills/**/SKILL.md", recursive=True))
+          ALLOWED = set(REQUIRED) | {
+    "metadata", "disable-model-invocation", "license", "allowed-tools",
+    "compatibility", "instructions", "type", "tags", "argument-hint", "user-invocable",
+}
+          files = sorted(glob.glob(".github/skills/**/SKILL.md", recursive=True))
           if not files:
               print("no SKILL.md found under skills/")
               sys.exit(1)

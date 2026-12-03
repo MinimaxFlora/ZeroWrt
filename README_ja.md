@@ -250,19 +250,21 @@ gcc 16 には [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 
 ## 🤖 エージェントスキル
 
-`skills/flash-firmware/` は AI エージェント向けの書き込みスキルです（Claude Code / Codex / DSH 対応）。
-イメージ選択、検証、ディスクへの書き込み、OTA までを安全側の既定値で扱います。
+`.github/skills/` に 2 つのスキルがあります。どちらもプレーンな Markdown のみで依存はありません。
+フォルダーをエージェントの skills ディレクトリへコピーすれば使えます。
+
+| スキル | 担当 | 入口 |
+| --- | --- | --- |
+| **zerowrt-user-guide** | インストール、初期設定、LuCI、OTA、パッケージ、kmod、ネットワーク、トラブル対応 | [`SKILL.md`](.github/skills/zerowrt-user-guide/SKILL.md) |
+| **flash-firmware** | USB/ディスクへの書き込み、OTA 書き込み、書き込み後の確認 | [`SKILL.md`](.github/skills/flash-firmware/SKILL.md) |
 
 ```sh
-skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root          # 確認のみ
-skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root --yes    # ダウンロードして書き込み
+git clone --depth 1 --filter=blob:none --sparse https://github.com/MinimaxFlora/ZeroWrt /tmp/zw
+cd /tmp/zw && git sparse-checkout set .github/skills
+mkdir -p ~/.claude/skills && cp -r .github/skills/* ~/.claude/skills/      # Codex は ~/.codex/skills
 ```
 
-- 既定で安全: まず `--dry-run`、sha256 を自動検証、パーティションとマウント済みディスクを拒否、
-  書き込みには `--yes` が必要
-- 書き込み後のチェックリストは [`skills/flash-firmware/VERIFY.md`](skills/flash-firmware/VERIFY.md)、
-  トラブル表は [`TROUBLESHOOTING.md`](skills/flash-firmware/TROUBLESHOOTING.md)
-- 自分のエージェントに入れる: `cp -r skills/flash-firmware ~/.claude/skills/`
+書き込みスキルは既定で安全側: まず `--dry-run`、sha256 を自動検証、書き込みには `--yes` が必要。
 
 ## ❓ FAQ
 

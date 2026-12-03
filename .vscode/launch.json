@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Python: generate_index.py (openwrt_core)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/generate_index.py",
+      "args": ["${workspaceFolder}/site"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "Python: gen_ota_index.py (needs bin/targets)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/zerowrt/scripts/gen_ota_index.py",
+      "args": [
+        "--dir", "${workspaceFolder}/bin/targets/x86/64",
+        "--tag", "X86_64",
+        "--out", "${workspaceFolder}/bin/targets/x86/64/ota.json"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ]
+}

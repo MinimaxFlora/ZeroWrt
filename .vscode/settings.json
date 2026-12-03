@@ -1,0 +1,122 @@
+{
+  "editor.rulers": [100],
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "editor.formatOnSave": false,
+  "editor.renderWhitespace": "boundary",
+  "editor.wordWrapColumn": 100,
+
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "files.associations": {
+    "*.uc": "javascript",
+    "25-config-*": "properties",
+    "*.list": "properties",
+    "**/zerowrt/patch/**/*.patch": "diff"
+  },
+
+  "shellcheck.enable": true,
+  "shellcheck.severity": "warning",
+  "shellcheck.ignorePatterns": {
+    "**/patch/**": true
+  },
+
+  "yaml.schemas": {
+    "https://json.schemastore.org/github-workflow.json": [
+      ".github/workflows/*.yml",
+      ".github/workflows/*.yaml"
+    ]
+  },
+  "yaml.format.enable": true,
+  "yaml.validate": true,
+
+  "markdownlint.config": {
+    "MD013": false,
+    "MD033": false,
+    "MD036": false,
+    "MD041": false
+  },
+
+  "[markdown]": {
+    "editor.wordWrap": "on",
+    "files.trimTrailingWhitespace": false
+  },
+  "[yaml]": {
+    "editor.tabSize": 2
+  },
+  "[shellscript]": {
+    "editor.tabSize": 4
+  },
+  "[python]": {
+    "editor.tabSize": 4
+  },
+
+  "files.exclude": {
+    "**/bin": true,
+    "**/build_dir": true,
+    "**/staging_dir": true,
+    "**/tmp": true,
+    "**/dl": true,
+    "**/__pycache__": true
+  },
+  "search.exclude": {
+    "**/bin": true,
+    "**/build_dir": true,
+    "**/staging_dir": true,
+    "**/tmp": true,
+    "**/dl": true,
+    "**/*.patch": true
+  },
+
+  "cSpell.words": [
+    "adbdump",
+    "apk",
+    "autocore",
+    "bbrv",
+    "buildinfo",
+    "ccache",
+    "chinadns",
+    "distfeeds",
+    "dockerd",
+    "dockerman",
+    "eamonxg",
+    "efi",
+    "filogic",
+    "fullcone",
+    "gdy",
+    "glibc",
+    "kmod",
+    "kmods",
+    "luci",
+    "mihomo",
+    "MinimaxFlora",
+    "mkndx",
+    "mosdns",
+    "musl",
+    "nikki",
+    "nftables",
+    "olddefconfig",
+    "openlist",
+    "openwrt",
+    "opkg",
+    "QiuSimons",
+    "rpcd",
+    "sbwml",
+    "smartdns",
+    "squashfs",
+    "subtarget",
+    "sysupgrade",
+    "tatalvpai",
+    "tproxy",
+    "ubus",
+    "ucode",
+    "uci",
+    "vermagic",
+    "xray",
+    "zerowrt",
+    "zram",
+    "zstd"
+  ]
+}

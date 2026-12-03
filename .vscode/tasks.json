@@ -1,0 +1,91 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "shellcheck: build scripts",
+      "type": "shell",
+      "command": "shellcheck -S warning build.sh zerowrt/build.sh zerowrt/scripts/*.sh tags/*.sh",
+      "group": "test",
+      "problemMatcher": ["$shellcheck"]
+    },
+    {
+      "label": "lint: workflow YAML",
+      "type": "shell",
+      "command": "python3 -c \"import glob,sys,yaml;[yaml.safe_load(open(f,encoding='utf-8')) for f in glob.glob('.github/workflows/*.yml')];print('workflow YAML ok')\"",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "lint: python tools",
+      "type": "shell",
+      "command": "python3 -m py_compile zerowrt/scripts/gen_ota_index.py && echo 'python ok'",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "build: trigger (GCC 16, release)",
+      "type": "shell",
+      "command": "gh workflow run build-release.yml --repo MinimaxFlora/ZeroWrt --ref openwrt-25.12 -f device=x86_64 -f version=release -f gcc_version=16 && sleep 8 && gh run list --repo MinimaxFlora/ZeroWrt --limit 3",
+      "problemMatcher": []
+    },
+    {
+      "label": "build: trigger (pick gcc / version)",
+      "type": "shell",
+      "command": "gh workflow run build-release.yml --repo MinimaxFlora/ZeroWrt --ref openwrt-25.12 -f device=${input:device} -f version=${input:version} -f gcc_version=${input:gcc} && sleep 8 && gh run list --repo MinimaxFlora/ZeroWrt --limit 3",
+      "problemMatcher": []
+    },
+    {
+      "label": "build: watch latest run",
+      "type": "shell",
+      "command": "gh run watch $(gh run list --repo MinimaxFlora/ZeroWrt --limit 1 --json databaseId --jq '.[0].databaseId') --repo MinimaxFlora/ZeroWrt --exit-status",
+      "problemMatcher": []
+    },
+    {
+      "label": "build: latest run log (tail)",
+      "type": "shell",
+      "command": "gh run view $(gh run list --repo MinimaxFlora/ZeroWrt --limit 1 --json databaseId --jq '.[0].databaseId') --repo MinimaxFlora/ZeroWrt --log | tail -80",
+      "problemMatcher": []
+    },
+    {
+      "label": "sync: trigger kmods feed",
+      "type": "shell",
+      "command": "gh workflow run openwrt_core.yml --repo MinimaxFlora/openwrt_core --ref main",
+      "problemMatcher": []
+    },
+    {
+      "label": "sync: trigger OTA index",
+      "type": "shell",
+      "command": "gh workflow run update-index.yml --repo MinimaxFlora/Zerowrt-Website --ref main",
+      "problemMatcher": []
+    },
+    {
+      "label": "release: list assets",
+      "type": "shell",
+      "command": "gh release view X86_64 --repo MinimaxFlora/ZeroWrt --json assets --jq '.assets[] | \"\\(.size/1048576|floor) MB\\t\\(.name)\"'",
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "device",
+      "type": "pickString",
+      "description": "target device",
+      "options": ["x86_64"],
+      "default": "x86_64"
+    },
+    {
+      "id": "version",
+      "type": "pickString",
+      "description": "source version",
+      "options": ["release", "snapshot-25.12"],
+      "default": "release"
+    },
+    {
+      "id": "gcc",
+      "type": "pickString",
+      "description": "gcc version",
+      "options": ["14", "15", "16"],
+      "default": "15"
+    }
+  ]
+}

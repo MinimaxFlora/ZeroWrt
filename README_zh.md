@@ -262,24 +262,31 @@ gcc 16 需要 [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 把设备名加进 `SUPPORTED_BOARDS`，再在 `.github/workflows/build-release.yml` 的 `device` 选项里加一项。
 </details>
 
-感谢上游与各位开源作者，没有他们就没有这个固件。
-
 ## 鸣谢 [![](https://img.shields.io/badge/-跪谢各大佬-FFFFFF.svg)](#鸣谢-)
-| [ImmortalWrt](https://github.com/immortalwrt) | [coolsnowwolf](https://github.com/coolsnowwolf) | [P3TERX](https://github.com/P3TERX) | [Flippy](https://github.com/unifreq) |
+
+下面这些是**这份构建真的会去拉**的项目（扫 `zerowrt/scripts/*` 里的 `git clone` 和补丁来源统计出来的），
+用了谁就谢谁：
+
+| [OpenWrt](https://github.com/openwrt/openwrt) | [sbwml](https://github.com/sbwml/r4s_build_script) | [QiuSimons](https://github.com/QiuSimons/YAOF) | [PassWall](https://github.com/xiaorouji/openwrt-passwall) |
 | :-------------: | :-------------: | :-------------: | :-------------: |
-| <img width="100" src="https://avatars.githubusercontent.com/u/53193414"/> | <img width="100" src="https://avatars.githubusercontent.com/u/31687149"/> | <img width="100" src="https://avatars.githubusercontent.com/u/25927179"/> | <img width="100" src="https://avatars.githubusercontent.com/u/39355261"/> |
-| [Ophub](https://github.com/ophub) | [SuLingGG](https://github.com/SuLingGG) | [QiuSimons](https://github.com/QiuSimons) | [IvanSolis1989](https://github.com/IvanSolis1989) |
-| <img width="100" src="https://avatars.githubusercontent.com/u/68696949"/> | <img width="100" src="https://avatars.githubusercontent.com/u/22287562"/> | <img width="100" src="https://avatars.githubusercontent.com/u/45143996"/> | <img width="100" src="https://avatars.githubusercontent.com/u/44228691"/> |
+| <img width="100" src="https://avatars.githubusercontent.com/u/2528830?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/16485166?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/45143996?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/256327265?v=4"/> |
+| [nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) | [Argon](https://github.com/jerrykuku/luci-theme-argon) | [aurora](https://github.com/eamonxg/luci-theme-aurora) | [Lucky](https://github.com/gdy666/luci-app-lucky) |
+| <img width="100" src="https://avatars.githubusercontent.com/u/198439251?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/9485680?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/114069097?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/2849711?v=4"/> |
 
-除此之外还要特别感谢：
-
-- [openwrt/openwrt](https://github.com/openwrt/openwrt)：固件本体
-- [sbwml](https://github.com/sbwml)：脚本结构、补丁组织、kmods 打包思路全部参考 `r4s_build_script`
-- [QiuSimons/YAOF](https://github.com/QiuSimons/YAOF)：BBRv3 / LRNG 补丁来源（6.12 系列）
-- PassWall / [nikkinikki-org/OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) /
-  [gdy666/luci-app-lucky](https://github.com/gdy666/luci-app-lucky) /
-  [jerrykuku/luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon) /
-  [luci-theme-brutal](https://github.com/MinimaxFlora/luci-theme-brutal)
+| 项目 | 在这里提供了什么 |
+| --- | --- |
+| [openwrt/openwrt](https://github.com/openwrt/openwrt) 与 `luci` / `packages` / `routing` / `telephony` / `video` | 整个基础源码树和所有上游软件包 |
+| [sbwml/r4s_build_script](https://github.com/sbwml/r4s_build_script) | 脚本结构、补丁组织方式、kmods 打包、`key.tar.gz` 这一套 |
+| [sbwml](https://github.com/sbwml)（40 多个仓库） | PassWall 合集（`openwrt_helloworld`）、mosdns、openlist2、diskman、dockerman、golang/rust、各类网卡驱动、autocore |
+| [QiuSimons/YAOF](https://github.com/QiuSimons/YAOF) | BBRv3 与 LRNG 补丁（6.12 系列） |
+| [xiaorouji/openwrt-passwall](https://github.com/xiaorouji/openwrt-passwall) | PassWall / PassWall2 |
+| [nikkinikki-org/OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) | nikki（mihomo-meta） |
+| [jerrykuku/luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon) | Argon 主题 |
+| [eamonxg](https://github.com/eamonxg) | aurora / shadcn 主题及其配置插件 |
+| [gdy666/luci-app-lucky](https://github.com/gdy666/luci-app-lucky) | Lucky |
+| [kenzok8/vmlinux-btf](https://github.com/kenzok8/vmlinux-btf) | vmlinux BTF |
+| [anothaDev](https://github.com/anothaDev) · [itsmaiGe](https://github.com/itsmaiGe) · [NXN-MAX](https://github.com/NXN-MAX) · [zzsj0928](https://github.com/zzsj0928) · [mrjoechen](https://github.com/mrjoechen) | 其余 LuCI 主题（vantage / 7dollar / Athena / liquid / carbon） |
+| [UnblockNeteaseMusic](https://github.com/UnblockNeteaseMusic) · [timsaya](https://github.com/timsaya) | 网易云解锁、Bandix |
 
 ## 📄 声明
 

@@ -269,25 +269,31 @@ Add `zerowrt/25-config-musl-<device>`, a `case "$device"` entry in `build.sh`, t
 `SUPPORTED_BOARDS`, and an option under `.github/workflows/build-release.yml`'s `device` input.
 </details>
 
-Thanks to upstream and to every open-source author whose work made this firmware possible.
+## Acknowledgements [![](https://img.shields.io/badge/-Thanks%20to%20all%20of%20them-FFFFFF.svg)](#acknowledgements-)
 
-## 鸣谢 [![](https://img.shields.io/badge/-跪谢各大佬-FFFFFF.svg)](#鸣谢-)
-| [ImmortalWrt](https://github.com/immortalwrt) | [coolsnowwolf](https://github.com/coolsnowwolf) | [P3TERX](https://github.com/P3TERX) | [Flippy](https://github.com/unifreq) |
+Every project below is really pulled in by this build — the list was produced by scanning
+`zerowrt/scripts/*` for the repositories they clone, plus the patch tree.
+
+| [OpenWrt](https://github.com/openwrt/openwrt) | [sbwml](https://github.com/sbwml/r4s_build_script) | [QiuSimons](https://github.com/QiuSimons/YAOF) | [PassWall](https://github.com/xiaorouji/openwrt-passwall) |
 | :-------------: | :-------------: | :-------------: | :-------------: |
-| <img width="100" src="https://avatars.githubusercontent.com/u/53193414"/> | <img width="100" src="https://avatars.githubusercontent.com/u/31687149"/> | <img width="100" src="https://avatars.githubusercontent.com/u/25927179"/> | <img width="100" src="https://avatars.githubusercontent.com/u/39355261"/> |
-| [Ophub](https://github.com/ophub) | [SuLingGG](https://github.com/SuLingGG) | [QiuSimons](https://github.com/QiuSimons) | [IvanSolis1989](https://github.com/IvanSolis1989) |
-| <img width="100" src="https://avatars.githubusercontent.com/u/68696949"/> | <img width="100" src="https://avatars.githubusercontent.com/u/22287562"/> | <img width="100" src="https://avatars.githubusercontent.com/u/45143996"/> | <img width="100" src="https://avatars.githubusercontent.com/u/44228691"/> |
+| <img width="100" src="https://avatars.githubusercontent.com/u/2528830?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/16485166?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/45143996?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/256327265?v=4"/> |
+| [nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) | [Argon](https://github.com/jerrykuku/luci-theme-argon) | [aurora](https://github.com/eamonxg/luci-theme-aurora) | [Lucky](https://github.com/gdy666/luci-app-lucky) |
+| <img width="100" src="https://avatars.githubusercontent.com/u/198439251?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/9485680?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/114069097?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/2849711?v=4"/> |
 
-Special thanks as well:
-
-- [openwrt/openwrt](https://github.com/openwrt/openwrt) — the firmware itself
-- [sbwml](https://github.com/sbwml) — script layout, patch organisation and the kmods packaging idea
-  all follow `r4s_build_script`
-- [QiuSimons/YAOF](https://github.com/QiuSimons/YAOF) — BBRv3 / LRNG patches (6.12 series)
-- PassWall / [nikkinikki-org/OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) /
-  [gdy666/luci-app-lucky](https://github.com/gdy666/luci-app-lucky) /
-  [jerrykuku/luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon) /
-  [luci-theme-brutal](https://github.com/MinimaxFlora/luci-theme-brutal)
+| Project | What it provides here |
+| --- | --- |
+| [openwrt/openwrt](https://github.com/openwrt/openwrt) + `luci` / `packages` / `routing` / `telephony` / `video` | the whole base tree and every upstream package |
+| [sbwml/r4s_build_script](https://github.com/sbwml/r4s_build_script) | build-script layout, patch organisation, kmods packaging, the `key.tar.gz` idea |
+| [sbwml](https://github.com/sbwml) (40+ repos) | PassWall collection (`openwrt_helloworld`), mosdns, openlist2, diskman, dockerman, golang/rust, kernel drivers, autocore |
+| [QiuSimons/YAOF](https://github.com/QiuSimons/YAOF) | BBRv3 and LRNG patch set (6.12 series) |
+| [xiaorouji/openwrt-passwall](https://github.com/xiaorouji/openwrt-passwall) | PassWall / PassWall2 |
+| [nikkinikki-org/OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) | nikki (mihomo-meta) |
+| [jerrykuku/luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon) | Argon theme |
+| [eamonxg](https://github.com/eamonxg) | aurora / shadcn themes and their config app |
+| [gdy666/luci-app-lucky](https://github.com/gdy666/luci-app-lucky) | Lucky |
+| [kenzok8/vmlinux-btf](https://github.com/kenzok8/vmlinux-btf) | vmlinux BTF |
+| [anothaDev](https://github.com/anothaDev) · [itsmaiGe](https://github.com/itsmaiGe) · [NXN-MAX](https://github.com/NXN-MAX) · [zzsj0928](https://github.com/zzsj0928) · [mrjoechen](https://github.com/mrjoechen) | extra LuCI themes (vantage / 7dollar / Athena / liquid / carbon) |
+| [UnblockNeteaseMusic](https://github.com/UnblockNeteaseMusic) · [timsaya](https://github.com/timsaya) | music unlock, Bandix |
 
 ## 📄 License
 

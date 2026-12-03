@@ -269,17 +269,31 @@ Add `zerowrt/25-config-musl-<device>`, a `case "$device"` entry in `build.sh`, t
 `SUPPORTED_BOARDS`, and an option under `.github/workflows/build-release.yml`'s `device` input.
 </details>
 
-## Acknowledgements ![](https://img.shields.io/badge/-Thanks%20to%20all%20of%20them-FFFFFF.svg)
+## Acknowledgements
+
+Every project below is really pulled in by this build — the list comes from scanning
+`zerowrt/scripts/*` for the repositories they clone, plus the patch tree.
+
+| Project | What it provides here |
+| --- | --- |
+| [openwrt/openwrt](https://github.com/openwrt/openwrt) + `luci` / `packages` / `routing` / `telephony` / `video` | the whole base tree and every upstream package |
+| [sbwml/r4s_build_script](https://github.com/sbwml/r4s_build_script) | build-script layout, patch organisation, kmods packaging, the `key.tar.gz` idea |
+| [sbwml](https://github.com/sbwml) (40+ repos) | PassWall collection (`openwrt_helloworld`), mosdns, openlist2, diskman, dockerman, golang/rust, kernel drivers, autocore |
+| [QiuSimons/YAOF](https://github.com/QiuSimons/YAOF) | BBRv3 and LRNG patch set (6.12 series) |
+| [xiaorouji/openwrt-passwall](https://github.com/xiaorouji/openwrt-passwall) | PassWall / PassWall2 |
+| [nikkinikki-org/OpenWrt-nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) | nikki (mihomo-meta) |
+| [jerrykuku/luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon) | Argon theme |
+| [eamonxg](https://github.com/eamonxg) | aurora / shadcn themes and their config app |
+| [gdy666/luci-app-lucky](https://github.com/gdy666/luci-app-lucky) | Lucky |
+| [kenzok8/vmlinux-btf](https://github.com/kenzok8/vmlinux-btf) | vmlinux BTF |
+| [anothaDev](https://github.com/anothaDev) · [itsmaiGe](https://github.com/itsmaiGe) · [NXN-MAX](https://github.com/NXN-MAX) · [zzsj0928](https://github.com/zzsj0928) · [mrjoechen](https://github.com/mrjoechen) | extra LuCI themes (vantage / 7dollar / Athena / liquid / carbon) |
+| [UnblockNeteaseMusic](https://github.com/UnblockNeteaseMusic) · [timsaya](https://github.com/timsaya) | music unlock, Bandix |
 
 | [OpenWrt](https://github.com/openwrt/openwrt) | [sbwml](https://github.com/sbwml/r4s_build_script) | [QiuSimons](https://github.com/QiuSimons/YAOF) | [PassWall](https://github.com/xiaorouji/openwrt-passwall) |
 | :-------------: | :-------------: | :-------------: | :-------------: |
 | <img width="100" src="https://avatars.githubusercontent.com/u/2528830?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/16485166?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/45143996?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/256327265?v=4"/> |
 | [nikki](https://github.com/nikkinikki-org/OpenWrt-nikki) | [Argon](https://github.com/jerrykuku/luci-theme-argon) | [aurora](https://github.com/eamonxg/luci-theme-aurora) | [Lucky](https://github.com/gdy666/luci-app-lucky) |
 | <img width="100" src="https://avatars.githubusercontent.com/u/198439251?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/9485680?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/114069097?v=4"/> | <img width="100" src="https://avatars.githubusercontent.com/u/2849711?v=4"/> |
-
-Also thanks to kenzok8 (vmlinux-btf), anothaDev / itsmaiGe / NXN-MAX / zzsj0928 / mrjoechen
-(extra LuCI themes), UnblockNeteaseMusic and timsaya (Bandix) — all of them are cloned by
-`zerowrt/scripts/`, which is how this list was built.
 
 ## 📄 License
 

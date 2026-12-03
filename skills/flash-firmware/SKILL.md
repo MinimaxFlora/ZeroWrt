@@ -1,5 +1,5 @@
 ---
-name: flash-zerowrt
+name: flash-firmware
 description: "Flash ZeroWrt firmware onto an x86_64 device: write a disk/USB image, or run an OTA update from a running box. Use when the user asks to flash, burn, install or reinstall ZeroWrt, make a bootable USB, run an online update, or diagnose a failed OTA. 刷写 ZeroWrt、烧录固件、写 U 盘、制作启动盘、在线升级、OTA。"
 ---
 

@@ -25,7 +25,7 @@ ssh root@<host> '
 | --- | --- | --- |
 | 1 | `/etc/os-release` | `NAME="ZeroWrt"` and the expected `VERSION` |
 | 2 | `/etc/ota/build.json` | exists, `build_date` matches the release you flashed |
-| 3 | `/usr/bin/ota` | `-rwxr-xr-x` — if it is `-rw-r--r--` the OTA page shows "OTA 后台没有响应" |
+| 3 | `/usr/bin/ota` | `-rwxr-xr-x` — if it is `-rw-r--r--` the OTA page shows "OTA backend not responding" |
 | 4 | `/usr/libexec/ota-download` | `-rwxr-xr-x` |
 | 5 | `ota info` | JSON with `"ok": true` and a sane `build_date_source` |
 | 6 | `distfeeds.list` | contains `https://kmod.tatalvpai.vip/25.12/targets/x86/64/<kernel>/packages.adb` and `https://opkg.tatalvpai.vip/openwrt-25.12/x86_64/packages.adb` |

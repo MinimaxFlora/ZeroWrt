@@ -7,7 +7,7 @@ failed before guessing.
 | --- | --- | --- |
 | Machine does not boot after writing | wrong boot mode or an ISO-mode write | re-flash with the other file (`-efi` vs `combined`); on Windows use **DD mode**, not ISO mode |
 | Boots to a GRUB/BIOS message, no LuCI | image written to a partition, or the stick was not flushed | re-write to the whole disk and `sync`; check `lsblk` shows the USB as a disk |
-| LuCI loads, OTA page is all "—" and says "OTA 后台没有响应" | `/usr/bin/ota` is not executable (`0644`) | `chmod 755 /usr/bin/ota`, then `ota info`; the image build must ship it as `100755` |
+| LuCI loads, OTA page is all "—" and says "OTA backend not responding" | `/usr/bin/ota` is not executable (`0644`) | `chmod 755 /usr/bin/ota`, then `ota info`; the image build must ship it as `100755` |
 | `ota check` says `newer: false` although a newer build exists | stale index entry, or a device key without the newest entry | compare the *Device key* with <https://ota.tatalvpai.vip/ota.json>; wait a few minutes after a build |
 | `no firmware for this device in the index` | the device key is not published | wait for the index refresh, or set the key under OTA → Configuration (`uci set ota.@ota[0].device='x86_64'`) |
 | `unknown_version` | neither side has `build_date` and versions are not comparable | re-check with a current index; do not flash blind |

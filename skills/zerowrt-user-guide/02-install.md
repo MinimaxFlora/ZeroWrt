@@ -1,74 +1,78 @@
-## 下载与写盘
+## Download and write the image
 
-> **用途**：回答「下哪个文件、怎么校验、怎么写盘、为什么起不来」。
+> **Purpose**: answer "which file do I download, how do I verify it, how do I write it, why will it not
+> boot".
 
-### 02.1 选镜像
+### 02.1 Pick the image
 
-先确定引导方式：
+Decide the boot mode first:
 
-| 机器 | 文件 |
+| Machine | File |
 | --- | --- |
-| UEFI（磁盘是 GPT） | `zerowrt-<ver>-x86-64-generic-squashfs-combined-efi.img.gz` |
-| 传统 BIOS / CSM | `zerowrt-<ver>-x86-64-generic-squashfs-combined.img.gz` |
+| UEFI (disk is GPT) | `zerowrt-<ver>-x86-64-generic-squashfs-combined-efi.img.gz` |
+| Legacy BIOS / CSM | `zerowrt-<ver>-x86-64-generic-squashfs-combined.img.gz` |
 
-判断方法：BIOS 里有 UEFI 选项、磁盘是 GPT → UEFI；只有 Legacy/CSM → 传统。
-运行中的 Linux 用 `[ -d /sys/firmware/efi ] && echo UEFI || echo BIOS`。
+How to tell: the firmware setup offers UEFI and the disk is GPT -> UEFI; only Legacy/CSM -> legacy.
+On a running Linux: `[ -d /sys/firmware/efi ] && echo UEFI || echo BIOS`.
 
-再确定文件系统：
+Then the filesystem:
 
 | | squashfs | ext4 |
 | --- | --- | --- |
-| 根分区 | 只读 + overlay | 直接可写 |
-| 恢复出厂 | 可以（`firstboot`） | 不行，只能重刷 |
-| 推荐 | **是** | 需要可写根分区时 |
+| Root filesystem | read-only plus overlay | writable directly |
+| Factory reset | yes (`firstboot`) | no, re-flash instead |
+| Recommended | **yes** | only when a writable root is needed |
 
-`*-rootfs.img.gz` 和 `*-kernel.bin` 是给 PVE / ESXi / 自建 GRUB 用的，不要直接 dd 到机器上。
+`*-rootfs.img.gz` and `*-kernel.bin` are for PVE / ESXi / custom GRUB setups — do not write them to a
+bare machine.
 
-### 02.2 校验（必做）
+### 02.2 Verify (always)
 
 ```sh
 sha256sum -c sha256sums.txt
-# 或者只校验主镜像
+# or just the main image
 sha256sum zerowrt-*-combined-efi.img.gz
 ```
 
-Windows 用 `certutil -hashfile <文件> SHA256` 对一下 `sha256sums.txt` 里的值。
+On Windows: `certutil -hashfile <file> SHA256` and compare against `sha256sums.txt`.
 
-### 02.3 写盘
+### 02.3 Write
 
-Linux / macOS：
+Linux / macOS:
 
 ```sh
 gunzip -c zerowrt-*-combined-efi.img.gz | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync
 sync
 ```
 
-Windows：**balenaEtcher** 或 **Rufus**（必须选 **DD 模式**，不要 ISO 模式）写解压后的 `.img`。
+Windows: **balenaEtcher** or **Rufus** in **DD mode** with the decompressed `.img` (never ISO mode).
 
-⚠️ `/dev/sdX` 是整块盘，不是分区。写错盘会丢数据且不可恢复，写之前用 `lsblk` 确认容量和型号。
+WARNING: `/dev/sdX` is the whole disk, not a partition. Writing the wrong disk destroys data with no
+undo — check capacity and model with `lsblk` first.
 
-### 02.4 第一次启动
+### 02.4 First boot
 
-1. 插盘启动，浏览器打开 <http://10.0.0.1/>
-2. 账号 `root`，密码 `password` —— **立刻改**
-3. 磁盘比镜像大就扩容，见 `03-first-boot.md`
-4. 起不来看 `02.5`
+1. Boot the machine, open <http://10.0.0.1/>
+2. User `root`, password `password` — **change it immediately**
+3. Expand the disk if it is larger than the image (`03-first-boot.md`)
+4. If it does not boot, see 02.5
 
-### 02.5 起不来
+### 02.5 It will not boot
 
-| 现象 | 原因 | 处理 |
+| Symptom | Cause | Fix |
 | --- | --- | --- |
-| 完全没反应、进 BIOS 后找不到启动项 | 引导方式不对 | 换另一个镜像（`-efi` ↔ `combined`）重写 |
-| 卡在 GRUB 提示符 | 写到了分区而不是整盘，或没 `sync` | 重写到整盘，写完 `sync` |
-| 能启动但没有 LuCI | 浏览器走了代理 | 关闭代理或用无痕窗口访问 `10.0.0.1` |
-| 启动后反复重启 | 内存/磁盘故障，或写盘损坏 | 重新校验并重写 |
+| Nothing, no boot entry in the firmware setup | wrong boot mode | re-write with the other file (`-efi` vs `combined`) |
+| Stuck at a GRUB prompt | written to a partition, or not flushed | write to the whole disk and `sync` |
+| Boots but LuCI does not load | browser is going through a proxy | disable the proxy or use a private window for `10.0.0.1` |
+| Reboots in a loop | hardware fault or a bad write | verify the checksum again and re-write |
 
-### 02.6 没有 U 盘怎么办
+### 02.6 No USB stick?
 
-已经在跑 Linux 的机器可以直接写：
+A running Linux box can write the target disk directly:
 
 ```sh
 gunzip -c zerowrt-*.img.gz | sudo dd of=/dev/nvme0n1 bs=4M status=progress conv=fsync
 ```
 
-或者在 PVE 里用 `rootfs.img.gz` + `kernel.bin` 手工建 VM，开机参数加 `console=ttyS0`。
+Or build a VM in PVE with `rootfs.img.gz` plus `kernel.bin` and add `console=ttyS0` to the kernel
+command line.

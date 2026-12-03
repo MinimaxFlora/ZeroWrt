@@ -1,8 +1,8 @@
 ---
 name: zerowrt-user-guide
-description: 'ZeroWrt 固件用户指南。用于回答用户关于 ZeroWrt（OpenWrt 25.12 / x86_64）如何安装、首次配置、在线升级（OTA）、装软件包、装 kmod、改网络/防火墙、排查故障的问题。每个操作都给出 LuCI 路径和等价的 SSH 命令，并说明背后的机制（feeds、kmods 与内核版本的对应、OTA 索引如何匹配设备）。Use when the user asks how to install, configure, update, extend or troubleshoot ZeroWrt firmware on an x86_64 box.'
+description: 'ZeroWrt firmware user guide. Answers how to install, configure, update (OTA), extend and troubleshoot ZeroWrt — an OpenWrt 25.12 based x86_64 firmware. Every task gives the LuCI path and the equivalent SSH command, plus the mechanism behind it (feeds, kmods-to-kernel matching, how the OTA index picks an entry). Use when the user asks how to install, configure, update, extend or troubleshoot ZeroWrt firmware on an x86_64 box.'
 license: MIT
-compatibility: Designed for Claude Code / Copilot CLI / Codex / OpenCode / Gemini CLI / Cursor / Windsurf / Roo Code / Continue / Kiro / Trae / OpenHands 等 agent；需 SSH 访问运行 ZeroWrt 的 x86_64 设备；设备端需 uci、apk、curl、sysupgrade
+compatibility: Designed for Claude Code / Copilot CLI / Codex / OpenCode / Gemini CLI / Cursor / Windsurf / Roo Code / Continue / Kiro / Trae / OpenHands and similar agents; needs SSH access to the x86_64 device running ZeroWrt; the device needs uci, apk, curl and sysupgrade
 metadata:
   repo: MinimaxFlora/ZeroWrt
   scope: zerowrt-user-guide
@@ -14,9 +14,9 @@ instructions: |
   When answering questions about ZeroWrt:
   1. If the user's request is vague (which version, which page, what they already tried), ask one or
      two short clarifying questions first. Never guess the intent.
-  2. Prefer the LuCI path over CLI: give the menu path (e.g. 系统 → OTA Firmware Update), and only add
-     SSH commands when the user asked for CLI or LuCI is unavailable.
-  3. When the user reports a problem, ask for the facts first — version, `/etc/ota/build.json`,
+  2. Prefer the LuCI path over CLI: give the menu path (e.g. System -> OTA Firmware Update), and only
+     add SSH commands when the user asked for CLI or LuCI is unavailable.
+  3. When the user reports a problem, ask for the facts first — version, /etc/ota/build.json,
      `ota info`, and the exact symptom. Do not propose a fix before you know which layer failed.
   4. Never invent packages, menu entries or config keys. If it is not in this knowledge base, follow
      99-out-of-scope.md: query the sources listed there, or tell the user what to run.
@@ -24,7 +24,7 @@ instructions: |
      picks an entry, what a feed line does.
   6. Safety: never tell a user to run `firstboot`, `sysupgrade -n`, `rm -rf /etc/config` or to
      repartition a disk without stating exactly what is destroyed and asking them to confirm.
-  7. Cite the sub-document you used (e.g. `05-ota.md` §5.3) so the answer can be checked.
+  7. Cite the sub-document you used (e.g. `05-ota.md` section 5.3) so the answer can be checked.
 
   KNOWLEDGE ROUTING: the details live in the numbered sub-documents next to this file. Do NOT read
   them all upfront. Consult the table in this file first, then load only the 1-2 files that match.
@@ -33,94 +33,99 @@ instructions: |
   paste that one file.
 type: knowledge-base
 tags: [zerowrt, openwrt, firmware, x86_64, ota, apk, kmods, networking]
-argument-hint: '询问 ZeroWrt 如何安装、升级、装插件或排错'
+argument-hint: 'Ask how to install, update, extend or troubleshoot ZeroWrt'
 user-invocable: true
 disable-model-invocation: false
 ---
 
-# ZeroWrt 用户指南（入口）
+# ZeroWrt User Guide (entry point)
 
-> 这是 ZeroWrt 知识库的**入口**。详细内容按主题拆分在同目录的 `NN-*.md` 里。
-> 回答前先查下面的「文档路由表」，只读命中的子文档，别一次全读。
+> This is the **entry point** of the ZeroWrt knowledge base. The detail lives in the numbered
+> `NN-*.md` files next to this one. Check the routing table below first and read only the matching
+> sub-document(s) — do not load everything at once.
 
-## AI 行为总则
+## How the assistant should behave
 
-> 本文件是给 AI 用的知识库，不是给用户看的说明书。任何模型回答 ZeroWrt 问题都按这些原则来。
+> This file is a knowledge base for the model, not a manual for the reader. Any model answering a
+> ZeroWrt question should follow these rules.
 
-| 原则 | 说明 |
+| Rule | What it means |
 | --- | --- |
-| **先问清，不臆测** | 用户说得含糊（哪台设备、哪个版本、做了什么、报什么错）时，先问 1~2 个短问题，不要猜着给步骤 |
-| **配置给 LuCI 路径** | 能用图形界面解决的，直接给菜单路径（如「系统 → OTA Firmware Update」）；用户要 CLI 或 LuCI 进不去时再给命令 |
-| **先定位层，再给方案** | 先判断是引导层、系统层（OTA/源/磁盘）还是网络层，再给对应修法；不要一上来就建议重刷 |
-| **解释机制** | 讲清为什么——kmod 为什么要匹配内核、OTA 索引怎么选条目、`distfeeds.list` 里那两行在干什么 |
-| **不编造** | 知识库里没有的包名、菜单项、配置键一律不许编。按 `99-out-of-scope.md` 去查，或让用户执行命令取事实 |
-| **破坏性操作要确认** | `firstboot`、`sysupgrade -n`、重建分区、删 `/etc/config` 之前，必须说明会丢什么，并让用户明确确认 |
-| **给证据** | 引用你用的子文档（如 `05-ota.md` §5.3）；结论尽量附上可复现的命令和期望输出 |
+| **Clarify before answering** | If the request is vague (which box, which version, what was tried, what exactly failed), ask one or two short questions. Never guess the steps. |
+| **Prefer the LuCI path** | Solve it in the web UI when possible and give the menu path (e.g. System -> OTA Firmware Update). Give CLI commands only when the user asks, or LuCI is unreachable. |
+| **Locate the layer first** | Decide whether it is boot, system (OTA / feeds / disk) or network, then give the fix for that layer. Do not jump to "re-flash it". |
+| **Explain the mechanism** | Say why: why a kmod must match the kernel, how the OTA index selects an entry, what the two feed lines do. |
+| **Never fabricate** | No invented package names, menu entries or config keys. If it is not here, follow `99-out-of-scope.md` or ask the user to run a command and report back. |
+| **Confirm destructive steps** | Before `firstboot`, `sysupgrade -n`, repartitioning or deleting `/etc/config`, state exactly what is lost and get explicit confirmation. |
+| **Show evidence** | Cite the sub-document you used (e.g. `05-ota.md` section 5.3) and prefer commands with expected output over prose. |
 
-**核心资源速查**：
+**Key resources**:
 
-| 资源 | URL | 用途 |
+| Resource | URL | Purpose |
 | --- | --- | --- |
-| 固件发布页 | `https://github.com/MinimaxFlora/ZeroWrt/releases/tag/X86_64` | 镜像、sha256sums、ota.json |
-| 下载站 | `https://ota.tatalvpai.vip/` | 国内镜像，同内容 |
-| OTA 索引 | `https://ota.tatalvpai.vip/ota.json` | 设备键 → 镜像的映射 |
-| 插件源 | `https://opkg.tatalvpai.vip/` | apk 插件包 |
-| kmods 源 | `https://kmod.tatalvpai.vip/` | 与内核版本绑定的内核模块 |
-| 仓库文档 | `https://github.com/MinimaxFlora/ZeroWrt/tree/openwrt-25.12/docs` | 构建、内核、OTA、kmods 的实现细节 |
-| luci-app-ota | `https://github.com/MinimaxFlora/luci-app-ota` | OTA 插件源码与 CLI |
+| Releases | `https://github.com/MinimaxFlora/ZeroWrt/releases/tag/X86_64` | images, sha256sums, ota.json |
+| Download site | `https://ota.tatalvpai.vip/` | same files, faster in some regions |
+| OTA index | `https://ota.tatalvpai.vip/ota.json` | device key to image mapping |
+| Plugin feed | `https://opkg.tatalvpai.vip/` | apk plugin packages |
+| kmods feed | `https://kmod.tatalvpai.vip/` | kernel modules bound to the exact kernel |
+| Repository docs | `https://github.com/MinimaxFlora/ZeroWrt/tree/openwrt-25.12/docs` | build, kernel, OTA and kmods internals |
+| luci-app-ota | `https://github.com/MinimaxFlora/luci-app-ota` | OTA plugin source and CLI |
 
 ---
 
-## 文档路由表
+## Routing table
 
-> 先按「用户问题类型」定位子文档，只读命中的 1~2 篇。
-> **本地 agent**（Claude Code / Cursor / Copilot / DSH）：读安装目录里的 `zerowrt-user-guide/NN-*.md`。
-> **在线 AI**（ChatGPT / Claude 网页版等无文件访问）：用 WebFetch 抓 `raw` 列里的 URL；抓不到就请用户只粘贴那一篇。
+> Pick the sub-document by question type and read only that one (or two).
+> **Local agents** (Claude Code / Cursor / Copilot / DSH): read `zerowrt-user-guide/NN-*.md` from the
+> installed skill directory or from `skills/zerowrt-user-guide/` in the repository.
+> **Online agents** without file access: fetch the raw URL
+> `https://raw.githubusercontent.com/MinimaxFlora/ZeroWrt/openwrt-25.12/skills/zerowrt-user-guide/NN-xxx.md`;
+> if that fails, ask the user to paste just that one file.
 
-| 用户问题类型 | 子文档 | 内容 |
+| Question type | Sub-document | Content |
 | --- | --- | --- |
-| 这固件是什么 / 由什么组成 / 目录结构 | `01-architecture.md` | 系统组成、关键目录、OTA 与两个源的关系 |
-| 怎么下载、校验、写盘、第一次启动 | `02-install.md` | 选镜像（EFI/BIOS、squashfs/ext4）、sha256 校验、dd/Rufus、启动 |
-| 刚刷完怎么配置 | `03-first-boot.md` | 登录、改密码、改 LAN、扩容、时区、主题 |
-| LuCI 里每个菜单是干什么的 | `04-luci.md` | 菜单地图与逐项说明 |
-| 在线升级 / 检查更新 / 升级失败 | `05-ota.md` | OTA 原理、检查与刷写、保留配置、常见报错 |
-| 装插件 / 装软件包 / 源怎么配 | `06-packages.md` | apk 用法、`distfeeds.list`、两个自建源、搜索与卸载 |
-| 装 kmod / 提示内核不匹配 | `07-kmods.md` | 内核与 kmod 的对应关系、kmods 源、排错 |
-| 改 IP / DHCP / 端口转发 / DDNS | `08-network.md` | 接口、DHCP、防火墙、端口转发、DDNS |
-| 出问题了怎么查 | `09-diagnostics.md` | 版本与构建信息、日志、源连通性、备份恢复 |
-| 知识库没覆盖的问题 | `99-out-of-scope.md` | 该去哪查、禁止猜测 |
+| What is this firmware / what is it made of / where do things live | `01-architecture.md` | components, key paths, how OTA and the two feeds relate |
+| Download, verify, write to disk, first boot | `02-install.md` | image choice (EFI/BIOS, squashfs/ext4), sha256, dd/Rufus, boot |
+| What to do right after flashing | `03-first-boot.md` | login, password, LAN address, disk expansion, timezone, theme |
+| What each LuCI menu does | `04-luci.md` | menu map and page-by-page description |
+| Online update / check for updates / update failures | `05-ota.md` | how OTA works, check and flash, keeping settings, error table |
+| Installing plugins or packages / configuring feeds | `06-packages.md` | apk usage, `distfeeds.list`, the two self-hosted feeds, search and removal |
+| Installing kmods / kernel mismatch | `07-kmods.md` | kernel-to-kmod binding, the kmods feed, troubleshooting |
+| IP, DHCP, port forwarding, DDNS | `08-network.md` | interfaces, DHCP, firewall, port forward, DDNS |
+| Something is broken, how do I diagnose it | `09-diagnostics.md` | version and build info, logs, feed reachability, backup and restore |
+| Not covered by this knowledge base | `99-out-of-scope.md` | where to look, never guess |
 
 ---
 
-## 不同 agent 如何加载子文档
+## How each agent loads the sub-documents
 
-| 类别 | 代表 agent | 加载方式 |
+| Kind | Agents | How they load |
 | --- | --- | --- |
-| 本地/CLI（技能目录） | Claude Code / Cursor / Windsurf / Roo / Continue / Kiro / Trae / DSH | 自动发现本目录 → 读 `SKILL.md` → 按需读 `NN-*.md`；安装路径见下面「安装」 |
-| 本地/CLI（规则文件） | Codex CLI / OpenCode / Gemini CLI | 读 `AGENTS.md` / `CLAUDE.md` 定位；无自动发现时让 AI 显式读 `SKILL.md`，再按相对路径读子文档 |
-| VS Code Copilot | GitHub Copilot | 自动发现 `skills/<name>/SKILL.md`（本仓库即此路径） |
-| 网页/在线 | ChatGPT / Claude 网页版 | WebFetch 抓 `https://raw.githubusercontent.com/MinimaxFlora/ZeroWrt/openwrt-25.12/skills/zerowrt-user-guide/NN-xxx.md`；抓不到就请用户粘贴该篇 |
+| Local CLI with a skills directory | Claude Code / Cursor / Windsurf / Roo / Continue / Kiro / Trae / DSH | auto-discovers this directory, reads `SKILL.md`, then the matching `NN-*.md`; install path below |
+| Local CLI driven by a rules file | Codex CLI / OpenCode / Gemini CLI | reads `AGENTS.md` / `CLAUDE.md`; if there is no auto-discovery, tell the model to read `SKILL.md` explicitly, then the sub-documents by relative path |
+| VS Code Copilot | GitHub Copilot | discovers `skills/<name>/SKILL.md` in this repository |
+| Web / chat | ChatGPT / Claude web | fetch the raw URL from the routing table; if it cannot fetch, ask the user to paste that file |
 
-## 安装（一条命令，不用克隆仓库）
+## Install (one command, no repository clone)
 
-用 [`skills`](https://github.com/vercel-labs/skills) CLI：
+Use the [`skills`](https://github.com/vercel-labs/skills) CLI:
 
 ```sh
-# 先列出仓库里有哪些技能，再按提示选
+# list the skills in this repository, then pick
 npx skills add MinimaxFlora/ZeroWrt -g
 
-# 直接装指定技能到指定 agent
+# install one skill for one agent
 npx skills add MinimaxFlora/ZeroWrt --skill zerowrt-user-guide -a claude-code
 npx skills add MinimaxFlora/ZeroWrt --skill flash-firmware -a codex
 
-# 两个技能装到所有已支持的 agent
+# install both skills for every supported agent
 npx skills add MinimaxFlora/ZeroWrt --all
 ```
 
-`-g` 表示装到用户目录（所有项目可用），不加则装到当前项目。
-支持 OpenCode / Claude Code / Codex / Cursor 等 80 多个 agent（`npx skills add --help` 查看）。
+`-g` installs into the user directory (available in every project); without it the skills go into the
+current project. The CLI supports 80+ agents (`npx skills add --help`).
 
-不想用 npx 时，手工复制也行：
+Prefer a manual copy?
 
 ```sh
 git clone --depth 1 --filter=blob:none --sparse https://github.com/MinimaxFlora/ZeroWrt /tmp/zw
@@ -128,11 +133,12 @@ cd /tmp/zw && git sparse-checkout set skills
 mkdir -p ~/.claude/skills && cp -r skills/* ~/.claude/skills/
 ```
 
-两个技能互不依赖，可以只装一个。装完重启 agent 生效。
+The two skills are independent — installing only one is fine. Restart the agent after installing.
 
-## 子文档编号规则
+## Numbering rules for sub-documents
 
-- 文件名 `NN-主题.md`，`NN` 唯一递增；文件内小节写成 `NN.M`、`NN.M.K`，按出现顺序连续编号
-- 新增文件时编号接续，并同步更新上面的「文档路由表」
-- 引用一律写 `` `文件名` §章节号 ``，例如 `` `05-ota.md` §5.3 ``
-- 单篇超过 ~250 行就按小节拆分，保持同主题相邻
+- File names are `NN-topic.md`, where `NN` is a unique increasing number; sections inside are written
+  as `NN.M` and `NN.M.K`, numbered in order with no gaps
+- A new file takes the next number and the routing table above must be updated in the same change
+- References are always `` `file.md` section M.N ``, for example `` `05-ota.md` section 5.3 ``
+- Split a file once it passes roughly 250 lines, keeping related topics adjacent

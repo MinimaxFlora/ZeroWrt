@@ -1,8 +1,8 @@
-## 诊断与恢复
+## Diagnostics and recovery
 
-> **用途**：回答「怎么查状态、怎么备份、怎么恢复出厂、怎么手工刷」。
+> **Purpose**: answer "how do I check the state, back up, factory reset, flash by hand".
 
-### 09.1 一条命令取全部事实
+### 09.1 One command that collects every fact
 
 ```sh
 {
@@ -17,20 +17,20 @@
 } 2>&1
 ```
 
-用户在群里问问题时，先让他跑这段并把输出贴上来，比来回猜快得多。
+When a user reports a problem, ask for this output first — it saves several rounds of guessing.
 
-### 09.2 日志
+### 09.2 Logs
 
 ```sh
-logread | tail -50              # 系统日志
-logread -e ota                  # OTA 相关
-logread -e apk                  # 包管理相关
-dmesg | tail -50                # 内核日志
+logread | tail -50              # system log
+logread -e ota                  # OTA related
+logread -e apk                  # package manager related
+dmesg | tail -50                # kernel log
 ```
 
-LuCI：**状态 → 系统日志** / **内核日志**。
+LuCI: **Status -> System Log** and **Kernel Log**.
 
-### 09.3 源连通性
+### 09.3 Feed reachability
 
 ```sh
 curl -sI https://ota.tatalvpai.vip/ota.json | head -3
@@ -39,53 +39,55 @@ curl -sI https://kmod.tatalvpai.vip/ | head -3
 apk update
 ```
 
-三个都 200 且 `apk update` 无签名错误，说明源正常。
+Three 200s and an `apk update` without a signature error means the feeds are healthy.
 
-### 09.4 备份与恢复
+### 09.4 Backup and restore
 
 ```sh
-# 备份（默认包含 /etc/config 和 sysupgrade 的保留列表）
+# back up (includes /etc/config and the sysupgrade keep list)
 sysupgrade -b /tmp/backup.tar.gz
-# 恢复
+# restore
 sysupgrade -r /tmp/backup.tar.gz
 ```
 
-备份文件在 `/tmp`，重启就没了，记得拷出来。LuCI：**系统 → 备份/刷机**。
+The archive lands in `/tmp`, which is lost on reboot — copy it off the box. LuCI:
+**System -> Backup / Flash Firmware**.
 
-### 09.5 恢复出厂
+### 09.5 Factory reset
 
-⚠️ 会清空所有配置（squashfs 镜像的 overlay 被擦除）。
+WARNING: every setting is lost (the overlay of a squashfs image is wiped).
 
 ```sh
 firstboot -y && reboot
 ```
 
-LuCI：**系统 → 备份/刷机 → 执行重置**。ext4 镜像没有 overlay 可重置，只能重刷镜像。
+LuCI: **System -> Backup / Flash Firmware -> Perform reset**. ext4 images have no overlay to reset —
+re-flash the image instead.
 
-### 09.6 手工刷固件
+### 09.6 Flashing by hand
 
-**系统 → 备份/刷机 → 刷写新固件**，或在设备上：
+**System -> Backup / Flash Firmware -> Flash new firmware image**, or on the box:
 
 ```sh
-sysupgrade -v /tmp/zerowrt-*.img.gz     # 保留配置
-sysupgrade -n /tmp/zerowrt-*.img.gz     # 清空配置
+sysupgrade -v /tmp/zerowrt-*.img.gz     # keep settings
+sysupgrade -n /tmp/zerowrt-*.img.gz     # wipe settings
 ```
 
-刷之前 `sha256sum` 对一下，刷错文件可能起不来。
+Compare the `sha256sum` first; the wrong file can leave the box unbootable.
 
-### 09.7 起不来怎么救
+### 09.7 Recovery
 
-| 情况 | 办法 |
+| Situation | Action |
 | --- | --- |
-| 能进 LuCI | 用 OTA 或「刷写新固件」重刷 |
-| 能 SSH 但 LuCI 坏 | `sysupgrade -v <镜像>` 重刷 |
-| 完全进不去 | 拆盘用另一台机器写镜像，或用 U 盘启动后 `dd` 回去 |
-| ext4 镜像系统损坏 | 只能重写镜像，数据无法保住 |
+| LuCI reachable | re-flash with OTA or the flash page |
+| SSH works, LuCI broken | `sysupgrade -v <image>` |
+| Nothing answers | pull the disk, write the image from another machine, or boot a USB stick and `dd` it back |
+| ext4 image with a broken system | only a re-write helps; data is not recoverable |
 
-### 09.8 反馈问题时带上
+### 09.8 What to include in a bug report
 
-- 版本：`grep VERSION= /etc/os-release`
-- 构建时间：`cat /etc/ota/build.json`
-- 现象：哪个页面、点了什么、报什么错（原文）
-- 相关日志：`logread -e <关键词>`
-- 09.1 那段输出
+- version: `grep VERSION= /etc/os-release`
+- build time: `cat /etc/ota/build.json`
+- symptom: which page, what was clicked, the exact error text
+- related log: `logread -e <keyword>`
+- the output of 09.1

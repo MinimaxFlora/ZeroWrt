@@ -1,18 +1,19 @@
-## 网络配置
+## Network configuration
 
-> **用途**：回答「怎么改 IP、怎么开端口、怎么做 DDNS、DNS 怎么设」。这里只讲固件自带的网络功能，
-> 代理插件（PassWall / nikki 等）属于各自插件的范围。
+> **Purpose**: answer "how do I change the IP, open a port, set up DDNS, configure DNS". Only the
+> firmware's own networking is covered here; proxy plugins (PassWall, nikki, ...) belong to their own
+> documentation.
 
-### 08.1 接口
+### 08.1 Interfaces
 
-LuCI：**网络 → 接口**
+LuCI: **Network -> Interfaces**
 
-| 接口 | 作用 |
+| Interface | Purpose |
 | --- | --- |
-| LAN | 内网，默认 `10.0.0.1/24`，开 DHCP |
-| WAN | 外网，DHCP / PPPoE / 静态 |
+| LAN | internal network, default `10.0.0.1/24`, runs DHCP |
+| WAN | uplink, DHCP / PPPoE / static |
 
-命令行改 LAN：
+Changing LAN from the CLI:
 
 ```sh
 uci set network.lan.ipaddr='192.168.1.1'
@@ -21,9 +22,9 @@ uci commit network
 /etc/init.d/network restart
 ```
 
-### 08.2 DHCP 服务
+### 08.2 DHCP server
 
-LuCI：**网络 → DHCP/DNS**
+LuCI: **Network -> DHCP/DNS**
 
 ```sh
 uci set dhcp.lan.start='100'
@@ -33,11 +34,11 @@ uci commit dhcp
 /etc/init.d/dnsmasq restart
 ```
 
-静态租约：**网络 → DHCP/DNS → 静态地址**，或在 `/etc/config/dhcp` 加 `config host`。
+Static leases: **Network -> DHCP/DNS -> Static Leases**, or a `config host` block in `/etc/config/dhcp`.
 
-### 08.3 端口转发
+### 08.3 Port forwarding
 
-LuCI：**网络 → 防火墙 → 端口转发**
+LuCI: **Network -> Firewall -> Port Forwards**
 
 ```sh
 uci add firewall redirect
@@ -54,11 +55,11 @@ uci commit firewall
 
 ### 08.4 DNS
 
-- 上游 DNS：**网络 → DHCP/DNS → 转发**，或 `/etc/config/dhcp` 的 `list server`
-- 自定义 hosts：**网络 → 主机名**
-- 用了 mosdns / smartdns 插件时，53 端口会被它们接管，改 DNS 要在插件页面里改
+- Upstream DNS: **Network -> DHCP/DNS -> Forwarders**, or the `list server` entries in `/etc/config/dhcp`
+- Custom hosts: **Network -> Hostnames**
+- When mosdns or smartdns is installed it takes over port 53; configure DNS in the plugin page instead
 
-测 DNS：
+Test DNS:
 
 ```sh
 nslookup www.baidu.com 127.0.0.1
@@ -67,23 +68,24 @@ cat /etc/resolv.conf
 
 ### 08.5 DDNS
 
-LuCI：**服务 → 动态 DNS**，支持 Cloudflare / GoDaddy / FreeDNS 等。
-关键三项：域名、用户名/API Token、要同步的接口（一般 `wan`）。
+LuCI: **Services -> Dynamic DNS**, supporting Cloudflare / GoDaddy / FreeDNS and more.
+Three fields matter: the domain, the API token or user name, and the interface to track (usually `wan`).
 
 ### 08.6 IPv6
 
-LuCI：**网络 → 接口 → LAN → DHCP 服务器 → IPv6 设置**。
-不需要 IPv6 时直接在 WAN 关掉，避免部分代理插件出现双栈问题。
+LuCI: **Network -> Interfaces -> LAN -> DHCP Server -> IPv6 Settings**.
+If you do not need IPv6, disable it on WAN to avoid dual-stack issues with some proxy plugins.
 
-### 08.7 网络排查顺序
+### 08.7 Network diagnosis order
 
-| 步骤 | 命令 | 看什么 |
+| Step | Command | What to look at |
 | --- | --- | --- |
-| 1 | `ip a` | 接口有没有 IP，`br-lan` 是否 up |
-| 2 | `ip route` | 默认路由是否指向 WAN |
-| 3 | `ping 223.5.5.5` | 三层通不通 |
-| 4 | `nslookup baidu.com 127.0.0.1` | DNS 通不通 |
-| 5 | `curl -I https://www.baidu.com` | 应用层通不通 |
-| 6 | `nft list ruleset \| head -50` | 防火墙有没有异常规则 |
+| 1 | `ip a` | does the interface have an address, is `br-lan` up |
+| 2 | `ip route` | is the default route pointing at WAN |
+| 3 | `ping 223.5.5.5` | does layer 3 work |
+| 4 | `nslookup baidu.com 127.0.0.1` | does DNS work |
+| 5 | `curl -I https://www.baidu.com` | does the application layer work |
+| 6 | `nft list ruleset \| head -50` | any unexpected firewall rules |
 
-代理插件开着时，第 3、5 步的结果可能受分流规则影响——排查前先在插件页面停用，再测一次。
+With a proxy plugin enabled, steps 3 and 5 can be affected by routing rules — stop the plugin first and
+test again before blaming the network.

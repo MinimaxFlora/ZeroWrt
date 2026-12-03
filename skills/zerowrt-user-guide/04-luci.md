@@ -1,52 +1,52 @@
-## LuCI 菜单地图
+## LuCI menu map
 
-> **用途**：回答「某个设置在哪个页面」，以及每个页面大致负责什么。
+> **Purpose**: answer "which page holds this setting" and what each page is responsible for.
 
-| 菜单 | 主要功能 |
+| Menu | Main purpose |
 | --- | --- |
-| **状态 → 概况** | 系统信息、内存、DHCP 租约、无线（如有） |
-| **状态 → 防火墙** | 当前规则、连接跟踪、端口转发生效情况 |
-| **状态 → 路由表 / 系统日志 / 内核日志** | 网络路径与日志 |
-| **系统 → 系统** | 主机名、时区、语言、日志级别、NTP |
-| **系统 → 管理权** | root 密码、SSH 访问、LuCI 访问控制 |
-| **系统 → 软件包** | 搜索 / 安装 / 卸载（apk），显示源与版本 |
-| **系统 → 启动项** | 服务自启、进程管理 |
-| **系统 → 计划任务** | cron |
-| **系统 → 挂载点** | 挂载磁盘、swap |
-| **系统 → DiskMan** | 磁盘分区、扩容、格式化（第三方插件） |
-| **系统 → 备份/刷机** | 配置备份、恢复、恢复出厂、手工刷固件 |
-| **系统 → OTA Firmware Update** | 在线升级（本固件特有），见 `05-ota.md` |
-| **网络 → 接口** | LAN/WAN、PPPoE、DHCP、IPv6 |
-| **网络 → DHCP/DNS** | DHCP 地址池、静态租约、上游 DNS、hosts |
-| **网络 → 主机名** | 静态 DNS 记录 |
-| **网络 → 防火墙** | 区域、转发、端口转发、NAT、流量规则 |
-| **网络 → 诊断** | ping / traceroute / nslookup |
-| **服务 → PassWall / nikki / mosdns / Lucky / frpc / DDNS** | 各插件自己的页面 |
-| **服务 → ttyd** | 网页终端（局域网内免登录） |
+| **Status -> Overview** | system info, memory, DHCP leases, wireless (if any) |
+| **Status -> Firewall** | active rules, connection tracking, whether a port forward took effect |
+| **Status -> Routes / System log / Kernel log** | network paths and logs |
+| **System -> System** | hostname, timezone, language, log level, NTP |
+| **System -> Administration** | root password, SSH access, LuCI access control |
+| **System -> Software** | search / install / remove packages (apk), shows feeds and versions |
+| **System -> Startup** | service autostart, running processes |
+| **System -> Scheduled Tasks** | cron |
+| **System -> Mount Points** | mount disks, swap |
+| **System -> DiskMan** | partition and expand disks (bundled plugin) |
+| **System -> Backup / Flash Firmware** | config backup, restore, factory reset, manual flash |
+| **System -> OTA Firmware Update** | online update (specific to this firmware), see `05-ota.md` |
+| **Network -> Interfaces** | LAN/WAN, PPPoE, DHCP, IPv6 |
+| **Network -> DHCP/DNS** | DHCP pool, static leases, upstream DNS, hosts |
+| **Network -> Hostnames** | static DNS records |
+| **Network -> Firewall** | zones, forwarding, port forwards, NAT, traffic rules |
+| **Network -> Diagnostics** | ping / traceroute / nslookup |
+| **Services -> PassWall / nikki / mosdns / Lucky / frpc / DDNS** | each plugin's own page |
+| **Services -> ttyd** | web terminal (no login prompt on the LAN) |
 
-## 常用页面直达 URL
+## Direct URLs
 
-登录后可以直接改地址栏：
+Once logged in you can edit the address bar:
 
-| 页面 | URL |
+| Page | URL |
 | --- | --- |
-| OTA 在线升级 | `http://10.0.0.1/cgi-bin/luci/admin/system/ota` |
-| OTA 配置 | `http://10.0.0.1/cgi-bin/luci/admin/system/ota/configuration` |
-| 软件包 | `http://10.0.0.1/cgi-bin/luci/admin/system/package-manager` |
-| 防火墙 | `http://10.0.0.1/cgi-bin/luci/admin/network/firewall` |
-| 备份/刷机 | `http://10.0.0.1/cgi-bin/luci/admin/system/flash` |
-| ttyd 终端 | `http://10.0.0.1/cgi-bin/luci/admin/services/ttyd` |
+| OTA update | `http://10.0.0.1/cgi-bin/luci/admin/system/ota` |
+| OTA configuration | `http://10.0.0.1/cgi-bin/luci/admin/system/ota/configuration` |
+| Software | `http://10.0.0.1/cgi-bin/luci/admin/system/package-manager` |
+| Firewall | `http://10.0.0.1/cgi-bin/luci/admin/network/firewall` |
+| Backup / flash | `http://10.0.0.1/cgi-bin/luci/admin/system/flash` |
+| ttyd terminal | `http://10.0.0.1/cgi-bin/luci/admin/services/ttyd` |
 
-## 页面和命令的对应
+## Page to command mapping
 
-| 页面操作 | 底层命令 | 配置文件 |
+| UI action | Underlying command | Config file |
 | --- | --- | --- |
-| 改 LAN | `uci set network.lan.*` | `/etc/config/network` |
-| 端口转发 | `uci add firewall redirect` | `/etc/config/firewall` |
-| 装软件包 | `apk add` | `/etc/apk/world` |
-| 在线升级 | `ota check / download / apply` | `/etc/config/ota`、`/etc/ota/build.json` |
-| 备份配置 | `sysupgrade -b` | — |
-| 恢复出厂 | `firstboot` | 清空 `/overlay` |
+| change LAN | `uci set network.lan.*` | `/etc/config/network` |
+| port forward | `uci add firewall redirect` | `/etc/config/firewall` |
+| install a package | `apk add` | `/etc/apk/world` |
+| online update | `ota check / download / apply` | `/etc/config/ota`, `/etc/ota/build.json` |
+| back up config | `sysupgrade -b` | — |
+| factory reset | `firstboot` | wipes `/overlay` |
 
-> LuCI 里改了不生效，多半是没点「保存并应用」。命令行 `uci commit` 之后记得 reload 对应服务，
-> 例如 `/etc/init.d/network restart`、`/etc/init.d/firewall reload`。
+> A change that does not take effect is usually a missing "Save & Apply". After `uci commit`, reload
+> the service too: `/etc/init.d/network restart`, `/etc/init.d/firewall reload`.

@@ -1,77 +1,80 @@
-## 内核模块（kmod）
+## Kernel modules (kmods)
 
-> **用途**：回答「怎么装 kmod、为什么提示内核不匹配、kmods 源是什么」。这是自编译固件最容易踩的坑。
+> **Purpose**: answer "how do I install a kmod, why does it report a kernel mismatch, what is the
+> kmods feed". This is the easiest trap on a self-built firmware.
 
-### 07.1 为什么 kmod 必须匹配内核
+### 07.1 Why a kmod must match the kernel
 
-Linux 内核模块和内核是**严格绑定**的：同一个模块，换个内核版本或换个编译选项（vermagic 变化），
-加载就会报 `invalid module format`。OpenWrt 的 kmod 包因此带着精确的版本号。
+Linux kernel modules are bound to the exact kernel build: the same module compiled for a different
+version or different options (a different vermagic) fails to load with `invalid module format`.
+OpenWrt therefore stamps every kmod package with the precise version.
 
-ZeroWrt 的内核版本形如：
+ZeroWrt kernel versions look like this:
 
 ```
 6.12.112~946ca38f89a6f46ad5abc7df4327b90d-r1
-└─ 内核版本 ─┘└──── vermagic（编译指纹）────┘└发布号┘
+└─ kernel ─┘└──────── vermagic (build fingerprint) ────┘└release┘
 ```
 
-固件里 `grep '^kernel=' /etc/apk/world` 得到的就是这一串，官方 targets 源的 kmod 一定对不上，
-所以固件自带一份与之对应的 kmods 源。
+`grep '^kernel=' /etc/apk/world` prints exactly that string. The official `targets` feed can never match
+it, which is why the firmware ships its own kmods feed.
 
-### 07.2 kmods 源怎么对应
+### 07.2 How the kmods feed maps to the kernel
 
-`distfeeds.list` 里那行：
+The line in `distfeeds.list`:
 
 ```
 https://kmod.tatalvpai.vip/25.12/targets/x86/64/6.12.112~946ca38f...-r1/packages.adb
-                                            └──── 与 kernel 包版本完全一致 ────┘
+                                            └──── identical to the kernel package version ────┘
 ```
 
-中间那段目录名就是内核版本。换内核 = 换目录，旧源的 kmod 全部失效。
+The directory name is the kernel version. Change the kernel and the directory changes; old sources stop
+working.
 
-### 07.3 安装 kmod
+### 07.3 Installing a kmod
 
 ```sh
-grep '^kernel=' /etc/apk/world              # 先确认本机内核
+grep '^kernel=' /etc/apk/world              # confirm the local kernel
 apk update
-apk search kmod-tcp-bbr                     # 搜索
-apk add kmod-tcp-bbr                        # 安装
+apk search kmod-tcp-bbr                     # search
+apk add kmod-tcp-bbr                        # install
 ```
 
-装完通常要加载模块：
+Usually the module must be loaded afterwards:
 
 ```sh
 modprobe tcp_bbr
 lsmod | grep bbr
 ```
 
-持久化在 `/etc/modules.d/`（或由包自带的启动脚本处理）。
+Persistence is handled through `/etc/modules.d/` or the package's own init script.
 
-### 07.4 排错
+### 07.4 Troubleshooting
 
-| 现象 | 原因 | 处理 |
+| Symptom | Cause | Fix |
 | --- | --- | --- |
-| `apk add kmod-xxx` 找不到包 | 源里的内核目录与本机不一致 | `grep '^kernel=' /etc/apk/world` 必须等于 URL 里的目录名；不一致说明固件和源不配套 |
-| `invalid module format` | 模块不是这个内核编的 | 同上；不要混用别的固件的 kmod |
-| 源 404 | 新构建替换了目录，旧目录被删除 | 升级固件到对应版本，或等新构建 |
-| `modprobe: module not found` | 包装了但没加载 | 检查 `/etc/modules.d/`，手动 `modprobe` |
-| `apk update` 报找不到 kmods 索引 | 源不可达 | `curl -sI <URL>` 测连通性，换网络或用镜像 |
+| `apk add kmod-xxx` cannot find the package | the feed's kernel directory does not match this box | `grep '^kernel=' /etc/apk/world` must equal the directory in the URL; a mismatch means firmware and feed disagree |
+| `invalid module format` | the module was built for another kernel | same as above; never mix kmods from another firmware |
+| feed returns 404 | a newer build replaced the directory and the old one was removed | upgrade the firmware to the matching build |
+| `modprobe: module not found` | installed but not loaded | check `/etc/modules.d/`, load it manually |
+| `apk update` cannot find the kmods index | the feed is unreachable | `curl -sI <URL>` to test connectivity |
 
-### 07.5 判断固件与源是否配套
+### 07.5 Check that firmware and feed agree
 
 ```sh
-# 本机内核
+# local kernel
 grep '^kernel=' /etc/apk/world
 
-# 源里的目录
+# directory used by the feed
 grep -o 'targets/x86/64/[^/]*' /etc/apk/repositories.d/distfeeds.list
 
-# 两者必须一致
+# both must be identical
 ```
 
-不一致通常是：用旧固件配新源，或者手工改过 `distfeeds.list`。
+A mismatch usually means old firmware with a new feed, or a hand-edited `distfeeds.list`.
 
-### 07.6 自己编的内核也能装 kmod
+### 07.6 Self-built kernels work too
 
-ZeroWrt 每次构建都会把本次的 kmod 目录发布成 `kmod-snapshot` 并同步到站点，
-所以用官方构建的固件、以及按仓库文档自己编译的固件，都能从对应目录安装 kmod。
-机制见仓库文档 `docs/kmods.md`。
+Every ZeroWrt build publishes its kmod directory as the `kmod-snapshot` release and syncs it to the
+site, so both official builds and builds made with the repository instructions can install kmods from
+the matching directory. The mechanism is described in the repository document `docs/kmods.md`.

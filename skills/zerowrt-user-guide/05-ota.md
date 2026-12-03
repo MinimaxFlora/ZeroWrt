@@ -1,50 +1,51 @@
-## 在线升级（OTA）
+## Online update (OTA)
 
-> **用途**：回答「有没有新版本、怎么升级、升级失败怎么办」。这是本固件最常用的功能。
+> **Purpose**: answer "is there a new version, how do I update, why did the update fail". This is the
+> most used feature of the firmware.
 
-### 05.1 原理
+### 05.1 How it works
 
 ```
-设备 /etc/ota/build.json          OTA 索引 https://ota.tatalvpai.vip/ota.json
+device /etc/ota/build.json          OTA index https://ota.tatalvpai.vip/ota.json
   device  = x86_64       ──┐
-  build_date = 1796277443 ──┤  按候选键匹配，取 build_date 最新的一条
-                            └─►  比较 build_date → 是否需要更新
+  build_date = 1796277443 ──┤  match candidate keys, take the newest build_date
+                            └─►  compare build_date -> is an update needed?
                                         │
-                                   下载镜像 → 校验 SHA256 → sysupgrade -T 预检
+                                   download image -> verify SHA256 -> sysupgrade -T pre-check
                                         │
-                                   保留配置刷写 → 自动重启
+                                   flash keeping settings -> automatic reboot
 ```
 
-设备键由 `device` + 引导变体组成：`x86_64+efi` 或 `x86_64+bios`。索引里没有这两个键，页面就会报
-「索引中没有适用于此设备的固件」。
+The device key is `device` plus the boot variant: `x86_64+efi` or `x86_64+bios`. If the index has
+neither, the page reports "no firmware for this device in the index".
 
-### 05.2 图形界面
+### 05.2 Web UI
 
-**系统 → OTA Firmware Update**
+**System -> OTA Firmware Update**
 
-1. 点「检查」→ 显示远端版本、构建时间、大小
-2. 有新版本时点「下载」
-3. 下载完点「开始安装」，默认保留配置
-4. 设备自动重启，页面会自己重连
+1. Press *Check* — the remote version, build time and size are shown
+2. When an update exists, press *Download*
+3. After the download press *Start installation*; settings are kept by default
+4. The device reboots and the page reconnects by itself
 
-### 05.3 命令行
+### 05.3 Command line
 
 ```sh
-ota info              # 本机版本、构建时间、设备键、上次检查结果
-ota check             # 拉索引并比较，关注 matched_key / newer
-ota download          # 后台下载
-ota status            # JSON 进度：state / received / total
-ota apply --keep 1    # 安装并保留配置（--keep 0 则清空配置）
-ota cancel            # 取消下载
+ota info              # local version, build time, device key, last check result
+ota check             # fetch the index and compare; watch matched_key and newer
+ota download          # download in the background
+ota status            # JSON progress: state / received / total
+ota apply --keep 1    # install keeping settings (--keep 0 wipes them)
+ota cancel            # cancel the download
 ```
 
-`ota apply` 约 1 秒内就会返回，真正刷写在后台跑；随后设备重启，SSH 断开是**正常现象**，
-不是失败。
+`ota apply` returns in about a second; the flash runs in the background and the SSH session drops when
+the box reboots. **That drop is expected, not a failure.**
 
-### 05.4 索引地址与加速
+### 05.4 Index URL and accelerator
 
-默认索引 `https://ota.tatalvpai.vip/ota.json`，默认下载加速 `https://gh-proxy.tatalvpai.vip`。
-改它们：
+Default index `https://ota.tatalvpai.vip/ota.json`, default download accelerator
+`https://gh-proxy.tatalvpai.vip`. Changing them:
 
 ```sh
 uci set ota.@ota[0].api_url='https://ota.tatalvpai.vip/ota.json'
@@ -52,27 +53,28 @@ uci set ota.@ota[0].download_proxy='https://gh-proxy.tatalvpai.vip'
 uci commit ota
 ```
 
-也可以手动指定设备键（索引缺键时的临时办法）：
+You can also pin the device key manually when the index lacks an entry:
 
 ```sh
 uci set ota.@ota[0].device='x86_64'
 uci commit ota
 ```
 
-### 05.5 报错对照表
+### 05.5 Error table
 
-| 现象 | 原因 | 处理 |
+| Symptom | Cause | Fix |
 | --- | --- | --- |
-| 页面全是「—」，提示「OTA 后台没有响应」 | `/usr/bin/ota` 没有执行权限（旧镜像 644） | `chmod 755 /usr/bin/ota`，再 `ota info` 验一下；这是固件构建的 bug，应反馈 |
-| 「索引中没有适用于此设备的固件」 | 设备键在索引里不存在 | 看页面上的 Device key，对照 <https://ota.tatalvpai.vip/ota.json>；等索引刷新或手动指定 `device` |
-| `newer: false` 但确实有新构建 | 命中了旧条目，或索引还没刷新 | 编译完成后索引要几分钟才更新；再查一次，见 `09-diagnostics.md` |
-| 下载卡住 / 很慢 | GitHub 线路 | 换 `download_proxy`，或直接从下载站下镜像手工刷 |
-| 点「开始安装」报错但设备重启后确实升级了 | 旧版插件刷写时阻塞了调用 | 等重启完成；新版已改为后台执行 |
-| 升级后设置丢了 | 用了 `--keep 0` / `sysupgrade -n` | 用备份恢复，或重新配置；下次用 `--keep 1` |
-| 升级后装不上插件 | 源没刷新 | `apk update`，见 `06-packages.md` |
+| Every field shows an em dash and the page says "OTA backend not responding" | `/usr/bin/ota` is not executable (older images shipped it 0644) | `chmod 755 /usr/bin/ota`, then check `ota info`; report it as a firmware build bug |
+| "no firmware for this device in the index" | the device key is not published | compare the *Device key* on the page with <https://ota.tatalvpai.vip/ota.json>; wait for the index refresh or set `device` manually |
+| `newer: false` although a new build exists | a stale entry matched, or the index has not refreshed yet | the index lags a few minutes behind a build; check again, see `09-diagnostics.md` |
+| Download stalls or is very slow | GitHub routing | change `download_proxy`, or download the image from the mirror and flash manually |
+| Pressing *Start installation* errors but the box does upgrade | the older plugin blocked the call while sysupgrade ran | wait for the reboot; newer builds detach properly |
+| Settings are gone after the update | it was flashed with `--keep 0` / `sysupgrade -n` | restore a backup or reconfigure; use `--keep 1` next time |
+| Packages cannot be installed after the update | feeds were not refreshed | `apk update`, see `06-packages.md` |
 
-### 05.6 升级前建议
+### 05.6 Before you update
 
-1. 备份配置：**系统 → 备份/刷机 → 生成备份**，或 `sysupgrade -b /tmp/backup.tar.gz`
-2. 确认磁盘空间够（镜像约 260 MB，解压后更大）
-3. 尽量在空闲时段升级，升级期间不要断电
+1. Back up the config: **System -> Backup / Flash Firmware -> Generate archive**, or
+   `sysupgrade -b /tmp/backup.tar.gz`
+2. Make sure there is enough free space (the image is roughly 260 MB, more once extracted)
+3. Update when idle, and never cut power during the flash

@@ -101,36 +101,34 @@ disable-model-invocation: false
 | VS Code Copilot | GitHub Copilot | 自动发现 `skills/<name>/SKILL.md`（本仓库即此路径） |
 | 网页/在线 | ChatGPT / Claude 网页版 | WebFetch 抓 `https://raw.githubusercontent.com/MinimaxFlora/ZeroWrt/openwrt-25.12/skills/zerowrt-user-guide/NN-xxx.md`；抓不到就请用户粘贴该篇 |
 
-## 安装（复制粘贴即可用）
+## 安装（一条命令，不用克隆仓库）
 
-这个 skill 是**纯文本、零依赖**的：一个目录 + 若干 Markdown，不需要装任何包。
-
-```sh
-# 只取这两个 skill，不克隆整个仓库
-git clone --depth 1 --filter=blob:none --sparse \
-  https://github.com/MinimaxFlora/ZeroWrt /tmp/zw
-cd /tmp/zw
-git sparse-checkout set .github/skills
-```
+用 [`skills`](https://github.com/vercel-labs/skills) CLI：
 
 ```sh
-# Claude Code
-mkdir -p ~/.claude/skills
-cp -r skills/zerowrt-user-guide skills/flash-firmware ~/.claude/skills/
+# 先列出仓库里有哪些技能，再按提示选
+npx skills add MinimaxFlora/ZeroWrt -g
 
-# Codex CLI
-mkdir -p ~/.codex/skills
-cp -r skills/zerowrt-user-guide skills/flash-firmware ~/.codex/skills/
+# 直接装指定技能到指定 agent
+npx skills add MinimaxFlora/ZeroWrt --skill zerowrt-user-guide -a claude-code
+npx skills add MinimaxFlora/ZeroWrt --skill flash-firmware -a codex
 
-# DSH
-mkdir -p ~/.dsh/skills
-cp -r skills/zerowrt-user-guide skills/flash-firmware ~/.dsh/skills/
-
-# 其它支持 skills 目录的 agent：放到它的 skills/ 下即可
+# 两个技能装到所有已支持的 agent
+npx skills add MinimaxFlora/ZeroWrt --all
 ```
 
-装完重启 agent，说「我的 ZeroWrt 怎么升级」就会命中本 skill；说「帮我刷写 ZeroWrt」会命中
-`flash-firmware`。两个 skill 互不依赖，也可以只装其中一个。
+`-g` 表示装到用户目录（所有项目可用），不加则装到当前项目。
+支持 OpenCode / Claude Code / Codex / Cursor 等 80 多个 agent（`npx skills add --help` 查看）。
+
+不想用 npx 时，手工复制也行：
+
+```sh
+git clone --depth 1 --filter=blob:none --sparse https://github.com/MinimaxFlora/ZeroWrt /tmp/zw
+cd /tmp/zw && git sparse-checkout set skills
+mkdir -p ~/.claude/skills && cp -r skills/* ~/.claude/skills/
+```
+
+两个技能互不依赖，可以只装一个。装完重启 agent 生效。
 
 ## 子文档编号规则
 

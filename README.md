@@ -247,9 +247,11 @@ otherwise.
 
 ## ❓ FAQ
 
-<details><summary><b>Only EFI images?</b></summary>
+<details><summary><b>EFI or legacy BIOS?</b></summary>
 
-Yes. x86 builds only produce `combined-efi`; there is no legacy BIOS image. Boot it in UEFI mode.
+Both are published. Pick `*-squashfs-combined-efi.img.gz` for UEFI (recommended) or
+`*-squashfs-combined.img.gz` for legacy BIOS; `ext4-*` variants and rootfs-only images are there
+as well.
 </details>
 
 <details><summary><b>The disk is larger than the image?</b></summary>

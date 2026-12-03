@@ -240,9 +240,10 @@ gcc 16 需要 [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 
 ## ❓ 常见问题
 
-<details><summary><b>只有 EFI 镜像？</b></summary>
+<details><summary><b>用 EFI 还是传统 BIOS？</b></summary>
 
-对。x86 只出 `combined-efi`，Release 里没有传统 BIOS 镜像，请用 UEFI 启动。
+两种都有。UEFI 选 `*-squashfs-combined-efi.img.gz`（推荐），传统 BIOS 选
+`*-squashfs-combined.img.gz`；另外还有 `ext4-*` 变体和只有 rootfs 的镜像。
 </details>
 
 <details><summary><b>磁盘比镜像大？</b></summary>

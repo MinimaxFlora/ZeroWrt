@@ -158,6 +158,10 @@ echo "https://opkg.tatalvpai.vip/openwrt-25.12/$(cat /etc/apk/arch)/packages.adb
 
 `grep kernel /etc/apk/world` 得到的 `6.12.112~<vermagic>-r1` 就是目录名，所以地址一定能对上。
 
+> ⚠️ 这两行是按 **x86/64** 写死的：`default-settings` 只服务 x86_64 固件。如果以后要出
+> arm 固件，`sed -i '/targets/d'` 会把官方 targets 源删掉却换成不存在的 x86 路径，
+> 必须同时改成 `<target>/<subtarget>` 并让 `build.sh` 产出对应的 kmod 包。
+
 ## 6. 验证
 
 ```bash

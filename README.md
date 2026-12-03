@@ -1,10 +1,13 @@
 <div align="center">
 
-# ZeroWrt
+<p align="center">
+  <img src="docs/assets/banner.jpg" alt="ZeroWrt">
+</p>
 
-**OpenWrt 25.12 · GCC 14/15/16 · BBRv3 + LRNG kernel · built-in OTA**
-
-Fully automated **x86_64** firmware built by GitHub Actions. Flash once, update forever.
+<p align="center">
+  <b>OpenWrt 25.12 · GCC 14/15/16 · BBRv3 + LRNG kernel · built-in OTA</b><br>
+  Fully automated <b>x86_64</b> firmware built by GitHub Actions.
+</p>
 
 [![Build](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build-release.yml/badge.svg)](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build-release.yml)
 [![Release](https://img.shields.io/github/v/release/MinimaxFlora/ZeroWrt?label=release&color=blue)](https://github.com/MinimaxFlora/ZeroWrt/releases)

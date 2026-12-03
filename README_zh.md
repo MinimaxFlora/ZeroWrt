@@ -1,10 +1,13 @@
 <div align="center">
 
-# ZeroWrt
+<p align="center">
+  <img src="docs/assets/banner.jpg" alt="ZeroWrt">
+</p>
 
-**基于 OpenWrt 25.12 · GCC 14/15/16 · 内核 BBRv3 + LRNG · 内置在线升级**
-
-由 GitHub Actions 全自动编译的 **x86_64** 固件，开箱即用，支持一键 OTA。
+<p align="center">
+  <b>OpenWrt 25.12 · GCC 14/15/16 · BBRv3 + LRNG kernel · built-in OTA</b><br>
+  基于 OpenWrt 25.12 源码、由 GitHub Actions 全自动编译的 <b>x86_64</b> 固件，内置在线升级。
+</p>
 
 [![Build](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build-release.yml/badge.svg)](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build-release.yml)
 [![Release](https://img.shields.io/github/v/release/MinimaxFlora/ZeroWrt?label=release&color=blue)](https://github.com/MinimaxFlora/ZeroWrt/releases)

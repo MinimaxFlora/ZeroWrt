@@ -249,6 +249,22 @@ otherwise.
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Workflow, commit style, three hard rules |
 | [`SECURITY.md`](SECURITY.md) | Reporting + known risks (the public apk key) |
 
+## 🤖 Agent skill
+
+`skills/flash-firmware/` is an agent skill (Claude Code / Codex / DSH compatible) that flashes ZeroWrt
+safely — image choice, checksum verification, disk writing and OTA.
+
+```sh
+skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root          # check only
+skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root --yes    # download and flash
+```
+
+- safe by default: `--dry-run` first, checksums verified automatically, partitions and mounted disks
+  refused, `--yes` required to write
+- post-flash checklist in [`skills/flash-firmware/VERIFY.md`](skills/flash-firmware/VERIFY.md),
+  failure table in [`TROUBLESHOOTING.md`](skills/flash-firmware/TROUBLESHOOTING.md)
+- install it for your own agent: `cp -r skills/flash-firmware ~/.claude/skills/`
+
 ## ❓ FAQ
 
 <details><summary><b>EFI or legacy BIOS — which image do I need?</b></summary>

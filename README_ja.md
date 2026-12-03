@@ -248,6 +248,22 @@ gcc 16 には [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | コミット規約と 3 つの厳守事項 |
 | [`SECURITY.md`](SECURITY.md) | 脆弱性報告と既知のリスク |
 
+## 🤖 エージェントスキル
+
+`skills/flash-firmware/` は AI エージェント向けの書き込みスキルです（Claude Code / Codex / DSH 対応）。
+イメージ選択、検証、ディスクへの書き込み、OTA までを安全側の既定値で扱います。
+
+```sh
+skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root          # 確認のみ
+skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root --yes    # ダウンロードして書き込み
+```
+
+- 既定で安全: まず `--dry-run`、sha256 を自動検証、パーティションとマウント済みディスクを拒否、
+  書き込みには `--yes` が必要
+- 書き込み後のチェックリストは [`skills/flash-firmware/VERIFY.md`](skills/flash-firmware/VERIFY.md)、
+  トラブル表は [`TROUBLESHOOTING.md`](skills/flash-firmware/TROUBLESHOOTING.md)
+- 自分のエージェントに入れる: `cp -r skills/flash-firmware ~/.claude/skills/`
+
 ## ❓ FAQ
 
 <details><summary><b>EFI とレガシー BIOS、どちらのイメージ？</b></summary>

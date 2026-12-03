@@ -242,6 +242,21 @@ gcc 16 需要 [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | 提交规范与三条硬规则 |
 | [`SECURITY.md`](SECURITY.md) | 漏洞报告 + 已知风险 |
 
+## 🤖 智能体技能
+
+`skills/flash-firmware/` 是一个给 AI agent 用的刷写技能（兼容 Claude Code / Codex / DSH）：
+选镜像、校验、写盘、OTA 全流程，默认不会误操作。
+
+```sh
+skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root          # 只检查
+skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root --yes    # 下载并刷写
+```
+
+- 默认安全：先 `--dry-run`，自动校验 sha256，拒绝分区和已挂载磁盘，写盘必须加 `--yes`
+- 刷完自检清单在 [`skills/flash-firmware/VERIFY.md`](skills/flash-firmware/VERIFY.md)，
+  故障对照表在 [`TROUBLESHOOTING.md`](skills/flash-firmware/TROUBLESHOOTING.md)
+- 装到你自己的 agent：`cp -r skills/flash-firmware ~/.claude/skills/`
+
 ## ❓ 常见问题
 
 <details><summary><b>用 EFI 还是传统 BIOS？该下哪个文件？</b></summary>

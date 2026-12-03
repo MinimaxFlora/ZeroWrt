@@ -247,6 +247,22 @@ gcc 16 에는 [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | 커밋 규칙과 세 가지 원칙 |
 | [`SECURITY.md`](SECURITY.md) | 취약점 신고와 알려진 위험 |
 
+## 🤖 에이전트 스킬
+
+`skills/flash-firmware/` 는 AI 에이전트용 플래싱 스킬입니다(Claude Code / Codex / DSH 호환).
+이미지 선택, 검증, 디스크 기록, OTA 를 안전한 기본값으로 처리합니다.
+
+```sh
+skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root          # 확인만
+skills/flash-firmware/scripts/ota-flash.sh 10.0.0.1 root --yes    # 다운로드 후 기록
+```
+
+- 기본이 안전: 먼저 `--dry-run`, sha256 자동 검증, 파티션과 마운트된 디스크 거부,
+  기록에는 `--yes` 필요
+- 기록 후 점검표는 [`skills/flash-firmware/VERIFY.md`](skills/flash-firmware/VERIFY.md),
+  문제 해결 표는 [`TROUBLESHOOTING.md`](skills/flash-firmware/TROUBLESHOOTING.md)
+- 내 에이전트에 설치: `cp -r skills/flash-firmware ~/.claude/skills/`
+
 ## ❓ 자주 묻는 질문
 
 <details><summary><b>EFI 인가요, 레거시 BIOS 인가요?</b></summary>

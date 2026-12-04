@@ -83,7 +83,7 @@ git clone --depth=1 https://github.com/kenzok8/vmlinux-btf package/new/vmlinux-b
 rm -rf feeds/packages/net/{xray-core,v2ray-core,v2ray-geodata,sing-box}
 
 # 自定义代理插件集合 (PassWall / PassWall2 等)
-git clone --depth=1 https://github.com/sbwml/openwrt_helloworld package/new/helloworld
+git clone --depth=1 https://github.com/MinimaxFlora/openwrt_helloworld package/new/helloworld
 
 # Nikki (mihomo-meta) 透明代理, 对应 .config 里的 luci-app-nikki
 git clone --depth=1 https://github.com/nikkinikki-org/OpenWrt-nikki package/new/OpenWrt-nikki

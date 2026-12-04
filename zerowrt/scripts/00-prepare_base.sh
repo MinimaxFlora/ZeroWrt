@@ -6,13 +6,6 @@
 
 # ---------------------------------------------------------------------------
 # generic-25.12 系列补丁 (来源: sbwml/r4s_build_script), 必须按编号顺序应用
-#   0001/0002 UPX 工具与 rootfs 压缩   0003 UCI 文件保持可读写
-#   0004 从本地源安装 kmod             0005 kernel 支持 clang 编译
-#   0006 out-of-tree kernel config     0007 补 linux 6.11 缺的 config
-#   0008 meson 交叉编译 platform 变量  0009 squashfs4 支持 lz4/zstd
-#   0010 PREEMPT_RT (aarch64/x86_64)   0011 squashfs 支持 zstd 压缩
-#   0012 始终收集 module symvers       0013 工具链支持 GCC 16
-#   0014 mold 升级到 2.41.0            0015 默认构建 lz4
 # ---------------------------------------------------------------------------
 for gp in \
     0001-tools-add-upx-tools.patch \
@@ -39,9 +32,7 @@ do
 done
 
 # ---------------------------------------------------------------------------
-# CPU 优化 (来自 r4s 的 target-modify_for_aarch64_x86_64.patch)
-#   默认 CPU_CFLAGS = -Os -pipe  ->  -O2 -mtune=generic -pipe (x86_64)
-#   顺便给 aarch64/rockchip 换成 -march=armv8-a+crc+crypto (本项目暂不构建这些板子)
+# CPU 优化: CPU_CFLAGS 从 -Os -pipe 改成 -O2 -mtune=generic -pipe
 # ---------------------------------------------------------------------------
 if curl -fsS "$mirror/zerowrt/patch/target-modify_for_aarch64_x86_64.patch" \
         | patch -p1 --forward >/dev/null 2>&1; then
@@ -52,22 +43,14 @@ fi
 rm -f include/target.mk.rej
 rm -f include/target.mke
 
-# ---------------------------------------------------------------------------
-# wireless-regdb: 放开 5GHz/6GHz 的 NO-IR 限制，来自 r4s
-#   (World 域 36-48 去掉 NO-IR, 6GHz 5925-7125 允许 AP; 覆盖上游同名补丁)
-# ---------------------------------------------------------------------------
+# wireless-regdb: 放开 5GHz/6GHz 的 NO-IR 限制 (覆盖上游同名补丁)
 if [ -d package/firmware/wireless-regdb/patches ]; then
     curl -fsS "$mirror/zerowrt/patch/wireless-regdb/500-world-regd-5GHz.patch" \
         > package/firmware/wireless-regdb/patches/500-world-regd-5GHz.patch \
         || echo "  note: wireless-regdb patch download failed"
 fi
 
-# ---------------------------------------------------------------------------
-# LuCI 界面增强 (来自 r4s 的 patch/luci/0001-0008)
-#   重启确认弹窗 / 内存真实占用 / 存储索引只在有数据时显示 / 防火墙旧规则提示 /
-#   刷新间隔设置 / docker 挂载点 / zram 的 ucitrack / dmesg 颜色
-# 补丁以 feeds/luci 为根(-p1), 8 个都已对 openwrt-25.12 分支验证可应用。
-# ---------------------------------------------------------------------------
+# LuCI 界面增强 (来自 r4s 的 patch/luci/0001-0008), 以 feeds/luci 为根(-p1)
 if [ -d feeds/luci ]; then
     pushd feeds/luci >/dev/null
     for lp in \
@@ -93,10 +76,7 @@ fi
 
 # ---------------------------------------------------------------------------
 # Firewall4 增强（fullcone / bcm-fullcone / flow offload / 自定义 nft 命令）
-# 补丁来自 sbwml 的 master 分支（25.12 版；6.12 分支那套是给 24.10 写的，
-# 对 25.12 的 firewall4@b6e5157 打不上）。全部已对
-#   firewall4 b6e5157 / libnftnl 1.3.1 / nftables 1.1.6 / luci openwrt-25.12
-# 验证可累积应用。
+# 补丁来自 sbwml 的 25.12 版, 已对 firewall4 b6e5157 / libnftnl 1.3.1 / nftables 1.1.6 验证
 # ---------------------------------------------------------------------------
 if [ -d package/network/config/firewall4 ]; then
     # fw4 的源码镜像改成 github（默认的 git.openwrt.org 偶尔连不上）
@@ -130,11 +110,8 @@ if [ -d package/network/config/firewall4 ]; then
             > "package/libs/libnftnl/patches/$lp" \
             || echo "  note: libnftnl/$lp 下载失败"
     done
-    # 补丁改了 src/Makefile.am, 必须重新生成 Makefile.in 才会把 fullcone.c 编进去。
-    # 但 tarball 是 automake 1.17 生成的, OpenWrt host 是 1.18, 直接跑会
-    #   "version mismatch ... aclocal to recreate aclocal.m4"
-    # 所以加 PKG_FIXUP:=autoreconf, 让 autoreconf 用 1.18 的 aclocal+automake 一起重生成
-    # (这就是 r4s 里注释成 "fix build on rhel9" 的那行)
+    # 补丁改了 src/Makefile.am, 必须重新生成 Makefile.in 才会把 fullcone.c 编进去;
+    # tarball 里的 automake 版本和 OpenWrt host 不一致, 用 PKG_FIXUP:=autoreconf 重生成
     if ! grep -q '^PKG_FIXUP' package/libs/libnftnl/Makefile; then
         sed -i '/^PKG_BUILD_FLAGS[[:space:]]*:/aPKG_FIXUP:=autoreconf' package/libs/libnftnl/Makefile
     fi
@@ -172,22 +149,15 @@ if [ -d package/network/config/firewall4 ]; then
 fi
 
 # ---------------------------------------------------------------------------
-# Firewall4 各功能的后端包
-#   nft-fullcone  : nft 的 fullcone 表达式内核模块(kmod-nft-fullcone)
-#   nat6          : IPv6 NAT 辅助脚本
-#   natflow       : natflow 加速(kmod-natflow)
-#   shortcut-fe   : shortcut-fe / fast-classifier 加速
-# 没有这些, LuCI 里就算有开关也只是摆设。
+# Firewall4 各功能的后端包 (nft-fullcone / nat6 / natflow / shortcut-fe)
+# 没有这些 kmod, LuCI 里对应的开关只是摆设
 # ---------------------------------------------------------------------------
-#   nft-fullcone 用我们自己的仓库(内容来自 git.cooluc.com/sbwml/nft-fullcone)
 [ -d package/new/nft-fullcone ] || \
     git clone --depth=1 https://github.com/MinimaxFlora/nft-fullcone package/new/nft-fullcone
 [ -d package/new/nat6 ] || \
     git clone --depth=1 -b openwrt-25.12 https://github.com/sbwml/packages_new_nat6 package/new/nat6
-#   natflow 用我们自己的仓库: 已把 patches/101 的版本条件改成 6.11.0(适配 6.12 的 ipset API)
 [ -d package/new/natflow ] || \
     git clone --depth=1 https://github.com/MinimaxFlora/package_new_natflow package/new/natflow
-#   shortcut-fe 同样用我们自己的仓库(内容来自 git.cooluc.com/sbwml/shortcut-fe)
 [ -d package/new/shortcut-fe ] || \
     git clone --depth=1 https://github.com/MinimaxFlora/shortcut-fe package/new/shortcut-fe
 
@@ -196,10 +166,6 @@ sed -i 's/-flto=auto/-flto=jobserver/g' include/package.mk
 
 # 禁用 attr 的 Mold 链接器
 sed -i '/PKG_BUILD_PARALLEL/aPKG_BUILD_FLAGS:=no-mold' feeds/packages/utils/attr/Makefile
-
-# sqlite3 的失败根因是工作流把环境变量 CCACHE=false 传进来了(sqlite 3.53 用 autosetup,
-# 会把 CCACHE 当成 ccache 命令 -> 编译命令变成 "false x86_64-...-gcc"), 已在
-# .github/workflows/build-release.yml 里改名为 CCACHE_ENABLED 并 unset CCACHE, 这里不用打补丁。
 
 # 关闭 CPU 安全缓解措施
 [ -f target/linux/x86/image/grub-efi.cfg ] && \
@@ -211,10 +177,8 @@ sed -i "s/192\.168\.1\.1/${LAN:-10.0.0.1}/g" package/base-files/files/bin/config
 # 默认主机名 ZeroWrt
 sed -i "s/OpenWrt/ZeroWrt/g" package/base-files/files/bin/config_generate
 
-# 版本设置
-#   镜像名前缀 IMG_PREFIX = <VERSION_DIST 小写>-<版本>-<board>-<subtarget>
-#   VERSION_DIST 来自 CONFIG_VERSION_DIST, 它的默认值在 image-config.in 里;
-#   只改 version.mk 没用(defconfig 会写回 OpenWrt), 必须改 Kconfig 的 default
+# 版本设置: VERSION_DIST 的默认值在 image-config.in 的 Kconfig 里,
+# 只改 version.mk 没用(defconfig 会写回 OpenWrt)
 sed -i 's/^\t\tdefault "OpenWrt"$/\t\tdefault "ZeroWrt"/' package/base-files/image-config.in
 #   兜底: version.mk 里的默认值(VERSION_DIST / VERSION_MANUFACTURER)
 sed -i 's/,OpenWrt)/,ZeroWrt)/g' include/version.mk
@@ -236,15 +200,9 @@ sed -i "s|^root:[^:]*:|root:${default_password}:|" package/base-files/files/etc/
 # ---------------------------------------------------------------------------
 sed -i 's/+uhttpd /+luci-nginx /g' feeds/luci/collections/luci/Makefile
 sed -i 's/+uhttpd-mod-ubus //' feeds/luci/collections/luci/Makefile
-
-# 修改 LuCI Light Web 服务依赖
 sed -i 's/+uhttpd /+luci-nginx /g' feeds/luci/collections/luci-light/Makefile
-
-# 修改 LuCI SSL 版本依赖
 sed -i "s/+luci /+luci-nginx /g" feeds/luci/collections/luci-ssl-openssl/Makefile
 sed -i "s/+luci /+luci-nginx /g" feeds/luci/collections/luci-ssl/Makefile
-
-# 将 WireGuard 安装器的 Web 服务依赖替换为 Nginx
 sed -i 's/+uhttpd +uhttpd-mod-ubus /+luci-nginx /g' feeds/packages/net/wg-installer/Makefile
 
 # 移除 LuCI Light 中的 uhttpd-mod-ubus 依赖

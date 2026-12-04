@@ -19,11 +19,7 @@ git clone --depth=1 https://github.com/sbwml/packages_lang_rust feeds/packages/l
 rm -rf feeds/packages/lang/node
 git clone --depth=1 -b packages-25.12 https://github.com/sbwml/feeds_packages_lang_node feeds/packages/lang/node
 
-# 默认系统设置 (适配 OpenWrt 25.12)
-#   用我们自己的 default-settings: sbwml 那版的 zzz-default-settings 会把
-#   ota.config.api_url 覆盖成 https://api.cooluc.com/ota/openwrt-25.12.json,
-#   我们这版显式写回 https://ota.tatalvpai.vip/ota.json。
-#   openwrt 源码里没有 package/new/default-settings, 不需要先 rm -rf。
+# 默认系统设置 (我们自己的 default-settings, OTA 地址指向 tatalvpai.vip)
 git clone --depth=1 -b openwrt-25.12 https://github.com/MinimaxFlora/default-settings package/new/default-settings
 
 # ---------------------------------------------------------------------------

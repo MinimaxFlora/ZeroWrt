@@ -7,10 +7,6 @@
 # 项目地址：https://github.com/MinimaxFlora/ZeroWrt
 #=====================================================================================
 
-# 镜像大小 = KERNEL_PARTSIZE(64) + ROOTFS_PARTSIZE(448) = 512MiB。
-# 之前是 32 + 944 = 976MiB, 和 1GB 盘的容量(976MiB)完全相等, sysupgrade
-# 整盘 dd 时一点余量都没有, 这里把两个分区都调小, 留足空间。
-
 ### 目标平台 ###
 CONFIG_TARGET_x86=y
 CONFIG_TARGET_x86_64=y

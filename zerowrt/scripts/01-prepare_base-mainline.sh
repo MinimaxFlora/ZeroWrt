@@ -3,33 +3,23 @@
 # 01-prepare_base-mainline.sh
 # 主线相关: AutoCore、kernel vermagic、BBRv3 / LRNG / BTF 内核补丁
 #
-# 内核补丁的写法对齐 sbwml/r4s_build_script:
-#   BBRv3 -> target/linux/generic/backport-6.12/   (原地升级 net/ipv4/tcp_bbr.c)
-#   LRNG  -> target/linux/generic/hack-6.12/       (含 undo/revert, 必须最后应用)
-#   BTF   -> target/linux/generic/hack-6.12/990-btf-...
-# 补丁本体在 zerowrt/patch/kernel-6.12/ 下, 文件名前缀决定应用顺序
+# 内核补丁: BBRv3 放 backport-6.12, LRNG/BTF 放 hack-6.12(顺序最后), 本体在
+# zerowrt/patch/kernel-6.12/ 下
 #
 
-# AutoCore: 系统信息与硬件监控组件
-#   用 sbwml/autocore-arm(默认分支就是 openwrt-25.12): 自己那份 autocore 和后面 00 打的
-#   luci 补丁冲突(改了同样的 luci 文件), 换成他的就不会打架。
-#   openwrt 源码里没有 package/system/autocore, 不需要先 rm -rf。
+# AutoCore: 系统信息与硬件监控组件 (sbwml 版, 和我们 00 里的 luci 补丁不冲突)
 git clone --depth=1 -b openwrt-25.12 https://github.com/sbwml/autocore-arm package/system/autocore
 
-# kernel vermagic
-# 机制: include/kernel-defaults.mk 里改成 `cp $(TOPDIR)/.vermagic $(LINUX_DIR)/.vermagic`,
-# 内核编译时用我们写的 .vermagic 当 vermagic。
+# kernel vermagic: kernel-defaults.mk 改成 cp $(TOPDIR)/.vermagic $(LINUX_DIR)/.vermagic
 sed -ie 's/^\(.\).*vermagic$/\1cp $(TOPDIR)\/.vermagic $(LINUX_DIR)\/.vermagic/' include/kernel-defaults.mk
 
-# vermagic: 和 sbwml/r4s_build_script 一致，直接用 kernel-6.12 的 HASH 行算 md5。
-#   这样 kmods 目录名 / 内核包版本 / .vermagic 三者对得上，
-#   自己编的 kmods 一定能装、能加载（不再去对齐官方 release）。
+# vermagic 用 kernel-6.12 的 HASH 行算 md5, 让 kmods 目录名 / 内核包版本 / .vermagic
+# 三者一致 (build.sh 打包 kmods 时用同一个公式)
 grep HASH target/linux/generic/kernel-6.12 | awk -F'HASH-' '{print $2}' | awk '{print $1}' \
     | md5sum | awk '{print $1}' > .vermagic
 echo "  vermagic: $(cat .vermagic)"
 
-# BBRv3 - linux-6.12 (默认无条件应用, 和 r4s 一样; 由 25-config-common 里的
-# CONFIG_PACKAGE_kmod-tcp-bbr=y 把它编成模块)
+# BBRv3 - linux-6.12 (无条件应用; 25-config-common 里的 kmod-tcp-bbr=y 负责编成模块)
 pushd target/linux/generic/backport-6.12
     curl -Os "$mirror/zerowrt/patch/kernel-6.12/bbr3/010-bbr3-0001-net-tcp_bbr-broaden-app-limited-rate-sample-detectio.patch"
     curl -Os "$mirror/zerowrt/patch/kernel-6.12/bbr3/010-bbr3-0002-net-tcp_bbr-v2-shrink-delivered_mstamp-first_tx_msta.patch"
@@ -93,15 +83,10 @@ pushd target/linux/generic/hack-6.12
     [ "$n" -eq 30 ] || { echo "LRNG 补丁数量不对: $n / 30"; exit 1; }
     echo "  LRNG: $n patch(es)"
 
-# LRNG 的内核选项由 generic-25.12/0006 的 Kernel/Configure hook 写入(和 sbwml 一样):
-# build.sh 里 CONFIG_KERNEL_LRNG=y -> hook 把 CONFIG_LRNG* 整组追加进内核 .config.set。
-# 这里不需要再动 target/linux/generic/config-6.12。
-
 # ---------------------------------------------------------------------------
-# 让 kbuild 的 syncconfig 永远没有"新符号"可问。
-# 只要 .config 里的配置在读取时被改动过(override), kconfig 就会 "Restart config"
-# 并交互提问; CI 没有 stdin, 问到第一个 (NEW) 符号就 syncconfig Error 1。
-# 这里在 OpenWrt 写完内核 .config 之后补一步 olddefconfig, 把所有符号一次性补全(默认值)。
+# kconfig 一旦认为配置被 override 就会 "Restart config" 并交互提问, CI 没有 stdin,
+# 问到第一个 (NEW) 符号就 syncconfig Error 1。这里在 OpenWrt 写完内核 .config 之后
+# 补一步 olddefconfig, 把所有符号按默认值补全。
 # ---------------------------------------------------------------------------
 python3 - <<'PY' || echo "  note: kernel-defaults.mk olddefconfig hook skipped"
 p = "include/kernel-defaults.mk"
@@ -123,12 +108,8 @@ else:
     print("  olddefconfig hook: inserted into %d define(s)" % n)
 PY
 
-# netfilter 扩展补丁 (来自 r4s 的 linux-6.12 分支, 已对 linux-6.12.112 验证)
-#   601 导出 udp_get_timeouts              -> shortcut-fe 需要
-#   952 ct events 支持多个注册者           -> shortcut-fe / bcm-fullcone 需要
-#   953 shortcut-fe (SHORTCUT_FE)          -> SFE 加速
-#   982 bcm-fullcone 支持
-#   983 bcm-fullcone 的 nft_masq 支持
+# netfilter 扩展补丁 (来自 r4s 的 linux-6.12 分支, 已对 linux-6.12.112 验证):
+# 601 导出 udp_get_timeouts / 952 ct events 多注册者 / 953 shortcut-fe / 982+983 bcm-fullcone
 for np in \
     601-netfilter-export-udp_get_timeouts-function.patch \
     952-net-conntrack-events-support-multiple-registrant.patch \

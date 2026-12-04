@@ -2,8 +2,8 @@
 """Generate (or update) the OTA update index for ZeroWrt.
 
 luci-app-ota only needs a JSON index that maps a device key to a firmware
-image URL, its SHA256 and a build timestamp. ``diy-script.sh`` writes the
-matching ``ota-meta.json`` next to the build artifacts through
+image URL, its SHA256 and a build timestamp. ``build.sh`` writes the matching
+``ota-meta.json`` next to the build artifacts through
 ``luci-app-ota/tools/embed_ota_meta.py``; this script turns that file into an
 ``ota.json`` entry and merges it into an existing index, so several device
 workflows can share one index.

@@ -106,7 +106,7 @@ ota apply --keep 1  # 기록, 설정 유지
 | --- | --- |
 | 프록시 / 라우팅 | PassWall, PassWall2(nftables TProxy), nikki(mihomo-meta), sing-box, Xray-core, shadowsocks-rust, SSR-libev, simple-obfs, v2ray-plugin, microsocks, ipt2socks, dns2socks, Haproxy, geoview |
 | DNS | mosdns, smartdns, chinadns-ng, v2ray-geoip / geosite — 분할 DNS 즉시 사용 가능 |
-| 서비스 | OpenList2, Lucky, frpc, ZeroTier, WireGuard, Samba4, SQM(CAKE), DDNS(Cloudflare / GoDaddy / FreeDNS), USB 프린터, AirConnect, qBittorrent, jool (NAT64 / SIIT) |
+| 서비스 | OpenList2, Lucky, frpc, ZeroTier, WireGuard, Samba4, SQM(CAKE), DDNS(Cloudflare / GoDaddy / FreeDNS), USB 프린터, AirConnect, qBittorrent |
 | 저장소 | DiskMan, btrfs / XFS / exFAT / F2FS 도구, parted, smartmontools, zram-swap |
 | 시스템 | ttyd(LAN 내 로그인 불필요), Argon / Brutal 테마(기본 Brutal), nano, yq, coreutils, Docker |
 | 업데이트 | **luci-app-ota** 와 `ota` 명령 |

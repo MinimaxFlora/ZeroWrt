@@ -268,9 +268,5 @@ CONFIG_VERSION_FILENAMES=y
 ### 压缩库（ZLIB）###
 CONFIG_ZLIB_OPTIMIZE_SPEED=y
 
-### jool（NAT64 / SIIT）###
-CONFIG_PACKAGE_kmod-jool-netfilter=y
-CONFIG_PACKAGE_jool-tools-netfilter=y
-
 ### Firewall4 fullcone（nft 表达式内核模块）###
 CONFIG_PACKAGE_kmod-nft-fullcone=y

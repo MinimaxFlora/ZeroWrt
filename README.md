@@ -106,7 +106,7 @@ candidate key with the **newest build_date**; see [`docs/ota.md`](docs/ota.md).
 | --- | --- |
 | Proxy / routing | PassWall, PassWall2 (nftables TProxy), nikki (mihomo-meta), sing-box, Xray-core, shadowsocks-rust, SSR-libev, simple-obfs, v2ray-plugin, microsocks, ipt2socks, dns2socks, Haproxy, geoview |
 | DNS | mosdns, smartdns, chinadns-ng, v2ray-geoip / geosite — split DNS works out of the box |
-| Services | OpenList2, Lucky, frpc, ZeroTier, WireGuard, Samba4, SQM (CAKE), DDNS (Cloudflare / GoDaddy / FreeDNS), USB printer, AirConnect, qBittorrent, jool (NAT64 / SIIT) |
+| Services | OpenList2, Lucky, frpc, ZeroTier, WireGuard, Samba4, SQM (CAKE), DDNS (Cloudflare / GoDaddy / FreeDNS), USB printer, AirConnect, qBittorrent |
 | Storage | DiskMan, btrfs / XFS / exFAT / F2FS tools, parted, smartmontools, zram-swap |
 | System | ttyd (no login prompt on the LAN), Argon and Brutal themes (Brutal by default), nano, yq, coreutils, Docker |
 | Update | **luci-app-ota** + the `ota` CLI |

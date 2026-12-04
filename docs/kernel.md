@@ -90,10 +90,22 @@ CONFIG_EXTRA_OPTIMIZATION=""
 
 ### jool（NAT64 / SIIT）
 
-`jool` 在 6.12 + clang 下能编，`25-config-common` 里 kmod 和 tools 都是 `=y`。
-上游 `net/jool` 已经是 4.1.15，自带 `100-fix-compilation-warning-simple-fix.patch`
+`25-config-common` 里不需要写 jool：生成的 Kconfig 是
+
+```
+config PACKAGE_kmod-jool-netfilter
+	default m if ALL||ALL_NONSHARED||ALL_KMODS
+config PACKAGE_jool-tools-netfilter
+	default m if ALL||ALL_NONSHARED
+```
+
+所以 `25-config-musl-x86` 里的 `CONFIG_ALL_KMODS=y` / `CONFIG_ALL_NONSHARED=y` 已经把它
+选成 `=m`：编出来进 kmods / 插件源，但不进固件，需要时
+`apk add kmod-jool-netfilter jool-tools-netfilter`。要在镜像里开箱即用再显式写 `=y`。
+
+上游 `net/jool` 是 4.1.15，自带 `100-fix-compilation-warning-simple-fix.patch`
 （`PTR_AS_UINT_TYPE` → `uintptr_t`），源码里也按内核版本切了
-`flowi4_dscp`/`flowi4_tos` 和 `timer_delete_sync`/`del_timer_sync`。
+`flowi4_dscp`/`flowi4_tos` 和 `timer_delete_sync`/`del_timer_sync`，6.12 不需要再补。
 
 还需要一个 `05` 里打的包级补丁 `patch/jool/0001-jool-Makefile-modpost-see-common-symvers.patch`：
 jool 的 `Build/Compile` 把 common / nat64 / siit 分成三次 `make M=` 编，nat64 和 siit 引用

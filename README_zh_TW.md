@@ -106,7 +106,7 @@ ota apply --keep 1  # 安裝並保留設定
 | --- | --- |
 | 代理 / 分流 | PassWall、PassWall2（nftables TProxy）、nikki（mihomo-meta）、sing-box、Xray-core、shadowsocks-rust、SSR-libev、simple-obfs、v2ray-plugin、microsocks、ipt2socks、dns2socks、Haproxy、geoview |
 | DNS | mosdns、smartdns、chinadns-ng、v2ray-geoip / geosite，分流開箱可用 |
-| 服務 | OpenList2、Lucky、frpc、ZeroTier、WireGuard、Samba4、SQM（CAKE）、DDNS（Cloudflare / GoDaddy / FreeDNS）、USB 印表機、AirConnect、qBittorrent、jool（NAT64 / SIIT） |
+| 服務 | OpenList2、Lucky、frpc、ZeroTier、WireGuard、Samba4、SQM（CAKE）、DDNS（Cloudflare / GoDaddy / FreeDNS）、USB 印表機、AirConnect、qBittorrent |
 | 儲存 | DiskMan、btrfs / XFS / exFAT / F2FS 工具、parted、smartmontools、zram-swap |
 | 系統 | ttyd（區域網路免登入）、Argon 與 Brutal 主題（預設 Brutal）、nano、yq、coreutils、Docker |
 | 更新 | **luci-app-ota** + 命令列 `ota` |

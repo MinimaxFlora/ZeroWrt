@@ -106,7 +106,7 @@ ota apply --keep 1  # 書き込み、設定は保持
 | --- | --- |
 | プロキシ / ルーティング | PassWall、PassWall2（nftables TProxy）、nikki（mihomo-meta）、sing-box、Xray-core、shadowsocks-rust、SSR-libev、simple-obfs、v2ray-plugin、microsocks、ipt2socks、dns2socks、Haproxy、geoview |
 | DNS | mosdns、smartdns、chinadns-ng、v2ray-geoip / geosite — 分割 DNS がすぐ使えます |
-| サービス | OpenList2、Lucky、frpc、ZeroTier、WireGuard、Samba4、SQM（CAKE）、DDNS（Cloudflare / GoDaddy / FreeDNS）、USB プリンタ、AirConnect、qBittorrent、jool（NAT64 / SIIT） |
+| サービス | OpenList2、Lucky、frpc、ZeroTier、WireGuard、Samba4、SQM（CAKE）、DDNS（Cloudflare / GoDaddy / FreeDNS）、USB プリンタ、AirConnect、qBittorrent |
 | ストレージ | DiskMan、btrfs / XFS / exFAT / F2FS ツール、parted、smartmontools、zram-swap |
 | システム | ttyd（LAN 内はログイン不要）、Argon / Brutal テーマ（既定は Brutal）、nano、yq、coreutils、Docker |
 | 更新 | **luci-app-ota** と `ota` コマンド |

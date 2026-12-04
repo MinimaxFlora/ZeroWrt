@@ -255,13 +255,13 @@ git clone --depth=1 https://github.com/sbwml/feeds_packages_net_curl feeds/packa
 # Docker
 # ---------------------------------------------------------------------------
 rm -rf feeds/luci/applications/luci-app-dockerman
-git clone --depth=1 -b openwrt-25.12 https://github.com/sbwml/luci-app-dockerman feeds/luci/applications/luci-app-dockerman
+git clone --depth=1 -b openwrt-25.12 https://github.com/MinimaxFlora/luci-app-dockerman feeds/luci/applications/luci-app-dockerman
 
 rm -rf feeds/packages/utils/{docker,dockerd,containerd,runc}
-git clone --depth=1 https://github.com/sbwml/packages_utils_docker feeds/packages/utils/docker
-git clone --depth=1 https://github.com/sbwml/packages_utils_dockerd feeds/packages/utils/dockerd
-git clone --depth=1 https://github.com/sbwml/packages_utils_containerd feeds/packages/utils/containerd
-git clone --depth=1 https://github.com/sbwml/packages_utils_runc feeds/packages/utils/runc
+git clone --depth=1 https://github.com/MinimaxFlora/packages_utils_docker feeds/packages/utils/docker
+git clone --depth=1 https://github.com/MinimaxFlora/packages_utils_dockerd feeds/packages/utils/dockerd
+git clone --depth=1 https://github.com/MinimaxFlora/packages_utils_containerd feeds/packages/utils/containerd
+git clone --depth=1 https://github.com/MinimaxFlora/packages_utils_runc feeds/packages/utils/runc
 
 # ---------------------------------------------------------------------------
 # ttyd

@@ -30,7 +30,7 @@ export SHAN='\e[1;33;5m'
 export RES='\e[0m'
 
 
-# 已知容易失败的包: 用 V=s 再编一次, 把真实报错打到 CI 日志里 (失败很快, 不影响产物)
+# 从构建日志里找出失败的包, 用 V=s 复编一次, 把真实报错打出来
 diag_failed_pkgs_from_log() {
     local p
     local log=/tmp/zw-build.log
@@ -39,7 +39,6 @@ diag_failed_pkgs_from_log() {
     plist=$(grep -oE 'ERROR: package/[^ ]+ failed to build' "$log" 2>/dev/null \
             | awk '{print $2}' | sort -u)
     [ -z "$plist" ] && { echo "  (no failed package found in log)"; return 0; }
-    local p
     for p in $plist; do
         echo -e "\n${YELLOW_COLOR}===== verbose retry: $p =====${RES}"
         make "$p/compile" V=s 2>&1 | tail -n 30
@@ -73,13 +72,8 @@ endgroup() {
     GROUP=
 }
 
-# ---------------------------------------------------------------------------
-# 配置/脚本的下载源
-#   - GitHub Actions 里由 caddy 提供 http://127.0.0.1:8080 (仓库原始目录)
-#   - 其它环境默认走 raw.githubusercontent.com, 因此本地也能直接跑
-# ---------------------------------------------------------------------------
+# 配置/脚本的下载源: CI 里由 caddy 提供 http://127.0.0.1:8080, 本地走 raw.githubusercontent.com
 ZEROWRT_REPO=${ZEROWRT_REPO:-MinimaxFlora/ZeroWrt}
-# 仓库默认分支; 工作流会用 github.repository / github.ref_name 覆盖这两个值
 ZEROWRT_BRANCH=${ZEROWRT_BRANCH:-openwrt-25.12}
 default_mirror="https://raw.githubusercontent.com/${ZEROWRT_REPO}/${ZEROWRT_BRANCH}"
 mirror="${ZEROWRT_MIRROR:-$default_mirror}"
@@ -93,10 +87,8 @@ fi
 starttime=$(date +'%Y-%m-%d %H:%M:%S')
 CURRENT_DATE=$(date +%s)
 
-# Cpus
 cores=$(( $(nproc) + 1 ))
 
-# $CURL_BAR
 if curl --help | grep progress-bar >/dev/null 2>&1; then
     CURL_BAR="--progress-bar";
 fi
@@ -108,10 +100,8 @@ TOOLCHAIN_CACHE_TAG=${TOOLCHAIN_CACHE_TAG:-openwrt-25.12}
 #####################################
 #  设备 / 平台                       #
 #####################################
-# 只保留真正有配置文件的设备, 避免选中不存在的设备后编译出空配置的固件。
-# 新增设备: 1) 在 zerowrt/ 下放 25-config-musl-<device>
-#           2) 在下面 case 里加一行, 并把它加进 SUPPORTED_BOARDS
-#           3) 在 .github/workflows/build-release.yml 的 device 选项里加一项
+# 新增设备: 放 zerowrt/25-config-musl-<device>, 在下面 case 里加分支, 并加进
+#           build-release.yml 的 device 选项
 SUPPORTED_BOARDS="x86_64"
 
 usage() {
@@ -137,12 +127,6 @@ case "$device" in
         toolchain_arch="x86_64"
         config_file="25-config-musl-x86"
         ;;
-    # nanopi-r4s)   # 需要 zerowrt/25-config-musl-r4s
-    #     platform="rk3399"
-    #     target_dir="rockchip/armv8"
-    #     toolchain_arch="aarch64_generic"
-    #     config_file="25-config-musl-r4s"
-    #     ;;
     *)
         echo -e "${RED_COLOR}Unsupported platform: $device${RES}"
         exit 1
@@ -203,7 +187,6 @@ unset USE_GCC14 USE_GCC15 USE_GCC16
 export "USE_GCC${gcc_version}=y"
 export gcc_version
 
-# lan
 [ -n "$LAN" ] && export LAN=$LAN || export LAN=10.0.0.1
 
 # build.sh flags
@@ -261,10 +244,8 @@ print_status "KERNEL_CLANG_LTO" "$KERNEL_CLANG_LTO" "$GREEN_COLOR" "$YELLOW_COLO
 print_status "BUILD_FAST"     "$BUILD_FAST"
 print_status "BUILD_TOOLCHAIN" "$BUILD_TOOLCHAIN" "$GREEN_COLOR" "$YELLOW_COLOR" "\n"
 
-# clean old files
 rm -rf openwrt
 
-# openwrt source
 [ "$(whoami)" = "runner" ] && group "source code"
 if ! git clone --depth=1 -b "$branch" https://github.com/openwrt/openwrt openwrt; then
     echo -e "${RED_COLOR}Failed to download source code${RES}"
@@ -278,12 +259,8 @@ if [ ! -d openwrt ]; then
 fi
 cd openwrt || exit 1
 
-# ---------------------------------------------------------------------------
-# apk 签名密钥
-#   rules.mk: BUILD_KEY_APK_SEC=$(TOPDIR)/private-key.pem / ..._PUB=$(TOPDIR)/public-key.pem
-#   private-key.pem 用来给 packages.adb 签名, public-key.pem 会被 package/base-files
-#   装进固件的 /etc/apk/keys/, 所以两个都必须放在源码树根目录。
-# ---------------------------------------------------------------------------
+# apk 签名密钥: rules.mk 从源码树根目录读 private/public-key.pem
+# public-key.pem 会随 package/base-files 进固件的 /etc/apk/keys/
 if curl -fsS "$mirror/zerowrt/patch/key.tar.gz" -o key.tar.gz; then
     tar zxf key.tar.gz && rm -f key.tar.gz
     echo -e "${GREEN_COLOR}apk keys:${RES} $(ls -1 private-key.pem public-key.pem kmod-sign 2>/dev/null | tr '\n' ' ')"
@@ -337,7 +314,6 @@ src-git telephony https://github.com/openwrt/telephony.git$telephony
 src-git video https://github.com/openwrt/video.git$video
 EOF
 
-# Init feeds
 [ "$(whoami)" = "runner" ] && group "feeds update -a"
 if ! ./scripts/feeds update -a; then
     echo -e "${RED_COLOR}feeds update -a failed${RES}"
@@ -417,7 +393,7 @@ if [ -f private-key.pem ]; then
 fi
 
 # 发行版标识: IMG_PREFIX = <VERSION_DIST 小写>-<版本>-<board>-<subtarget>
-# 先删掉已有的同名项(重复赋值会让 kconfig 取到旧的 OpenWrt), 再写一次
+# 重复赋值会让 kconfig 取到旧的 OpenWrt, 所以先删再加
 sed -i '/^CONFIG_VERSION_DIST=/d;/^CONFIG_VERSION_MANUFACTURER=/d' .config
 echo 'CONFIG_VERSION_DIST="ZeroWrt"' >> .config
 echo 'CONFIG_VERSION_MANUFACTURER="ZeroWrt"' >> .config
@@ -470,10 +446,7 @@ if [ "$ENABLE_MOLD" = "y" ]; then
     curl -fsS "$mirror/zerowrt/generic/config-mold" >> .config || echo 'CONFIG_USE_MOLD=y' >> .config
 fi
 
-# kernel - CLANG
-# 依赖 generic-25.12/0005 补丁 (它加了 CONFIG_KERNEL_CC, 并在 KERNEL_CC 含 clang 时给
-# KERNEL_MAKE_FLAGS 带上 LD="ld.lld" LLVM=1 LLVM_IAS=1, 同时让 kmod 也走同一套 make flags)。
-# 所以这里只需要: DEVEL (下面会写) + CONFIG_KERNEL_CC + 关掉 gcc 专属的 EXTRA_OPTIMIZATION。
+# kernel - CLANG (generic-25.12/0005 补丁提供 CONFIG_KERNEL_CC 和 LLVM 的 make flags)
 if [ "$KERNEL_CLANG_LTO" = "y" ]; then
     echo -e "\n# Kernel - CLANG" >> .config
     if [ "$ENABLE_CCACHE" = "y" ]; then
@@ -481,18 +454,14 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
     else
         echo 'CONFIG_KERNEL_CC="clang"' >> .config
     fi
-    # OpenWrt 默认的 -falign-functions=32 之类是 gcc 专用, clang 会报错
+    # gcc 专用的 -falign-functions=32 在 clang 下会报错
     echo 'CONFIG_EXTRA_OPTIMIZATION=""' >> .config
     # kselftests-bpf 在 clang 下编不过
     echo '# CONFIG_PACKAGE_kselftests-bpf is not set' >> .config
     command -v clang >/dev/null 2>&1 || echo -e "${YELLOW_COLOR}WARNING: clang not found, kernel would fail to build${RES}"
 fi
 
-# kernel - enable LRNG
-# 和 sbwml 一样: 写 CONFIG_KERNEL_LRNG=y, 由 generic-25.12/0006 补丁给 OpenWrt 加的
-# Kernel/Configure hook 把 CONFIG_LRNG* 整组写进内核 .config.set。
-# (重复赋值会让 kconfig "Restart config", 但 01 已经在 Kernel/Compile* 开头挂了
-#  olddefconfig, 把 .config 补全, 所以不会再交互提问)
+# kernel - LRNG: generic-25.12/0006 的 Kernel/Configure hook 会把 CONFIG_LRNG* 写进内核配置
 if [ "$ENABLE_LRNG" = "y" ]; then
     echo -e "\n# Kernel - LRNG" >> .config
     echo "CONFIG_KERNEL_LRNG=y" >> .config
@@ -500,9 +469,7 @@ if [ "$ENABLE_LRNG" = "y" ]; then
     echo "# CONFIG_PACKAGE_urngd is not set" >> .config
 fi
 
-# kernel - enable BBRv3
-# 补丁由 01-prepare_base-mainline.sh 无条件打(原地升级 tcp_bbr.c), 这里只保证 kmod 被选中:
-# 该 kmod 会 modprobe tcp_bbr 并把 net.ipv4.tcp_congestion_control 设成 bbr
+# kernel - BBRv3: 补丁由 01-prepare_base-mainline.sh 无条件打, 这里只保证 kmod 被选中
 grep -q '^CONFIG_PACKAGE_kmod-tcp-bbr=y' .config || echo 'CONFIG_PACKAGE_kmod-tcp-bbr=y' >> .config
 
 # gcc config
@@ -523,13 +490,7 @@ if [ "$ENABLE_CCACHE" = "y" ]; then    echo "CONFIG_CCACHE=y" >> .config
     tools_suffix="_ccache"
 fi
 
-# ---------------------------------------------------------------------------
-# Toolchain Cache
-#   BUILD_FAST=y 时下载预制工具链 (build_dir/dl/staging_dir/tmp),
-#   资产由 MinimaxFlora/openwrt_caches 的 workflow 生成:
-#     toolchain_<libc>_<arch>_gcc-<version>[_ccache].tar.zst
-#   下载失败不致命: 自动退回完整编译。
-# ---------------------------------------------------------------------------
+# Toolchain Cache: BUILD_FAST=y 时下载预制工具链, 下载失败就退回完整编译
 if [ "$BUILD_FAST" = "y" ]; then
     [ "$ENABLE_GLIBC" = "y" ] && LIBC=glibc || LIBC=musl
     TOOLCHAIN_URL=${ZEROWRT_TOOLCHAIN_URL:-https://github.com/${TOOLCHAIN_CACHE_REPO}/releases/download/${TOOLCHAIN_CACHE_TAG}}
@@ -658,12 +619,6 @@ else
     fi
 fi
 
-# ---------------------------------------------------------------------------
-# 把编译失败的包日志打出来。
-# build.sh 用 IGNORE_ERRORS="n m" 编, 个别包失败不会中断构建, 只会打印一行
-# "ERROR: package/xxx failed to build."; OpenWrt 把每个包的完整输出写在 logs/package 下,
-# 这里把有 error 的日志尾部打出来, 方便在 CI 日志里直接看到原因。
-# ---------------------------------------------------------------------------
 diag_failed_pkgs_from_log
 dump_package_logs
 
@@ -689,15 +644,15 @@ if [ -f ota-meta.json ] && [ -d "bin/targets/$target_dir" ]; then
 fi
 
 # ---------------------------------------------------------------------------
-# kmods 打包（和 sbwml/r4s_build_script 一致）
-#   key.tar.gz 解出来的 kmod-sign 会用 OpenWrt 自己的 apk 工具 + 源码树里的
-#   private-key.pem 重新生成 packages.adb / index.json（因为我们往目录里补了
-#   rtl88xx 固件包，原来的索引已经过期，必须重建）。
-#   目录名 = <内核版本>~<vermagic>-r1，和 .vermagic、kernel 包版本一致。
+# kmods 打包: 目录名 = <内核版本>~<vermagic>-r1 (必须和 kernel 包版本一致)
+# 目录里补了 rtl88xx 固件包, 原索引已过期, 所以要用 kmod-sign 重建 packages.adb
 # ---------------------------------------------------------------------------
 if [ "${NO_KMOD:-}" != "y" ] && [ -d bin/targets/x86/64/packages ] && [ -f private-key.pem ]; then
     kmod_hash=$(grep HASH target/linux/generic/kernel-6.12 | awk -F'HASH-' '{print $2}' | awk '{print $1}' | md5sum | awk '{print $1}')
     kmodpkg_name="${kernel_version}~${kmod_hash}-r1"
+    # 归档名不能带 "~": GitHub 上传 release 资产时会把 "~" 换成 ".", 下一次构建
+    # 就找不到同名资产可覆盖, 上传报 already_exists
+    kmod_archive="x86_64-${kernel_version}-${kmod_hash}-r1.tar.gz"
     echo -e "${GREEN_COLOR}kmods:${RES} $kmodpkg_name"
 
     rm -rf "$kmodpkg_name"
@@ -708,8 +663,8 @@ if [ "${NO_KMOD:-}" != "y" ] && [ -d bin/targets/x86/64/packages ] && [ -f priva
     done
 
     if bash kmod-sign "$kmodpkg_name"; then
-        tar zcf "x86_64-${kmodpkg_name}.tar.gz" "$kmodpkg_name"
-        echo -e "${GREEN_COLOR}kmods archive:${RES} x86_64-${kmodpkg_name}.tar.gz ($(du -h "x86_64-${kmodpkg_name}.tar.gz" | cut -f1))"
+        tar zcf "$kmod_archive" "$kmodpkg_name"
+        echo -e "${GREEN_COLOR}kmods archive:${RES} $kmod_archive ($(du -h "$kmod_archive" | cut -f1))"
     else
         echo -e "${RED_COLOR}kmod-sign failed, skip kmods archive${RES}"
     fi

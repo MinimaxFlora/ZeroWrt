@@ -63,7 +63,6 @@ generic/config-bpf      ← ENABLE_BPF=y 时追加
 generic/config-lto      ← ENABLE_LTO=y
 generic/config-mold     ← ENABLE_MOLD=y
 generic/config-dpdk     ← ENABLE_DPDK=y
-generic/config-wwan     ← 默认追加
 scripts/* 里的 echo      ← TARGET、SIGNED_PACKAGES、GCC_USE_VERSION、CCACHE…
 ```
 
@@ -73,7 +72,7 @@ scripts/* 里的 echo      ← TARGET、SIGNED_PACKAGES、GCC_USE_VERSION、CCAC
 
 - `make -j$(nproc+1) IGNORE_ERRORS="n m"`（stdout 用 `tee` 落盘，供失败诊断用）
 - 失败时：`dump_package_logs` + `diag_failed_pkgs_from_log`（对失败包逐个 `V=s` 复编）
-- 成功时：`prepare_ota_meta`（调 `luci-app-ota/tools/embed_ota_meta.py` 生成 `ota-meta.json`），
+- 成功时：调 `luci-app-ota/tools/embed_ota_meta.py` 生成 `ota-meta.json`，
   再把 `ota-meta.json` 复制到 `bin/targets/x86/64/`
 - 判定成功：`bin/targets/*/*/sha256sums` 存在
 
@@ -93,7 +92,7 @@ Upload package build logs(always) → Upload artifact → ncipollo/release-actio
 
 | 取舍 | 原因 |
 | --- | --- |
-| 只支持 x86_64 | `25-config-musl-r4s` 的脚手架留在 `build.sh` 注释里，但没有对应配置，不维护 |
+| 只支持 x86_64 | 没有其它平台的 `25-config-musl-*`，`build.sh` 的 case 里只有 x86_64 |
 | 内核补丁无条件打 | BBRv3/LRNG/BTF 不设开关，和 r4s 一致；`ENABLE_LRNG` 只负责写 `CONFIG_KERNEL_LRNG` 和关 `urandom-seed`/`urngd` |
 | 工具链缓存外置 | 工具链 30-60 分钟，缓存后固件构建从 3h 降到 ~3h（大头在包编译），但省了重复编工具链 |
 | `IGNORE_ERRORS` | 跟 r4s 一样容忍非关键包失败；但依赖包失败仍会中断，所以脚本要能打印失败原因 |
@@ -106,7 +105,8 @@ Upload package build logs(always) → Upload artifact → ncipollo/release-actio
 kmodpkg_name="${kernel_version}~${kmod_hash}-r1"   # 与 kernel 包版本同源
 cp -a bin/targets/x86/64/packages "$kmodpkg_name"
 bash kmod-sign "$kmodpkg_name"                     # 重建 + 签名 packages.adb
-tar zcf "x86_64-${kmodpkg_name}.tar.gz" "$kmodpkg_name"
+kmod_archive="x86_64-${kernel_version}-${kmod_hash}-r1.tar.gz"
+tar zcf "$kmod_archive" "$kmodpkg_name"
 ```
 
 然后 workflow：

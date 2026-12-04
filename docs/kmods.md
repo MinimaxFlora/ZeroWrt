@@ -50,7 +50,8 @@ for f in bin/packages/x86_64/base/rtl88*a-firmware*.apk; do
 done
 
 bash kmod-sign "$kmodpkg_name"
-tar zcf "x86_64-${kmodpkg_name}.tar.gz" "$kmodpkg_name"
+kmod_archive="x86_64-${kernel_version}-${kmod_hash}-r1.tar.gz"
+tar zcf "$kmod_archive" "$kmodpkg_name"
 ```
 
 为什么要重新签索引：往目录里补了 `rtl88xx` 固件包，OpenWrt 生成的 `packages.adb` 已经
@@ -91,22 +92,21 @@ tar zxf key.tar.gz && rm -f key.tar.gz
 
 ## 3. 发布
 
-`build-release.yml` 里：
+`build-release.yml` 的 `Upload kmods to kmod-snapshot` 用 `gh` 直接操作 release：
 
-```yaml
-- name: Upload kmods to kmod-snapshot
-  if: steps.compile.outcome == 'success'
-  uses: ncipollo/release-action@v1.21.0
-  with:
-    name: kmod-snapshot
-    tag: kmod-snapshot
-    prerelease: true
-    allowUpdates: true
-    replacesArtifacts: true
-    artifacts: ${{ env.build_dir }}/openwrt/x86_64-*.tar.gz
+```bash
+# 先删掉 kmod-snapshot 上所有 x86_64-*.tar.gz, 再上传本次的 (--clobber 兜底)
+gh release view kmod-snapshot --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' \
+  | grep -E '^x86_64-.*\.tar\.gz$' | xargs -r -n1 gh release delete-asset kmod-snapshot -y
+gh release upload kmod-snapshot "$build_dir"/openwrt/x86_64-*.tar.gz --clobber
 ```
 
-release 名固定 `kmod-snapshot`，每次覆盖，只保留当前内核的一份。
+只保留当前内核的那一份归档：每次先删掉 `kmod-snapshot` 里所有 `x86_64-*.tar.gz`，再上传本次的。
+
+**归档名不能带 `~`**：GitHub 上传 release 资产时会把 `~` 改写成 `.`，于是原始文件名和实际资产名
+对不上——按名字删不掉、再传同名就报 `already_exists`。所以目录名保持
+`<内核版本>~<vermagic>-r1`（要和 kernel 包版本一致），归档名写成
+`x86_64-<内核版本>-<vermagic>-r1.tar.gz`。
 
 ## 4. 同步与发布站点
 

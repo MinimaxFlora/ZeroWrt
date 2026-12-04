@@ -311,23 +311,34 @@ jobs:
         artifacts: |
           ${{ env.build_dir }}/rom/*
 
+    # kmod-snapshot 只保留当前内核的归档。这里用 gh 而不是 release-action:
+    # 后者的 replacesArtifacts 按原始文件名找旧资产, 而 GitHub 会把资产名里的 "~"
+    # 改写掉, 找不到就删不掉, 再上传同一个名字就报 already_exists。
     - name: Upload kmods to kmod-snapshot
       if: steps.compile.outcome == 'success'
-      uses: ncipollo/release-action@v1.21.0
-      with:
-        name: kmod-snapshot
-        tag: kmod-snapshot
-        commit: ${{ github.sha }}
-        allowUpdates: true
-        replacesArtifacts: true
-        prerelease: true
-        artifactErrorsFailBuild: false
-        token: ${{ secrets.GITHUB_TOKEN }}
-        body: |
-          ZeroWrt kernel modules snapshot
-          kernel: ${{ env.kernel }}
-        artifacts: |
-          ${{ env.build_dir }}/openwrt/x86_64-*.tar.gz
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        set -euo pipefail
+        shopt -s nullglob
+        files=("$build_dir"/openwrt/x86_64-*.tar.gz)
+        if [ ${#files[@]} -eq 0 ]; then
+          echo "no kmod archive produced, skip"
+          exit 0
+        fi
+        if ! gh release view kmod-snapshot --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          gh release create kmod-snapshot --repo "$GITHUB_REPOSITORY" \
+            --prerelease --title kmod-snapshot --target "$GITHUB_SHA" \
+            --notes "ZeroWrt kernel modules snapshot"
+        fi
+        while IFS= read -r name; do
+          [ -n "$name" ] || continue
+          gh release delete-asset kmod-snapshot "$name" --repo "$GITHUB_REPOSITORY" -y
+        done < <(gh release view kmod-snapshot --repo "$GITHUB_REPOSITORY" \
+                  --json assets --jq '.assets[].name' | grep -E '^x86_64-.*\.tar\.gz$' || true)
+        gh release upload kmod-snapshot "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+        gh release edit kmod-snapshot --repo "$GITHUB_REPOSITORY" \
+          --notes "$(printf 'ZeroWrt kernel modules snapshot\nkernel: %s' "${kernel:-unknown}")"
 
     - name: Sync kernel modules
       if: steps.compile.outcome == 'success'

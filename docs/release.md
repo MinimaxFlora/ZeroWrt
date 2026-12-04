@@ -98,7 +98,7 @@ schedule:
 
 ```
 tag:  kmod-snapshot          （prerelease，每次覆盖）
-asset: x86_64-<内核版本>~<vermagic>-r1.tar.gz
+asset: x86_64-<内核版本>-<vermagic>-r1.tar.gz
 ```
 
 里面是本次构建的 `bin/targets/x86/64/packages` 目录（补了 rtl88xx 固件包后用 `kmod-sign`

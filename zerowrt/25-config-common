@@ -26,8 +26,7 @@ CONFIG_PACKAGE_nat6=y
 CONFIG_PACKAGE_natflow=m
 
 ### SFE（Shortcut Forwarding Engine，流量卸载）###
-# kmod-shortcut-fe-cm 依赖 kmod-shortcut-fe，装上后 /sys/module/shortcut_fe 存在，
-# luci 的 getFeatures 才会返回 shortcutfe=true，「流量卸载类型」里才有 Shortcut-FE 选项
+# 两个都要装: luci 靠 /sys/module/shortcut_fe 判断有没有 Shortcut-FE 选项
 CONFIG_PACKAGE_kmod-fast-classifier=y
 CONFIG_PACKAGE_kmod-shortcut-fe-cm=y
 
@@ -269,9 +268,9 @@ CONFIG_VERSION_FILENAMES=y
 ### 压缩库（ZLIB）###
 CONFIG_ZLIB_OPTIMIZE_SPEED=y
 
-### jool（NAT64，clang 内核下编不过，且不进镜像）###
-# CONFIG_PACKAGE_kmod-jool-netfilter is not set
-# CONFIG_PACKAGE_jool-tools-netfilter is not set
+### jool（NAT64 / SIIT）###
+CONFIG_PACKAGE_kmod-jool-netfilter=y
+CONFIG_PACKAGE_jool-tools-netfilter=y
 
 ### Firewall4 fullcone（nft 表达式内核模块）###
 CONFIG_PACKAGE_kmod-nft-fullcone=y

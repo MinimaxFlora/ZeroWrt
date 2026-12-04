@@ -98,7 +98,7 @@ ccache 命令，编译命令变成 `false x86_64-...-gcc`，configure 直接判�
 ### 4.4 `@BROKEN` 只能用 sed 加在单行 `DEPENDS` 上
 
 `sed 's/^\([[:space:]]*DEPENDS:=.*\)$/\1 @BROKEN/'` 对**多行 DEPENDS**（行尾有 `\`）
-会破坏 Makefile，报 `recipe commences before first target`。jool 就是这么被搞坏的。
+会破坏 Makefile，报 `recipe commences before first target`。
 
 ### 4.5 补丁目录与应用顺序
 

@@ -191,7 +191,6 @@ endef
 | `macremapper` | 模块 Makefile 没带 `CC`/`LD` | `100-macremapper-fix-clang-build.patch` |
 | `linux-atm` | include 顺序 | `openwrt-fix-build-with-clang.patch` |
 | `rtl8812au-ct` / `rtl8852au` / `rtl8822cs` | Realtek 驱动不兼容 | 标 `@BROKEN`（只影响 clang 构建） |
-| `jool` | 6.12 + clang 编不过 | `25-config-common` 里 `is not set` |
 
 **`@BROKEN` 的正确写法**：只能用在**单行** `DEPENDS` 上：
 
@@ -200,7 +199,7 @@ sed -i 's/^\([[:space:]]*DEPENDS:=.*\)$/\1 @BROKEN/' Makefile
 ```
 
 对多行 `DEPENDS`（行尾有 `\`）会破坏 Makefile，报
-`Makefile:148: *** recipe commences before first target.  Stop.`（jool 就这么被搞坏过）。
+`Makefile:148: *** recipe commences before first target.  Stop.`。
 
 ---
 

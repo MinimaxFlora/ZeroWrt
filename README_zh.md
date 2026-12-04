@@ -106,7 +106,7 @@ ota apply --keep 1  # 安装并保留配置
 | --- | --- |
 | 代理 / 分流 | PassWall、PassWall2（nftables TProxy）、nikki（mihomo-meta）、sing-box、Xray-core、shadowsocks-rust、SSR-libev、simple-obfs、v2ray-plugin、microsocks、ipt2socks、dns2socks、Haproxy、geoview |
 | DNS | mosdns、smartdns、chinadns-ng、v2ray-geoip / geosite，分流开箱可用 |
-| 服务 | OpenList2、Lucky、frpc、ZeroTier、WireGuard、Samba4、SQM（CAKE）、DDNS（Cloudflare / GoDaddy / FreeDNS）、USB 打印机、AirConnect、qBittorrent |
+| 服务 | OpenList2、Lucky、frpc、ZeroTier、WireGuard、Samba4、SQM（CAKE）、DDNS（Cloudflare / GoDaddy / FreeDNS）、USB 打印机、AirConnect、qBittorrent、jool（NAT64 / SIIT） |
 | 存储 | DiskMan、btrfs / XFS / exFAT / F2FS 工具、parted、smartmontools、zram-swap |
 | 系统 | ttyd（局域网免登录）、Argon 与 Brutal 主题（默认 Brutal）、nano、yq、coreutils、Docker |
 | 升级 | **luci-app-ota** + 命令行 `ota` |
@@ -221,7 +221,7 @@ gcc 16 需要 [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 `build.sh` 在 `make defconfig` 后会校验 `.config` 真的选中了请求的版本，选不上立即报错。
 
 `IGNORE_ERRORS="n m"` 让个别包失败不中断构建；`xtables-addons`、`coova-chilli`、`rtl8812au-ct`、
-`rtl8852au`、`rtl8822cs`、`jool` 等在 clang 下可能被跳过（不在镜像里，不影响固件完整性）。
+`rtl8852au`、`rtl8822cs` 等在 clang 下可能被跳过（不在镜像里，不影响固件完整性）。
 
 </details>
 
@@ -367,7 +367,7 @@ apk add luci-app-xxx
 <details><summary><b>编译要多久？为什么有包编译失败？</b></summary>
 
 GitHub 上完整编译约 2.5~4 小时；开了 `BUILD_FAST=y` 命中工具链缓存会快不少。
-`IGNORE_ERRORS="n m"` 允许个别包失败（主要是 clang 下的 `rtl88*au`、`xtables-addons`、`jool`），
+`IGNORE_ERRORS="n m"` 允许个别包失败（主要是 clang 下的 `rtl88*au`、`xtables-addons`），
 它们只是不进镜像，不影响固件完整性。完整日志会作为每次运行的 `*-logs` artifact 上传。
 </details>
 

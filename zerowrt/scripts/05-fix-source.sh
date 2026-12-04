@@ -3,13 +3,9 @@
 # ---------------------------------------------------------------------------
 # clang (KERNEL_CLANG_LTO=y)
 # ---------------------------------------------------------------------------
-# 和 sbwml 的 04-fix_kmod.sh 一样的写法: 这几个内核模块在 clang 下编不过, 换 fork / 打补丁。
+# 这几个内核模块在 clang 下编不过: 换 fork 或打补丁
 if [ "$KERNEL_CLANG_LTO" = "y" ]; then
-    # xtables-addons module
-    #   用我们自己的仓库(openwrt-25.12 分支 = 3.27 + 8 个补丁), 其中
-    #   0008-fix-include-mconfig-path.patch 把 extensions/Kbuild 里的
-    #   `include ${XA_ABSTOPSRCDIR}/mconfig` 改成 `include ../mconfig`,
-    #   配合 tarball 自带的 mconfig 就能编, 不需要额外传变量。
+    # xtables-addons: 用我们的 fork (3.27 + 8 个补丁, 0008 修 mconfig 路径)
     rm -rf feeds/packages/net/xtables-addons
     git clone --depth=1 -b openwrt-25.12 \
         https://github.com/MinimaxFlora/kmod_packages_net_xtables-addons \
@@ -34,19 +30,24 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
     git clone --depth=1 https://github.com/sbwml/kmod_packages_net_coova-chilli \
         feeds/packages/net/coova-chilli
 
-    # linux-atm: 0005 在 clang 下重定义了 MAKE, include 顺序要换
+    # linux-atm: clang 下 MAKE 被重定义, include 顺序要换
     curl -fsS "$mirror/zerowrt/patch/clang/linux-atm/openwrt-fix-build-with-clang.patch" \
         | patch -p1
 
-    # Realtek 无线驱动在 clang 下编不过(他 04 里对 rtl8812au-ct 就是这么标的)
+    # Realtek 无线驱动在 clang 下编不过, 标 @BROKEN 让构建跳过
     for d in package/kernel/rtl8812au-ct package/kernel/rtl8822cs package/kernel/rtl8852au; do
         [ -f "$d/Makefile" ] && sed -i 's/^\([[:space:]]*DEPENDS:=.*\)$/\1 @BROKEN/' "$d/Makefile"
     done
 fi
 
-# ---------------------------------------------------------------------------
-# 下面这些和 sbwml 的 05-fix-source.sh 一致
-# ---------------------------------------------------------------------------
+# jool: common / nat64 / siit 是三次独立的 make M=, modpost 看不到 common 导出的符号,
+# 会报 jool_nat64_get 等 undefined。补丁把 common 的 Module.symvers 传给 modpost;
+# 打不上就直接停, 否则 jool 会悄悄从镜像里消失。
+if ! curl -fsS "$mirror/zerowrt/patch/jool/0001-jool-Makefile-modpost-see-common-symvers.patch" \
+        | (cd feeds/packages && patch -p1); then
+    echo "  error: jool Makefile patch failed to apply"
+    exit 1
+fi
 
 # libsodium - fix build with lto (GNU BUG - 89147)
 sed -i "/CONFIGURE_ARGS/i\TARGET_CFLAGS += -ffat-lto-objects\n" feeds/packages/libs/libsodium/Makefile
@@ -60,8 +61,6 @@ sed -i 's/0666/0644/g;s/0777/0755/g' feeds/luci/applications/luci-app-ksmbd/htdo
 # ksmbd tools
 sed -i 's/0666/0644/g;s/0777/0755/g' feeds/packages/net/ksmbd-tools/files/ksmbd.config.example
 sed -i 's/bind interfaces only = yes/bind interfaces only = no/g' feeds/packages/net/ksmbd-tools/files/ksmbd.conf.template
-
-#######################################
 
 # fix gcc-15.0.1 gnu17
 if [ "$USE_GCC15" = "y" ] || [ "$USE_GCC16" = "y" ]; then

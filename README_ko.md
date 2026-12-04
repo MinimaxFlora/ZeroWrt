@@ -106,7 +106,7 @@ ota apply --keep 1  # 기록, 설정 유지
 | --- | --- |
 | 프록시 / 라우팅 | PassWall, PassWall2(nftables TProxy), nikki(mihomo-meta), sing-box, Xray-core, shadowsocks-rust, SSR-libev, simple-obfs, v2ray-plugin, microsocks, ipt2socks, dns2socks, Haproxy, geoview |
 | DNS | mosdns, smartdns, chinadns-ng, v2ray-geoip / geosite — 분할 DNS 즉시 사용 가능 |
-| 서비스 | OpenList2, Lucky, frpc, ZeroTier, WireGuard, Samba4, SQM(CAKE), DDNS(Cloudflare / GoDaddy / FreeDNS), USB 프린터, AirConnect, qBittorrent |
+| 서비스 | OpenList2, Lucky, frpc, ZeroTier, WireGuard, Samba4, SQM(CAKE), DDNS(Cloudflare / GoDaddy / FreeDNS), USB 프린터, AirConnect, qBittorrent, jool (NAT64 / SIIT) |
 | 저장소 | DiskMan, btrfs / XFS / exFAT / F2FS 도구, parted, smartmontools, zram-swap |
 | 시스템 | ttyd(LAN 내 로그인 불필요), Argon / Brutal 테마(기본 Brutal), nano, yq, coreutils, Docker |
 | 업데이트 | **luci-app-ota** 와 `ota` 명령 |
@@ -225,7 +225,7 @@ gcc 16 에는 [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 필요합니다. `make defconfig` 후 요청한 버전이 실제로 선택됐는지 확인하고, 아니면 즉시 실패합니다.
 
 `IGNORE_ERRORS="n m"` 덕분에 패키지 하나가 실패해도 빌드 전체가 멈추지 않습니다. `xtables-addons`,
-`coova-chilli`, `rtl8812au-ct`, `rtl8852au`, `rtl8822cs`, `jool` 은 clang 에서 건너뛸 수 있습니다
+`coova-chilli`, `rtl8812au-ct`, `rtl8852au`, `rtl8822cs` 는 clang 에서 건너뛸 수 있습니다
 (이미지에 포함되지 않을 뿐, 펌웨어 자체는 완전합니다).
 
 </details>
@@ -374,8 +374,8 @@ apk add luci-app-xxx
 <details><summary><b>빌드 시간과 패키지 실패 이유</b></summary>
 
 GitHub 러너에서 전체 2.5~4시간 정도 걸립니다. `BUILD_FAST=y` 로 툴체인 캐시를 쓰면 단축됩니다.
-`IGNORE_ERRORS="n m"` 덕분에 개별 패키지 실패(주로 clang 사용 시 `rtl88*au`, `xtables-addons`,
-`jool`)가 빌드를 중단시키지 않습니다. 단지 이미지에 포함되지 않을 뿐입니다. 전체 로그는 각 실행의
+`IGNORE_ERRORS="n m"` 덕분에 개별 패키지 실패(주로 clang 사용 시 `rtl88*au`, `xtables-addons`)가
+빌드를 중단시키지 않습니다. 단지 이미지에 포함되지 않을 뿐입니다. 전체 로그는 각 실행의
 `*-logs` 아티팩트로 업로드됩니다.
 </details>
 

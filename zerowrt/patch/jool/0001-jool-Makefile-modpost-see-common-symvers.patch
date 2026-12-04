@@ -1,0 +1,28 @@
+jool: let modpost see jool_common's exported symbols
+
+common, nat64 and siit are built as three separate `make M=` runs, so nat64
+and siit only get the kernel's Module.symvers and modpost fails with
+"jool_nat64_get ... undefined!". Hand common's Module.symvers to modpost
+through KBUILD_EXTRA_SYMBOLS, and relax modpost the way sbwml's jool package
+does (KBUILD_MODPOST_WARN=1).
+
+--- a/net/jool/Makefile
++++ b/net/jool/Makefile
+@@ -44,6 +44,8 @@
+ 		KERNEL_DIR="$(LINUX_DIR)" \
+ 		ARCH="$(LINUX_KARCH)" \
+ 		CROSS_COMPILE="$(TARGET_CROSS)" \
++		KBUILD_MODPOST_WARN=1 \
++		KBUILD_EXTRA_SYMBOLS="$(PKG_BUILD_DIR)/src/mod/common/Module.symvers" \
+ 		M="$(PKG_BUILD_DIR)/src/mod/nat64" \
+ 		CFLAGS_MODULE=$(NOXTABLES) \
+ 		V="$(V)" \
+@@ -52,6 +54,8 @@
+ 		KERNEL_DIR="$(LINUX_DIR)" \
+ 		ARCH="$(LINUX_KARCH)" \
+ 		CROSS_COMPILE="$(TARGET_CROSS)" \
++		KBUILD_MODPOST_WARN=1 \
++		KBUILD_EXTRA_SYMBOLS="$(PKG_BUILD_DIR)/src/mod/common/Module.symvers" \
+ 		M="$(PKG_BUILD_DIR)/src/mod/siit" \
+ 		CFLAGS_MODULE=$(NOXTABLES) \
+ 		V="$(V)" \

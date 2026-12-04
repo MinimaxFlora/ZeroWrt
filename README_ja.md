@@ -106,7 +106,7 @@ ota apply --keep 1  # 書き込み、設定は保持
 | --- | --- |
 | プロキシ / ルーティング | PassWall、PassWall2（nftables TProxy）、nikki（mihomo-meta）、sing-box、Xray-core、shadowsocks-rust、SSR-libev、simple-obfs、v2ray-plugin、microsocks、ipt2socks、dns2socks、Haproxy、geoview |
 | DNS | mosdns、smartdns、chinadns-ng、v2ray-geoip / geosite — 分割 DNS がすぐ使えます |
-| サービス | OpenList2、Lucky、frpc、ZeroTier、WireGuard、Samba4、SQM（CAKE）、DDNS（Cloudflare / GoDaddy / FreeDNS）、USB プリンタ、AirConnect、qBittorrent |
+| サービス | OpenList2、Lucky、frpc、ZeroTier、WireGuard、Samba4、SQM（CAKE）、DDNS（Cloudflare / GoDaddy / FreeDNS）、USB プリンタ、AirConnect、qBittorrent、jool（NAT64 / SIIT） |
 | ストレージ | DiskMan、btrfs / XFS / exFAT / F2FS ツール、parted、smartmontools、zram-swap |
 | システム | ttyd（LAN 内はログイン不要）、Argon / Brutal テーマ（既定は Brutal）、nano、yq、coreutils、Docker |
 | 更新 | **luci-app-ota** と `ota` コマンド |
@@ -226,7 +226,7 @@ gcc 16 には [`0013-toolchain-gcc-add-support-for-GCC-16.patch`](zerowrt/patch/
 `make defconfig` の後、要求したバージョンが本当に選ばれているか検証し、違えば即座に失敗します。
 
 `IGNORE_ERRORS="n m"` により、1 つのパッケージの失敗でビルド全体が止まることはありません。
-`xtables-addons`、`coova-chilli`、`rtl8812au-ct`、`rtl8852au`、`rtl8822cs`、`jool` は clang で
+`xtables-addons`、`coova-chilli`、`rtl8812au-ct`、`rtl8852au`、`rtl8822cs` は clang で
 スキップされる場合があります（イメージには含まれず、ファームウェア自体は完全です）。
 
 </details>
@@ -375,8 +375,8 @@ apk add luci-app-xxx
 <details><summary><b>ビルド時間と、パッケージが失敗する理由</b></summary>
 
 GitHub ランナーで全体 2.5〜4 時間ほど。`BUILD_FAST=y` でツールチェーンキャッシュが当たれば短縮されます。
-`IGNORE_ERRORS="n m"` により個別パッケージの失敗（主に clang 時の `rtl88*au`、`xtables-addons`、
-`jool`）はビルドを止めません。単にイメージに含まれないだけです。完全なログは各実行の `*-logs`
+`IGNORE_ERRORS="n m"` により個別パッケージの失敗（主に clang 時の `rtl88*au`、`xtables-addons`）は
+ビルドを止めません。単にイメージに含まれないだけです。完全なログは各実行の `*-logs`
 アーティファクトとしてアップロードされます。
 </details>
 

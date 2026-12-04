@@ -80,7 +80,6 @@ $(KERNEL_MAKE) olddefconfig >/dev/null 2>&1 || true
 | `xtables-addons` | fork 跳过了 `Makefile.extra`，`XA_ABSTOPSRCDIR` 为空 | 用 `MinimaxFlora/kmod_packages_net_xtables-addons@openwrt-25.12`（补丁 0008 换成 `include $(src)/../mconfig`） |
 | `coova-chilli` / `dmx_usb_module` | 同上 | 换 sbwml 的 fork |
 | `rtl8812au-ct` / `rtl8852au` / `rtl8822cs` | Realtek 驱动不兼容 | 标 `@BROKEN` |
-| `jool` | clang + 6.12 编不过 | 在 `25-config-common` 里 `is not set` |
 
 其它 clang 相关的 `.config` 要求：
 
@@ -88,6 +87,22 @@ $(KERNEL_MAKE) olddefconfig >/dev/null 2>&1 || true
 CONFIG_EXTRA_OPTIMIZATION=""
 # CONFIG_PACKAGE_kselftests-bpf is not set
 ```
+
+### jool（NAT64 / SIIT）
+
+`jool` 在 6.12 + clang 下能编，`25-config-common` 里 kmod 和 tools 都是 `=y`。
+上游 `net/jool` 已经是 4.1.15，自带 `100-fix-compilation-warning-simple-fix.patch`
+（`PTR_AS_UINT_TYPE` → `uintptr_t`），源码里也按内核版本切了
+`flowi4_dscp`/`flowi4_tos` 和 `timer_delete_sync`/`del_timer_sync`。
+
+还需要一个 `05` 里打的包级补丁 `patch/jool/0001-jool-Makefile-modpost-see-common-symvers.patch`：
+jool 的 `Build/Compile` 把 common / nat64 / siit 分成三次 `make M=` 编，nat64 和 siit 引用
+common 导出的 `jool_nat64_get` 等符号，但每次都只读内核的 `Module.symvers`，modpost 于是报
+`jool_nat64_get ... undefined!` 直接失败。补丁把 common 的 `Module.symvers` 通过
+`KBUILD_EXTRA_SYMBOLS` 传进去，并按 sbwml 的写法加 `KBUILD_MODPOST_WARN=1` 兜底。
+
+**不要**照抄 sbwml 的 `900-fix-build-with-linux-6.18.patch`：它把 `flowi4_dscp` /
+`timer_delete_sync` 那两处直接写成 6.18 的新 API，套到 6.12 上符号不存在，反而编不过。
 
 ## gcc16
 
@@ -119,49 +134,17 @@ done
 本文档记录的验证结果：bbr3 **20/20**、lrng **30/30** 可应用（仅 offset，
 `011-LRNG-0022` 有一处 fuzz 1）。
 
-## vermagic 与官方 kmod 源
+## vermagic 与自建 kmod 源
 
-### 为什么要把 vermagic 对齐官方
-
-`vermagic` 是内核和模块之间的兼容性标识，模块加载时内核会做字符串比对。OpenWrt 的算法是
-把 `target/linux/generic/kernel-6.12` 里 `HASH-xxx` 那几行做 md5，所以我们一旦打了
-BBRv3 / LRNG / SFE / bcm-fullcone 这些内核补丁，算出来的值就和官方 release 不一样：
+`vermagic` 是内核和模块之间的兼容性字符串，模块加载时内核会逐字比对。OpenWrt 的算法是把
+`target/linux/generic/kernel-6.12` 里 `HASH-xxx` 那几行做 md5，`01-prepare_base-mainline.sh`
+按同一算法算出来写进 `.vermagic`，`build.sh` 打包 kmods 时用同一个公式命名目录：
 
 ```
-自己算:  946ca38f89a6f46ad5abc7df4327b90d
-官方:    b4125196ecec75391093e1e2edeba490   (25.12.6 x86/64)
+md5                 946ca38f89a6f46ad5abc7df4327b90d
+内核包版本 / 目录名  6.12.112~946ca38f89a6f46ad5abc7df4327b90d-r1
 ```
 
-结果就是官方源的 kmod 装得上但 `modprobe` 报 `Invalid module format`。
-
-### 现在的做法（`01-prepare_base-mainline.sh`）
-
-release 构建时优先对齐官方：
-
-```bash
-rel="${branch#v}"                       # v25.12.6 -> 25.12.6
-curl -fsS "https://downloads.openwrt.org/releases/$rel/targets/x86/64/profiles.json"
-jq -r '.linux_kernel.vermagic'          # -> b4125196…
-```
-
-拿到后写进 `.vermagic`（`kernel-defaults.mk` 会 `cp` 到内核目录），同时把官方 kmod 源地址
-写到 `package/base-files/files/etc/zerowrt-kmods.url`。取不到（例如 snapshot 构建、断网）
-就退回本地 md5 算法，不会中断构建。
-
-### 官方 kmod 源
-
-目录名格式是 `<内核版本>-<内核包 release>-<vermagic>`：
-
-```
-https://mirror.sjtu.edu.cn/openwrt/releases/25.12.6/targets/x86/64/kmods/6.12.112-1-b4125196ecec75391093e1e2edeba490/packages.adb
-```
-
-这条源由 `MinimaxFlora/default-settings` 的 `zzz-default-settings` 在首次开机时追加到
-`/etc/apk/repositories.d/distfeeds.list`（顺带加同一版本的 `targets/x86/64/packages`），
-幂等，重复执行不会重复写。
-
-### 风险
-
-vermagic 只是个**字符串校验**，不代表 ABI 真的一致。我们的内核打了 SFE / LRNG / BBRv3
-补丁，如果装的官方 kmod 恰好落在被改动的子系统（netfilter conntrack、random、tcp 拥塞控制），
-理论上存在崩溃风险。实践上装网卡/串口/文件系统类 kmod 是安全的；动 conntrack 的模块要谨慎。
+所以内核和 kmods 一定来自同一次构建、版本必然对得上；反过来，官方 release 的 kmod 一定对不上，
+加载会报 `Invalid module format`。固件因此不使用官方 `targets` 源，而是换成自建的
+<https://kmod.tatalvpai.vip/>（详见 [`kmods.md`](kmods.md)）。

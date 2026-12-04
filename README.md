@@ -106,7 +106,7 @@ candidate key with the **newest build_date**; see [`docs/ota.md`](docs/ota.md).
 | --- | --- |
 | Proxy / routing | PassWall, PassWall2 (nftables TProxy), nikki (mihomo-meta), sing-box, Xray-core, shadowsocks-rust, SSR-libev, simple-obfs, v2ray-plugin, microsocks, ipt2socks, dns2socks, Haproxy, geoview |
 | DNS | mosdns, smartdns, chinadns-ng, v2ray-geoip / geosite — split DNS works out of the box |
-| Services | OpenList2, Lucky, frpc, ZeroTier, WireGuard, Samba4, SQM (CAKE), DDNS (Cloudflare / GoDaddy / FreeDNS), USB printer, AirConnect, qBittorrent |
+| Services | OpenList2, Lucky, frpc, ZeroTier, WireGuard, Samba4, SQM (CAKE), DDNS (Cloudflare / GoDaddy / FreeDNS), USB printer, AirConnect, qBittorrent, jool (NAT64 / SIIT) |
 | Storage | DiskMan, btrfs / XFS / exFAT / F2FS tools, parted, smartmontools, zram-swap |
 | System | ttyd (no login prompt on the LAN), Argon and Brutal themes (Brutal by default), nano, yq, coreutils, Docker |
 | Update | **luci-app-ota** + the `ota` CLI |
@@ -227,7 +227,7 @@ after `make defconfig` the build verifies the requested version is really select
 otherwise.
 
 `IGNORE_ERRORS="n m"` keeps a single package failure from aborting the build; `xtables-addons`,
-`coova-chilli`, `rtl8812au-ct`, `rtl8852au`, `rtl8822cs`, `jool` may be skipped under clang
+`coova-chilli`, `rtl8812au-ct`, `rtl8852au`, `rtl8822cs` may be skipped under clang
 (they are not in the image, the firmware itself is complete).
 
 </details>
@@ -380,7 +380,7 @@ always matches the running kernel. The public key already sits in `/etc/apk/keys
 
 A full build runs about 2.5–4 hours on a GitHub runner; with `BUILD_FAST=y` and a cached toolchain it is
 shorter. `IGNORE_ERRORS="n m"` lets single package failures pass — mostly clang-only kmods such as
-`rtl88*au`, `xtables-addons`, `jool` — they are simply left out of the image. Full logs are uploaded as
+`rtl88*au`, `xtables-addons` — they are simply left out of the image. Full logs are uploaded as
 the `*-logs` artifact of each run.
 </details>
 

@@ -465,7 +465,7 @@ Signed-off-by: QiuSimons <45143996+QiuSimons@users.noreply.github.com>
  
  	bbr->init_cwnd = min(0x7FU, tcp_snd_cwnd(tp));
  	bbr->prior_cwnd = tp->prior_cwnd;
-@@ -2372,21 +2687,112 @@ static const struct btf_kfunc_id_set tcp
+@@ -2372,21 +2687,115 @@ static const struct btf_kfunc_id_set tcp
  	.set   = &tcp_bbr_check_kfunc_ids,
  };
  
@@ -513,8 +513,11 @@ Signed-off-by: QiuSimons <45143996+QiuSimons@users.noreply.github.com>
 +		return -ENOMEM;
 +	bn->table[0].data = &bn->loss_thresh_pct;
 +	bn->table[1].data = &bn->min_rtt_fresh_ms;
++	/* bbr_sysctl_template[] ends with an empty entry: register only the
++	 * real ones, otherwise sysctl_check_table() rejects the null entry.
++	 */
 +	bn->hdr = register_net_sysctl_sz(net, "net/ipv4", bn->table,
-+					 ARRAY_SIZE(bbr_sysctl_template));
++					 ARRAY_SIZE(bbr_sysctl_template) - 1);
 +	if (!bn->hdr) {
 +		kfree(bn->table);
 +		bn->table = NULL;

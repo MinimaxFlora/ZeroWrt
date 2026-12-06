@@ -73,10 +73,6 @@ git clone --depth=1 -b main https://github.com/sbwml/OpenAppFilter package/new/O
 rm -rf feeds/packages/net/zerotier
 git clone --depth=1 https://github.com/sbwml/feeds_packages_net_zerotier feeds/packages/net/zerotier
 
-# AdguardHome JS 版本
-rm -rf feeds/luci/applications/luci-app-adguardhome
-git clone --depth=1 https://github.com/MinimaxFlora/luci-app-adguardhome package/new/luci-app-adguardhome
-
 # vmlinux-btf: 内核 BTF 信息
 git clone --depth=1 https://github.com/kenzok8/vmlinux-btf package/new/vmlinux-btf
 
@@ -84,17 +80,17 @@ git clone --depth=1 https://github.com/kenzok8/vmlinux-btf package/new/vmlinux-b
 # 代理 / DNS
 # ---------------------------------------------------------------------------
 # 删除原有代理核心及地理数据包
-rm -rf feeds/packages/net/{xray-core,v2ray-core,v2ray-geodata,sing-box}
+rm -rf feeds/packages/net/{adguardhome,xray-core,v2ray-core,v2ray-geodata,sing-box}
 
 # 自定义代理插件集合 (PassWall / PassWall2 等)
 git clone --depth=1 https://github.com/MinimaxFlora/openwrt_helloworld package/new/helloworld
 
-# Nikki (mihomo-meta) 透明代理, 对应 .config 里的 luci-app-nikki
-git clone --depth=1 https://github.com/nikkinikki-org/OpenWrt-nikki package/new/OpenWrt-nikki
-rm -rf package/new/OpenWrt-nikki/mihomo-alpha
-
 # MosDNS
 git clone --depth 1 -b v5 https://github.com/sbwml/luci-app-mosdns package/new/mosdns
+
+# AdguardHome JS 版本
+rm -rf feeds/luci/applications/luci-app-adguardhome
+git clone --depth=1 https://github.com/MinimaxFlora/luci-app-adguardhome package/new/luci-app-adguardhome
 
 # UnblockNeteaseMusic
 git clone --depth=1 https://github.com/UnblockNeteaseMusic/luci-app-unblockneteasemusic package/new/luci-app-unblockneteasemusic
@@ -125,7 +121,7 @@ rm -rf feeds/packages/utils/coremark
 git clone --depth=1 https://github.com/sbwml/openwrt_pkgs package/new/custom
 
 # 删除不需要的插件 (OTA 使用上面的 MinimaxFlora 版本)
-rm -rf package/new/custom/ddns-scripts-aliyun package/new/custom/otahelper package/new/custom/luci-app-ota package/new/luci-app-adguardhome
+rm -rf package/new/custom/ddns-scripts-aliyun package/new/custom/otahelper package/new/custom/luci-app-ota package/new/custom/luci-app-adguardhome
 
 # ---------------------------------------------------------------------------
 # 杂项修补

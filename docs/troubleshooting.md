@@ -1,12 +1,13 @@
-# 排错手册
+# Troubleshooting guide
 
-这里的每一条都是实际踩过的，附了日志特征和结论。遇到新问题请补进来。
+Every item here was encountered in practice, with the log signature and conclusion attached. Add new
+problems as you find them.
 
 ---
 
 ## 1. kconfig `Restart config`
 
-### 现象
+### Symptom
 
 ```
 .config:9539:warning: override: reassigning to symbol LRNG
@@ -19,42 +20,46 @@ make[6]: *** [.../Makefile:797: include/config/auto.conf.cmd] Error 2
     ERROR: target/linux failed to build.
 ```
 
-也可能停在别的符号上：`LTO_CLANG_THIN (NEW)`、`LRNG_AIS2031_NTG1_SEEDING_STRATEGY (NEW)`。
+It may also stop on a different symbol: `LTO_CLANG_THIN (NEW)`,
+`LRNG_AIS2031_NTG1_SEEDING_STRATEGY (NEW)`.
 
-### 原因
+### Cause
 
-内核 `.config` 里有**重复赋值**。最常见的来源：
+The kernel `.config` contains **duplicate assignments**. The most common sources:
 
-- `CONFIG_KERNEL_LRNG=y` 经 OpenWrt 的 awk 变成 `CONFIG_LRNG=y`，而
-  `generic-25.12/0006` 的 hook 又追加一遍 `CONFIG_LRNG=y`
-- `CONFIG_LRNG`、`CONFIG_RANDOM_DEFAULT_IMPL` 是 LRNG 补丁里的 **choice** 符号，
-  choice 重复赋值会直接触发 restart
+- `CONFIG_KERNEL_LRNG=y` becomes `CONFIG_LRNG=y` through OpenWrt's awk, and the `generic-25.12/0006`
+  hook appends `CONFIG_LRNG=y` a second time
+- `CONFIG_LRNG` and `CONFIG_RANDOM_DEFAULT_IMPL` are **choice** symbols in the LRNG patches; a
+  duplicate assignment to a choice triggers a restart directly
 
-一旦 restart，kconfig 就对**所有没赋值的符号**开口提问；CI 没有 stdin，问到第一个
-`(NEW)` 就 EOF → `Error 1`。
+Once it restarts, kconfig prompts for **every unassigned symbol**; CI has no stdin, so the first
+`(NEW)` prompt hits EOF → `Error 1`.
 
-### 结论 / 修法
+### Conclusion / fix
 
-**不要删** `01-prepare_base-mainline.sh` 里的这段（插在
-`Kernel/CompileModules/Default` 和 `Kernel/CompileImage/Default` 开头）：
+**Do not delete** this block in `01-prepare_base-mainline.sh` (inserted at the start of
+`Kernel/CompileModules/Default` and `Kernel/CompileImage/Default`):
 
 ```make
 $(KERNEL_MAKE) olddefconfig >/dev/null 2>&1 || true
 ```
 
-它把 `.config` 按默认值补全，restart 之后没有新符号可问，最多留 warning。
+It completes `.config` with default values, so after a restart there are no new symbols to prompt
+for and at most a warning remains.
 
-`build.sh` 的 make 还包了 `yes "" | make ...` 作为第二道保险。
+`build.sh` also wraps make with `yes "" | make ...` as a second safeguard.
 
-> 历史上试过的错路：往 `target/linux/generic/config-6.12` 手写 `CONFIG_LRNG*`（会和 hook
-> 冲突）、裁掉 0006 的 BTF/LRNG 段（LRNG 子选项没人写，又换别的符号报错）、只删整个 hunk
-> （LTO choice 没有选中项）。最终就是"用他的原版 0006 + olddefconfig 兜底"。
+> Wrong turns tried in the past: hand-writing `CONFIG_LRNG*` into `target/linux/generic/config-6.12`
+> (conflicts with the hook), trimming the BTF/LRNG sections out of 0006 (no one writes the LRNG
+> sub-options, so other symbols start failing), deleting the whole hunk (the LTO choice has no
+> selected item). The final answer was "use his unmodified 0006 plus olddefconfig as the safety
+> net".
 
 ---
 
-## 2. `sqlite3` 失败：`C compiler...false`
+## 2. `sqlite3` fails: `C compiler...false`
 
-### 现象
+### Symptom
 
 ```
 Configuring SQLite version 3.53.1
@@ -64,46 +69,48 @@ Checking for stdlib.h...not found
 Error: Compiler does not work. See config.log
 ```
 
-### 原因
+### Cause
 
-sqlite 3.53 用 **autosetup**，`autosetup/cc.tcl` 打印的是：
+sqlite 3.53 uses **autosetup**, and `autosetup/cc.tcl` prints:
 
 ```tcl
 msg-result "C compiler...[get-define CCACHE] [get-define CC] [get-define CFLAGS] ..."
 ```
 
-那个 `false` 是 **`CCACHE` 的值**，不是 `CC`。工作流 job env 里写过
-`CCACHE: ${{ github.event.inputs.ccache || 'false' }}`，被 `bash build.sh` → `make`
-继承成 make 变量，autosetup 就把 `CCACHE` 定义成 `false`，编译命令变成
-`false x86_64-...-gcc ...`，必然失败。只有 sqlite3 挂，因为只有它读 `CCACHE`。
+That `false` is the **value of `CCACHE`**, not `CC`. The workflow job env had
+`CCACHE: ${{ github.event.inputs.ccache || 'false' }}`, which `bash build.sh` → `make` inherited as
+a make variable; autosetup then defined `CCACHE` as `false`, the compile command became
+`false x86_64-...-gcc ...`, and failure was guaranteed. Only sqlite3 broke, because only it reads
+`CCACHE`.
 
-### 修法
+### Fix
 
-工作流里改名 `CCACHE_ENABLED`，并在调用 `build.sh` 前 `unset CCACHE`。
-**不要**再用 `CCACHE` 当环境变量名。
+Rename it to `CCACHE_ENABLED` in the workflow and `unset CCACHE` before calling `build.sh`. **Do
+not** use `CCACHE` as an environment variable name again.
 
 ---
 
-## 3. `elfutils` 失败（gcc16）
+## 3. `elfutils` fails (gcc16)
 
-### 现象
+### Symptom
 
 ```
 ERROR: package/libs/elfutils failed to build.
 ```
 
-### 原因
+### Cause
 
-gcc16 + LTO 下 elfutils 有空指针解引用问题，需要
-`package/libs/elfutils/patches/900-fix-gcc16-null-dereference-with-lto.patch`。
-`05-fix-source.sh` 的 gcc16 段负责放这个补丁；如果那段被删/没生效就会失败。
+Under gcc16 + LTO, elfutils has a null pointer dereference issue and needs
+`package/libs/elfutils/patches/900-fix-gcc16-null-dereference-with-lto.patch`. The gcc16 section of
+`05-fix-source.sh` installs that patch; if the section is deleted or does not take effect, the build
+fails.
 
-同类还有 `libwebsockets`（`900-fix-build-for-gcc-16.patch`）和 `bash`
-（`PKG_BUILD_FLAGS:=no-lto`）。
+The same class includes `libwebsockets` (`900-fix-build-for-gcc-16.patch`) and `bash`
+(`PKG_BUILD_FLAGS:=no-lto`).
 
-### 修法
+### Fix
 
-确认 `05-fix-source.sh` 里这段存在且 `USE_GCC16=y`：
+Confirm this block exists in `05-fix-source.sh` and that `USE_GCC16=y`:
 
 ```bash
 if [ "$USE_GCC16" = "y" ]; then
@@ -115,25 +122,25 @@ fi
 
 ---
 
-## 4. `xtables-addons`：`No rule to make target '../mconfig'`
+## 4. `xtables-addons`: `No rule to make target '../mconfig'`
 
-### 现象
+### Symptom
 
 ```
 make[5]: *** No rule to make target '../mconfig'.  Stop.
 make[4]: *** [.../linux-6.12.112/Makefile:1967: .../xtables-addons-3.27/extensions] Error 2
 ```
 
-### 原因（完整链条）
+### Cause (full chain)
 
-`mconfig` **不是** configure 生成的，它是 tarball 里自带的文件（377 字节）。问题是
-`extensions/Kbuild` 第一行：
+`mconfig` is **not** generated by configure; it ships in the tarball (377 bytes). The problem is the
+first line of `extensions/Kbuild`:
 
 ```make
 include ${XA_ABSTOPSRCDIR}/mconfig
 ```
 
-`XA_ABSTOPSRCDIR` 来自 `Makefile.extra`：
+`XA_ABSTOPSRCDIR` comes from `Makefile.extra`:
 
 ```make
 # Makefile.extra:8,11
@@ -141,10 +148,11 @@ XA_ABSTOPSRCDIR = ${abs_top_srcdir}
 export XA_ABSTOPSRCDIR
 ```
 
-上游的构建流程是：`configure` 生成顶层 `Makefile` → 顶层 `Makefile` include
-`Makefile.extra` → 变量被赋值并 **export** → 顶层 make 再调 kbuild，子进程继承环境变量。
+The upstream build flow is: `configure` generates the top-level `Makefile` → the top-level
+`Makefile` includes `Makefile.extra` → the variable is assigned and **exported** → the top-level
+make then calls kbuild, and the child process inherits the environment variable.
 
-而 sbwml 的 fork 把中间那层删了，直接调 kbuild：
+sbwml's fork removes that middle layer and calls kbuild directly:
 
 ```make
 define Build/Compile
@@ -153,185 +161,197 @@ define Build/Compile
 endef
 ```
 
-`Makefile.extra` 永远不被读 → 变量为空 → `include /mconfig` → GNU make 会尝试
-"重造"这个 included 文件 → 报 `No rule to make target '../mconfig'`。
+`Makefile.extra` is never read → the variable is empty → `include /mconfig` → GNU make tries to
+"remake" the included file → `No rule to make target '../mconfig'`.
 
-### 修法
+### Fix
 
-**用我们自己的 fork**：<https://github.com/MinimaxFlora/kmod_packages_net_xtables-addons>
-的 `openwrt-25.12` 分支（= xtables-addons 3.27 + 8 个补丁），其中
-`patches/0008-fix-include-mconfig-path.patch` 把那行改成：
+**Use our own fork**: the `openwrt-25.12` branch of
+<https://github.com/MinimaxFlora/kmod_packages_net_xtables-addons> (= xtables-addons 3.27 + 8
+patches), where `patches/0008-fix-include-mconfig-path.patch` changes that line to:
 
 ```diff
 -include ${XA_ABSTOPSRCDIR}/mconfig
 +include $(src)/../mconfig
 ```
 
-**注意 `$(src)` 不能省**：GNU make 的 `include` 是相对 **当前工作目录** 解析的，
-而 kbuild 的 CWD 是内核目录（`LINUX_DIR`），所以写 `include ../mconfig` 会解析成
-内核目录的上一级，报**一模一样**的 `No rule to make target '../mconfig'`。
-`$(src)` 由 kbuild 注入（= 模块目录绝对路径），这样才指向包自己的 `mconfig`。
+**Note that `$(src)` cannot be omitted**: GNU make resolves `include` relative to the **current
+working directory**, and kbuild's CWD is the kernel directory (`LINUX_DIR`), so `include ../mconfig`
+resolves to the parent of the kernel directory and reports the **exact same**
+`No rule to make target '../mconfig'`. `$(src)` is injected by kbuild (= absolute path of the module
+directory), which makes it point at the package's own `mconfig`.
 
-`05-fix-source.sh` 里就是普通的 `rm -rf` + `git clone -b openwrt-25.12 <我们的仓库>`，
-不需要额外 sed / 环境变量。8 个补丁对 3.27 源码实测全部可应用。
+`05-fix-source.sh` just does a plain `rm -rf` + `git clone -b openwrt-25.12 <our repository>`, with
+no extra sed or environment variables. All 8 patches were tested against the 3.27 source and apply
+cleanly.
 
-> 注：sbwml 的构建里同样会打印这行 ERROR，只是 `xtables-addons` 是 `=m` 不进镜像，
-> 又被 `IGNORE_ERRORS="n m"` 吞掉，所以整体仍然 `Build success` —— 属于静默失败。
+> Note: sbwml's build prints the same ERROR line, but `xtables-addons` is `=m` and does not go into
+> the image, and `IGNORE_ERRORS="n m"` swallows it, so the overall result is still `Build success`:
+> a silent failure.
 
 ---
 
-## 5. clang 内核下的一批 kmod 编不过
+## 5. A batch of kmods fail to compile with the clang kernel
 
-| 包 | 日志特征 | 处理 |
+| Package | Log signature | Handling |
 | --- | --- | --- |
-| `xtables-addons` | 同第 4 条 | 换 sbwml fork + configure |
-| `coova-chilli` | 模块源码 clang 报错 | 换 `sbwml/kmod_packages_net_coova-chilli` |
-| `dmx_usb_module` | 同上 | 换 `git.cooluc.com/sbwml/feeds_packages_libs_dmx_usb_module` |
+| `xtables-addons` | Same as item 4 | Switch to the sbwml fork + configure |
+| `coova-chilli` | Module source fails under clang | Switch to `sbwml/kmod_packages_net_coova-chilli` |
+| `dmx_usb_module` | Same as above | Switch to `git.cooluc.com/sbwml/feeds_packages_libs_dmx_usb_module` |
 | `netatop` | `-Wstrict-prototypes` | `sed $(MAKE)→$(KERNEL_MAKE)` + `900-fix-build-with-clang.patch` |
-| `macremapper` | 模块 Makefile 没带 `CC`/`LD` | `100-macremapper-fix-clang-build.patch` |
-| `linux-atm` | include 顺序 | `openwrt-fix-build-with-clang.patch` |
-| `rtl8812au-ct` / `rtl8852au` / `rtl8822cs` | Realtek 驱动不兼容 | 标 `@BROKEN`（只影响 clang 构建） |
+| `macremapper` | Module Makefile lacks `CC`/`LD` | `100-macremapper-fix-clang-build.patch` |
+| `linux-atm` | include order | `openwrt-fix-build-with-clang.patch` |
+| `rtl8812au-ct` / `rtl8852au` / `rtl8822cs` | Realtek driver incompatible | Mark `@BROKEN` (affects only clang builds) |
 
-**`@BROKEN` 的正确写法**：只能用在**单行** `DEPENDS` 上：
+**Correct way to write `@BROKEN`**: it can only be used on a **single-line** `DEPENDS`:
 
 ```bash
 sed -i 's/^\([[:space:]]*DEPENDS:=.*\)$/\1 @BROKEN/' Makefile
 ```
 
-对多行 `DEPENDS`（行尾有 `\`）会破坏 Makefile，报
-`Makefile:148: *** recipe commences before first target.  Stop.`。
+On a multi-line `DEPENDS` (line ends with `\`), it breaks the Makefile and reports
+`Makefile:148: *** recipe commences before first target.  Stop.`.
 
 ---
 
-## 6. `IGNORE_ERRORS` 到底会不会中断构建
+## 6. Does `IGNORE_ERRORS` actually interrupt the build
 
-主构建：`make -j$cores IGNORE_ERRORS="n m"`。
+Main build: `make -j$cores IGNORE_ERRORS="n m"`.
 
-- 普通包失败 → 只打印 `ERROR: package/xxx failed to build.`，**构建继续**
-- 但**依赖包**失败（例如 `elfutils` 是别人的依赖）→ `package/compile` 整体失败，
-  构建以 `world Error 1` 结束
+- A normal package failure → only prints `ERROR: package/xxx failed to build.`, **the build
+  continues**
+- But a **dependency** failure (e.g. `elfutils` is someone else's dependency) → `package/compile`
+  fails as a whole, and the build ends with `world Error 1`
 
-不管哪种，脚本现在都会把失败原因打出来：
+Either way, the script now prints the failure reason:
 
 ```
 ===== verbose retry: <pkg> =====
-（V=s 复编的尾部 30 行）
+(last 30 lines of the V=s rebuild)
 ```
 
 ---
 
 ## 7. `No rule to make target 'package/feeds/packages/xxx'`
 
-feeds 没装。检查 `build.sh` 里 `./scripts/feeds update -a` / `install -a` 是否失败
-（网络问题最常见）。不是代码问题。
+feeds are not installed. Check whether `./scripts/feeds update -a` / `install -a` in `build.sh`
+failed (network problems are the most common cause). Not a code issue.
 
 ---
 
-## 8. 镜像名是 `openwrt-25.12.6-*` 而不是 `zerowrt-*`
+## 8. Image name is `openwrt-25.12.6-*` instead of `zerowrt-*`
 
-workflow 的 `Prepare firmware files` 负责改名：
+The workflow's `Prepare firmware files` renames them:
 
 ```bash
 n=$(basename "$f" | sed -E 's/^openwrt-[0-9][0-9.]*-//')
 cp -a "$f" "rom/zerowrt-$n"
 ```
 
-没改名说明那一步没跑（`if: steps.compile.outcome == 'success'` 不满足，即编译失败）。
+If the names were not changed, that step did not run (`if: steps.compile.outcome == 'success'` was
+not satisfied, i.e. the compile failed).
 
 ---
 
 ## 9. `Node.js 20 is deprecated`
 
-action 版本旧了。已经升级到 `checkout@v7` / `upload-artifact@v7` / `cache@v6` /
-`release-action@v1.21.0`，并加了 `.github/dependabot.yml` 每周自动提 PR。
+The action versions are old. They have been upgraded to `checkout@v7` / `upload-artifact@v7` /
+`cache@v6` / `release-action@v1.21.0`, and `.github/dependabot.yml` was added to open a PR
+automatically every week.
 
 ---
 
-## 10. 构建时长参考
+## 10. Build time reference
 
-| 场景 | 时间 |
+| Scenario | Time |
 | --- | --- |
-| 工具链缓存构建（`BUILD_TOOLCHAIN=y`） | 40-60 分钟 |
-| 固件构建（缓存命中 + clang 内核 + `ALL_KMODS`） | 约 3 小时 |
-| 固件构建（无缓存，从源码编工具链） | 3.5-4 小时 |
+| Toolchain cache build (`BUILD_TOOLCHAIN=y`) | 40-60 minutes |
+| Firmware build (cache hit + clang kernel + `ALL_KMODS`) | about 3 hours |
+| Firmware build (no cache, toolchain compiled from source) | 3.5-4 hours |
 
-`KERNEL_CLANG_LTO=y` + `ALL_KMODS`（~966 个 kmod）= 慢的主要来源，属正常。
+`KERNEL_CLANG_LTO=y` + `ALL_KMODS` (~966 kmods) is the main source of slowness; this is normal.
 
-## 11. 状态 → 防火墙 里多出「IPtables 防火墙」这个 tab
+## 11. An extra "IPtables Firewall" tab under Status → Firewall
 
-### 现象
+### Symptom
 
-`状态 → 防火墙` 顶部出现 `NFTables 防火墙` 和 `IPtables 防火墙` 两个 tab；
-r4s 的固件只有一个。
+Two tabs appear at the top of `Status → Firewall`: `NFTables Firewall` and `IPtables Firewall`; the
+r4s firmware has only one.
 
-### 原因
+### Cause
 
-tab 由 `luci-mod-status` 的菜单项决定：
+The tab is determined by a `luci-mod-status` menu entry:
 
 ```json
 "admin/status/firewall/iptables": { "depends": { "fs": { "/usr/sbin/iptables": "executable" } } }
 ```
 
-只要镜像里有 `/usr/sbin/iptables` 就会显示。而 `sqm-scripts`（feeds 原版）依赖
-`+iptables +iptables-mod-ipopt`，会把 `iptables-nft` 拉进镜像。
+It shows up whenever `/usr/sbin/iptables` exists in the image. `sqm-scripts` (the stock feeds
+version) depends on `+iptables +iptables-mod-ipopt`, which pulls `iptables-nft` into the image.
 
-### 修法
+### Fix
 
-用 r4s 的 `sqm-scripts` Makefile（`zerowrt/patch/sqm-scripts/Makefile`，`02` 里覆盖）：
+Use the r4s `sqm-scripts` Makefile (`zerowrt/patch/sqm-scripts/Makefile`, overwritten in `02`):
 
 ```diff
 -  DEPENDS:=+tc +ip +kmod-sched-cake +kmod-ifb +iptables +iptables-mod-ipopt
 +  DEPENDS:=+tc +kmod-sched-cake +kmod-ifb
 ```
 
-镜像里没有 iptables 二进制，tab 自然消失，SQM 功能不受影响。
+With no iptables binary in the image, the tab disappears and SQM behavior is unaffected.
 
 ---
 
-## N. OTA 一直显示「已是最新版本」
+## N. OTA keeps showing "Already up to date"
 
-### 现象
+### Symptom
 
-索引里明明有新构建，`ota check` 返回 `newer: false`，`matched_key` 指向一条旧记录。
+The index clearly has a new build, but `ota check` returns `newer: false` and `matched_key` points
+at an old record.
 
-### 原因
+### Cause
 
-索引里同一个设备存在多个键（例如 `x86_64+efi` 与 `generic+efi`）。旧版 `/usr/bin/ota`
-在候选键里**取第一个命中的**就停，于是读到了旧构建的那条（URL 往往已经 404）。
+The index has several keys for the same device (for example `x86_64+efi` and `generic+efi`). The old
+`/usr/bin/ota` **stopped at the first key that matched**, so it read the old build's record (whose
+URL was usually already 404).
 
-### 结论 / 修法
+### Conclusion / fix
 
-`luci-app-ota` 已改为在所有候选键里取 **build_date 最大** 的那条（1.0.0-r3）。确认方式：
+`luci-app-ota` now picks the record with the **largest build_date** among all candidate keys
+(1.0.0-r3). To confirm:
 
 ```sh
 ota check | grep -E 'matched_key|newer'
 ```
 
-同时站点侧（`Zerowrt-Website/tools/gen_site_data.py`）会丢弃"该 release 里没有对应文件"
-的旧条目，避免 404 链接继续留在索引里。
+The site side (`Zerowrt-Website/tools/gen_site_data.py`) also drops old entries whose file does not
+exist in that release, keeping 404 links out of the index.
 
 ---
 
-## N+1. kmods 源 404 / `apk add` 找不到包
+## N+1. kmods feed 404 / `apk add` cannot find a package
 
-| 检查 | 命令 |
+| Check | Command |
 | --- | --- |
-| 站点上有没有这个内核目录 | `curl -sI https://kmod.tatalvpai.vip/25.12/targets/x86/64/<dir>/packages.adb` |
-| 固件里的 kernel 版本 | `grep '^kernel=' /etc/apk/world` |
-| 两者是否一致 | 目录名必须等于 `<内核版本>~<vermagic>-r1` |
+| Is this kernel directory on the site | `curl -sI https://kmod.tatalvpai.vip/25.12/targets/x86/64/<dir>/packages.adb` |
+| Kernel version in the firmware | `grep '^kernel=' /etc/apk/world` |
+| Do the two match | The directory name must equal `<kernel version>~<vermagic>-r1` |
 
-不一致的典型原因：换了内核但还在用旧固件；或者 `openwrt_core` 同步还没跑（构建结束后约 3 分钟）。
+Typical causes of a mismatch: the kernel was changed but old firmware is still in use; or the
+`openwrt_core` sync has not run yet (about 3 minutes after the build finishes).
 
 ---
 
-## N+2. `repository_dispatch` 好像没触发
+## N+2. `repository_dispatch` seems not to fire
 
-API 立刻返回 `204`，但工作流列表里要 **约 3 分钟**后才有运行。实测时间线：
+The API returns `204` immediately, but a run appears in the workflow list only after **about 3
+minutes**. Measured timeline:
 
 ```
 t=0       dispatch -> HTTP 204
-t=32…161s 列表里没有新运行
-t=194s    出现 run（event=repository_dispatch），随后成功
+t=32…161s no new run in the list
+t=194s    run appears (event=repository_dispatch), then succeeds
 ```
 
-等够时间再看，不要加 `sleep 20` 之类的兜底轮询，那只会造成重复运行。
+Wait long enough before checking; do not add fallback polling such as `sleep 20`, which only causes
+duplicate runs.

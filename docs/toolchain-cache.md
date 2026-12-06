@@ -1,13 +1,15 @@
-# 工具链缓存（openwrt_caches）
+# Toolchain cache (openwrt_caches)
 
-独立仓库：<https://github.com/MinimaxFlora/openwrt_caches>（分支 `main`，release tag `openwrt-25.12`）
+Separate repository: <https://github.com/MinimaxFlora/openwrt_caches> (branch `main`, release tag
+`openwrt-25.12`)
 
-## 为什么单独一个仓库
+## Why a separate repository
 
-工具链（gcc/musl/binutils/mold/kernel-headers…）编一次要 30-60 分钟。缓存仓库把它编好、
-打成 `tar.zst` 放进 release，固件构建只下载解压，省掉这段时间。
+The toolchain (gcc/musl/binutils/mold/kernel-headers...) takes 30-60 minutes to compile once. The
+cache repository compiles it, packs it as `tar.zst` and puts it in a release; the firmware build
+only downloads and unpacks it, saving that time.
 
-## 三个工作流
+## Three workflows
 
 ```
 openwrt-25.12-build-toolchain-gcc14.yml
@@ -15,12 +17,12 @@ openwrt-25.12-build-toolchain-gcc15.yml
 openwrt-25.12-build-toolchain-gcc16.yml
 ```
 
-每个工作流：
+Each workflow:
 
 ```yaml
 on:
   push:
-    paths: [自己的 yml]        # 改了 workflow 就自动重建
+    paths: [its own yml]        # rebuild automatically when the workflow changes
   workflow_dispatch:
 jobs:
   build:
@@ -45,15 +47,15 @@ jobs:
         uses: ncipollo/release-action@v1.21.0
 ```
 
-一个版本 = 2 个 job（`noccache` + `ccache`），三个版本 = **6 个 job**。
+One version = 2 jobs (`noccache` + `ccache`), three versions = **6 jobs**.
 
-## 资产命名
+## Asset naming
 
 ```
 toolchain_<libc>_<arch>_gcc-<ver>[_ccache].tar.zst
 ```
 
-实际存在的 6 个：
+The 6 that actually exist:
 
 ```
 toolchain_musl_x86_64_gcc-14.tar.zst
@@ -64,45 +66,49 @@ toolchain_musl_x86_64_gcc-16.tar.zst
 toolchain_musl_x86_64_gcc-16_ccache.tar.zst
 ```
 
-每个 ~1.4-1.5 GB，内容就是构建目录里的 `./{build_dir,dl,staging_dir,tmp}`。
-`build.sh` 下载后直接 `tar -I zstd -xf` 到当前目录。
+Each is about 1.4-1.5 GB; its content is `./{build_dir,dl,staging_dir,tmp}` from the build
+directory. `build.sh` downloads it and runs `tar -I zstd -xf` straight into the current directory.
 
-## 顺序要求（重要）
+## Ordering requirements (important)
 
 ```
-改 ZeroWrt 脚本
+Change the ZeroWrt scripts
    ↓
-推 ZeroWrt
+Push ZeroWrt
    ↓
-缓存仓库重跑 gcc14/15/16（push 触发或手动 dispatch）
+Re-run gcc14/15/16 in the cache repository (push trigger or manual dispatch)
    ↓
-三个都 success
+All three succeed
    ↓
-才触发 ZeroWrt 的 Build release
+Only then trigger ZeroWrt's Build release
 ```
 
-**缓存和脚本必须同源**。固件构建会先解缓存里的 `build_dir/`、`staging_dir/`，
-如果缓存是旧脚本产出的，编译行为会和当前脚本不一致（尤其是 `target-modify`
-改了 `CPU_CFLAGS`、或 toolchain 相关补丁变动时）。
+**The cache and the scripts must come from the same source.** The firmware build unpacks
+`build_dir/` and `staging_dir/` from the cache first. If the cache was produced by older scripts,
+compile behavior diverges from the current scripts (especially when `target-modify` changes
+`CPU_CFLAGS`, or when toolchain-related patches change).
 
-## 本地生成 / 使用
+## Local generation / use
 
 ```bash
-# 生成（产物在 openwrt/toolchain-cache/）
+# generate (artifacts land in openwrt/toolchain-cache/)
 BUILD_TOOLCHAIN=y ENABLE_LTO=y ENABLE_BPF=y ENABLE_MOLD=y USE_GCC16=y \
   bash zerowrt/build.sh release x86_64
 
-# 使用（默认就在用）
+# use (this is the default)
 BUILD_FAST=y bash zerowrt/build.sh release x86_64
 
-# 换缓存地址
+# override the cache URL
 ZEROWRT_TOOLCHAIN_URL=https://example.com/toolchain \
   BUILD_FAST=y bash zerowrt/build.sh release x86_64
 ```
 
-## 注意
+## Notes
 
-- 缓存下载**没有哈希校验**，介意的话 `BUILD_FAST=n`
-- 缓存下载失败不致命：会自动退回全量编译（更慢，但能出结果）
-- `release-action` 用 `replacesArtifacts: true`，所以同名资产会被**覆盖**而不是新增
-- 缓存仓库的 workflow 文件改了会自动重建（`push: paths:`），所以升级 action 版本可能会连锁触发一次
+- Cache downloads have **no checksum verification**; use `BUILD_FAST=n` if that matters
+- A failed cache download is not fatal: it falls back to a full compile (slower, but produces a
+  result)
+- `release-action` uses `replacesArtifacts: true`, so an asset with the same name is **overwritten**
+  rather than added
+- Changing the cache repository's workflow file triggers a rebuild automatically (`push: paths:`),
+  so bumping an action version may trigger a chained run

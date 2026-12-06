@@ -1,73 +1,73 @@
-# 构建参数与环境变量
+# Build parameters and environment variables
 
-## 命令行
+## Command line
 
 ```bash
 bash zerowrt/build.sh <version> <device>
 ```
 
-| 参数 | 取值 | 说明 |
+| Parameter | Values | Description |
 | --- | --- | --- |
-| `version` | `release` / `snapshot-25.12` | `release` = 最新 `v25.12.x` tag；`snapshot-25.12` = `openwrt-25.12` 分支 |
-| `device` | `x86_64` | 目前只有这一个（`SUPPORTED_BOARDS`） |
+| `version` | `release` / `snapshot-25.12` | `release` = latest `v25.12.x` tag; `snapshot-25.12` = `openwrt-25.12` branch |
+| `device` | `x86_64` | only one for now (`SUPPORTED_BOARDS`) |
 
-## 环境变量
+## Environment variables
 
-| 变量 | 默认 | 作用 |
+| Variable | Default | Effect |
 | --- | --- | --- |
-| `BUILD_FAST` | - | `y`：下载 `openwrt_caches` 的预编译工具链；失败自动退回全量编译 |
-| `BUILD` | `y` | `n`：只生成 `.config` 然后退出（不编译） |
-| `BUILD_TOOLCHAIN` | - | `y`：只编工具链并打包成 `toolchain-cache/*.tar.zst`（缓存仓库用） |
-| `USE_GCC14/15/16` | 15 | 选 gcc 版本（`ZEROWRT_GCC_VERSION` 优先级更高） |
-| `ENABLE_LTO` | - | `y`：`CONFIG_USE_LTO` + 内核 clang LTO 相关 |
-| `ENABLE_MOLD` | - | `y`：用 mold 链接 |
-| `ENABLE_BPF` | - | `y`：BPF/BTF 相关内核选项 + `kmod-sched-bpf` 等 |
-| `ENABLE_LRNG` | - | `y`：写 `CONFIG_KERNEL_LRNG=y`，关掉 `urandom-seed`/`urngd` |
-| `KERNEL_CLANG_LTO` | - | `y`：`CONFIG_KERNEL_CC="clang"` + kernel ThinLTO（需要 runner 装 clang） |
-| `ENABLE_OTA` | - | `y`：生成 `ota-meta.json`（`embed_ota_meta.py`） |
-| `ENABLE_UPX` | - | `y`：把 `upx_list.txt` 里的二进制用 UPX 压缩（`00` 里打 UPX 补丁） |
-| `ENABLE_DPDK` | - | `y`：加 `generic/config-dpdk`（dpdk-tools 等） |
-| `ENABLE_GLIBC` | - | `y`：配合 `25-config-<libc>-<device>` 用 glibc |
-| `ENABLE_CCACHE` | - | `y`：`CONFIG_CCACHE=y`（注意别把它叫 `CCACHE`，见 troubleshooting） |
-| `NO_KMOD` | - | `y`：不编内核模块（调试用） |
-| `LAN` | `10.0.0.1` | 默认 LAN 地址（写进 `config_generate` 和 nginx） |
-| `ROOT_PASSWORD` | `password` | 默认 root 密码（`openssl passwd -5`） |
-| `ZEROWRT_MIRROR` | raw.githubusercontent | 配置/脚本/补丁的下载源。CI 里是 `http://127.0.0.1:8080`（caddy） |
-| `ZEROWRT_GCC_VERSION` | 15 | 直接指定 gcc 版本（工作流用这个） |
-| `ZEROWRT_TOOLCHAIN_URL` | `openwrt_caches` release | 工具链缓存地址 |
-| `TOOLCHAIN_CACHE_REPO` | `MinimaxFlora/openwrt_caches` | 缓存仓库 |
-| `TOOLCHAIN_CACHE_TAG` | `openwrt-25.12` | 缓存的 release tag |
+| `BUILD_FAST` | - | `y`: download the prebuilt toolchain from `openwrt_caches`; falls back to a full build on failure |
+| `BUILD` | `y` | `n`: only generate `.config` and exit (no compile) |
+| `BUILD_TOOLCHAIN` | - | `y`: only build the toolchain and package it as `toolchain-cache/*.tar.zst` (for the cache repository) |
+| `USE_GCC14/15/16` | 15 | select the gcc version (`ZEROWRT_GCC_VERSION` takes precedence) |
+| `ENABLE_LTO` | - | `y`: `CONFIG_USE_LTO` + kernel clang LTO related settings |
+| `ENABLE_MOLD` | - | `y`: link with mold |
+| `ENABLE_BPF` | - | `y`: BPF/BTF kernel options + `kmod-sched-bpf` etc. |
+| `ENABLE_LRNG` | - | `y`: write `CONFIG_KERNEL_LRNG=y`, disable `urandom-seed`/`urngd` |
+| `KERNEL_CLANG_LTO` | - | `y`: `CONFIG_KERNEL_CC="clang"` + kernel ThinLTO (the runner must have clang installed) |
+| `ENABLE_OTA` | - | `y`: generate `ota-meta.json` (`embed_ota_meta.py`) |
+| `ENABLE_UPX` | - | `y`: compress the binaries in `upx_list.txt` with UPX (`00` applies the UPX patch) |
+| `ENABLE_DPDK` | - | `y`: add `generic/config-dpdk` (dpdk-tools etc.) |
+| `ENABLE_GLIBC` | - | `y`: use glibc together with `25-config-<libc>-<device>` |
+| `ENABLE_CCACHE` | - | `y`: `CONFIG_CCACHE=y` (do not call it `CCACHE`, see troubleshooting) |
+| `NO_KMOD` | - | `y`: do not build kernel modules (for debugging) |
+| `LAN` | `10.0.0.1` | default LAN address (written into `config_generate` and nginx) |
+| `ROOT_PASSWORD` | `password` | default root password (`openssl passwd -5`) |
+| `ZEROWRT_MIRROR` | raw.githubusercontent | download source for config/scripts/patches. In CI it is `http://127.0.0.1:8080` (caddy) |
+| `ZEROWRT_GCC_VERSION` | 15 | set the gcc version directly (used by the workflow) |
+| `ZEROWRT_TOOLCHAIN_URL` | `openwrt_caches` release | toolchain cache URL |
+| `TOOLCHAIN_CACHE_REPO` | `MinimaxFlora/openwrt_caches` | cache repository |
+| `TOOLCHAIN_CACHE_TAG` | `openwrt-25.12` | cache release tag |
 
-## 默认那套（= r4s 的默认）
+## The default set (= r4s defaults)
 
 ```
 BUILD_FAST=y ENABLE_BPF=y ENABLE_LTO=y ENABLE_LRNG=y ENABLE_MOLD=y KERNEL_CLANG_LTO=y
 ```
 
-对应工作流 `build_options` 的默认值。
+Matches the default value of `build_options` in the workflow.
 
-## 本地示例
+## Local examples
 
 ```bash
-# 只验证配置
+# config check only
 BUILD=n ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y KERNEL_CLANG_LTO=y USE_GCC16=y \
   bash zerowrt/build.sh release x86_64
 
-# 完整构建（用缓存工具链）
+# full build (with cached toolchain)
 USE_GCC16=y BUILD_FAST=y ENABLE_LTO=y ENABLE_MOLD=y ENABLE_BPF=y ENABLE_LRNG=y \
   KERNEL_CLANG_LTO=y LAN=10.0.0.1 ROOT_PASSWORD=password \
   bash zerowrt/build.sh release x86_64
 
-# 不用缓存（从源码编工具链，慢 30-60 分钟）
+# no cache (build the toolchain from source, 30-60 minutes slower)
 USE_GCC16=y BUILD_FAST=n bash zerowrt/build.sh release x86_64
 
-# 只为了刷新工具链缓存
+# just to refresh the toolchain cache
 BUILD_TOOLCHAIN=y ENABLE_LTO=y ENABLE_BPF=y ENABLE_MOLD=y USE_GCC16=y \
   bash zerowrt/build.sh release x86_64
-# 产物: openwrt/toolchain-cache/toolchain_musl_x86_64_gcc-16.tar.zst
+# artifact: openwrt/toolchain-cache/toolchain_musl_x86_64_gcc-16.tar.zst
 ```
 
-## 构建机依赖
+## Build machine dependencies
 
 ```bash
 sudo apt-get install -y build-essential clang flex bison g++ gawk \
@@ -75,41 +75,41 @@ sudo apt-get install -y build-essential clang flex bison g++ gawk \
   python3-distutils rsync unzip zlib1g-dev file wget zstd
 ```
 
-CI 用的是 `MinimaxFlora/actions@openwrt-build-setup` + `@install-llvm`（装 clang + lld + llvm）。
+CI uses `MinimaxFlora/actions@openwrt-build-setup` + `@install-llvm` (installs clang + lld + llvm).
 
-## 工作流输入
+## Workflow inputs
 
-`.github/workflows/build-release.yml`（`workflow_dispatch`）：
+`.github/workflows/build-release.yml` (`workflow_dispatch`):
 
-| 输入 | 默认 | 说明 |
+| Input | Default | Description |
 | --- | --- | --- |
 | `device` | `x86_64` | |
 | `version` | `release` | `release` / `snapshot-25.12` |
 | `gcc_version` | `15` | `14` / `15` / `16` |
-| `ccache` | `false` | 是否用 ccache 目录缓存 |
-| `build_options` | 上面默认那套 | 空格分隔 |
+| `ccache` | `false` | whether to use the ccache directory cache |
+| `build_options` | the default set above | space separated |
 | `lan_addr` | `10.0.0.1` | |
 | `root_password` | `password` | |
-| `release_tag` | 空 | 空则 `X86_64` / `X86_64-snapshot` |
+| `release_tag` | empty | when empty, `X86_64` / `X86_64-snapshot` |
 
-还有定时任务：`schedule: 0 18 * * 5`（每周五 18:00 UTC）。
+There is also a scheduled job: `schedule: 0 18 * * 5` (Friday 18:00 UTC).
 
-## 只编译一个包（调试用）
+## Compile a single package (for debugging)
 
 ```bash
 ZEROWRT_ONLY_PACKAGE=package/feeds/packages/xtables-addons \
   bash build.sh release x86_64
 ```
 
-它会先跑 `tools/install` → `toolchain/install` → `target/linux/prepare` →
-`target/linux/compile`，再只编指定的包（`V=s`），打印日志尾部和产出的 `.ko`。
-适合验证某个包改动（比整机 3.5 小时快很多）。其他环境变量照旧。
+It runs `tools/install` → `toolchain/install` → `target/linux/prepare` → `target/linux/compile` first, then
+compiles only the given package (`V=s`) and prints the log tail and the resulting `.ko`.
+Useful to validate a package change (much faster than a full 3.5-hour build). All other environment variables still apply.
 
-## 外部仓库
+## External repositories
 
-构建会从这些仓库拉包（都可以替换成自己的 fork）：
+The build pulls packages from these repositories (all can be replaced with your own fork):
 
-| 路径 | 来源 |
+| Path | Source |
 | --- | --- |
 | `package/system/autocore` | `sbwml/autocore-arm` |
 | `package/new/default-settings` | `MinimaxFlora/default-settings` |

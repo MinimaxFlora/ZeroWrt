@@ -1,20 +1,20 @@
-# Firewall4 增强补丁
+# Firewall4 enhancement patches
 
-这套补丁让 `firewall4`（nftables 前端）支持：
+This patch set makes `firewall4` (the nftables frontend) support:
 
-- **fullcone NAT**（nft 的 `fullcone` 表达式）
-- **BCM fullcone**（Broadcom 的 `bcm-fullconenat`）
-- **flow offload 修复**
-- **自定义 nft 规则**（LuCI 里可以手写 nft 语句）
+- **fullcone NAT** (nft's `fullcone` expression)
+- **BCM fullcone** (Broadcom's `bcm-fullconenat`)
+- **flow offload fix**
+- **custom nft rules** (raw nft statements can be written in LuCI)
 
-来源：sbwml 的 **master 分支**（25.12 版）。他的 `linux-6.12` 分支里那套 `luci-24.10`
-补丁是给 24.10 写的，对 25.12 的 `firewall4`/`luci` 有一半打不上，所以这里用的是 25.12 版本。
+Source: sbwml's **master branch** (25.12 version). The `luci-24.10` patch set in his `linux-6.12` branch
+was written for 24.10, and half of it does not apply to `firewall4`/`luci` on 25.12, so the 25.12 version is used here.
 
-## 文件
+## Files
 
 ```
 zerowrt/patch/firewall4/
-  100-openwrt-firewall4-add-custom-nft-command-support.patch   # 树级 -p1
+  100-openwrt-firewall4-add-custom-nft-command-support.patch   # tree-level -p1
   firewall4_patches/
     001-fix-fw4-flow-offload.patch
     999-01-firewall4-add-fullcone-support.patch
@@ -35,30 +35,30 @@ zerowrt/patch/firewall4/
     0007-luci-app-firewall-add-fullcone6-option-for-nftables-.patch
 ```
 
-## 怎么应用（`00-prepare_base.sh` 里）
+## How to apply (in `00-prepare_base.sh`)
 
-| 目标 | 动作 |
+| Target | Action |
 | --- | --- |
-| `package/network/config/firewall4` | 3 个补丁放进 `patches/`；源码镜像 `$(PROJECT_GIT)/project` → `https://github.com/openwrt` |
-| 树根 | `100-openwrt-...custom-nft-command-support.patch` 用 `patch -p1`（它同时给 firewall4 加了一个包内补丁 `100-fw4-add-custom-nft-command-support.patch`） |
-| `package/libs/libnftnl` | 2 个补丁放进 `patches/` |
-| `package/network/utils/nftables` | 2 个补丁放进 `patches/` |
-| `feeds/luci` | 8 个补丁在 `feeds/luci` 下 `patch -p1`（0008 是我们自己加的，见下） |
+| `package/network/config/firewall4` | 3 patches into `patches/`; source mirror `$(PROJECT_GIT)/project` → `https://github.com/openwrt` |
+| Tree root | `100-openwrt-...custom-nft-command-support.patch` via `patch -p1` (it also adds an in-package patch to firewall4, `100-fw4-add-custom-nft-command-support.patch`) |
+| `package/libs/libnftnl` | 2 patches into `patches/` |
+| `package/network/utils/nftables` | 2 patches into `patches/` |
+| `feeds/luci` | 8 patches under `feeds/luci` via `patch -p1` (0008 is our own addition, see below) |
 
-补丁按文件名顺序由 OpenWrt 逐个应用，`999-02` 依赖 `999-01`、`nftables/0002` 依赖 `0001`，
-所以**不能单独挑一个打**。
+OpenWrt applies the patches one at a time in filename order; `999-02` depends on `999-01` and `nftables/0002` depends on `0001`,
+so **do not pick a single patch and apply it alone**.
 
-## 验证记录（改这些补丁前先重跑一遍）
+## Verification record (re-run before changing these patches)
 
-| 目标 | 版本 | 结果 |
+| Target | Version | Result |
 | --- | --- | --- |
-| `firewall4` | `b6e5157`（v25.12.6 的 `PKG_SOURCE_VERSION`） | 001 → 999-01 → 999-02 累积应用 **全部 OK** |
+| `firewall4` | `b6e5157` (`PKG_SOURCE_VERSION` of v25.12.6) | 001 → 999-01 → 999-02 applied cumulatively, **all OK** |
 | `libnftnl` | 1.3.1 | 0001 → 0002 **OK** |
 | `nftables` | 1.1.6 | 0001 → 0002 **OK** |
-| `luci` | `openwrt-25.12` | 0001…0007 **全部 OK** |
-| 树根 100 补丁 | v25.12.6 | `patch -p1` **OK**，内嵌包内补丁对 `firewall4@b6e5157` **OK** |
+| `luci` | `openwrt-25.12` | 0001…0007 **all OK** |
+| Tree-root patch 100 | v25.12.6 | `patch -p1` **OK**, embedded in-package patch against `firewall4@b6e5157` **OK** |
 
-复验方法：
+Re-check procedure:
 
 ```bash
 # firewall4
@@ -75,9 +75,9 @@ for p in zerowrt/patch/firewall4/luci-25.12/*.patch; do
 done
 ```
 
-## LuCI 开关的可见性
+## Visibility of the LuCI switches
 
-`luci-app-firewall` 的这些开关用 `L.hasSystemFeature()` 门控：
+These switches in `luci-app-firewall` are gated by `L.hasSystemFeature()`:
 
 ```js
 if (L.hasSystemFeature('fullcone')) { ... }
@@ -85,77 +85,77 @@ if (L.hasSystemFeature('shortcutfe')) { ... }
 if (L.hasSystemFeature('natflow')) { ... }
 ```
 
-上游 luci-base 的 `getFeatures` 里没有这几个键（只有 `firewall4 / offloading / ipv6 / zram / mptcp …`），
-所以这些选项默认是隐藏的。本仓库**不再**额外改 `getFeatures`（那属于改上游行为，
-而且会让没装对应模块的固件也显示开关）；要显示就在自己的 luci 里加 feature，
-或者直接用 `uci set firewall.@zone[0].fullcone4=1` 之类的方式配置。
+Upstream luci-base's `getFeatures` has none of these keys (only `firewall4 / offloading / ipv6 / zram / mptcp …`),
+so these options are hidden by default. This repository does **not** modify `getFeatures` any further (that would change upstream behavior
+and would also make the switches appear on firmware with no corresponding module installed); to show them, add the feature in your own luci,
+or configure it directly, for example with `uci set firewall.@zone[0].fullcone4=1`.
 
-## 后端包（00 里一起 clone）
+## Backend packages (cloned together by 00)
 
-| 目录 | 来源 | 提供的包 |
+| Directory | Source | Package provided |
 | --- | --- | --- |
-| `package/new/nft-fullcone` | `git.cooluc.com/sbwml/nft-fullcone` | `kmod-nft-fullcone`（nft `fullcone` 表达式） |
-| `package/new/nat6` | `github.com/sbwml/packages_new_nat6`（`openwrt-25.12`） | `nat6`（IPv6 NAT 辅助） |
+| `package/new/nft-fullcone` | `git.cooluc.com/sbwml/nft-fullcone` | `kmod-nft-fullcone` (nft `fullcone` expression) |
+| `package/new/nat6` | `github.com/sbwml/packages_new_nat6` (`openwrt-25.12`) | `nat6` (IPv6 NAT helper) |
 | `package/new/natflow` | `github.com/sbwml/package_new_natflow` | `kmod-natflow` |
 | `package/new/shortcut-fe` | `git.cooluc.com/sbwml/shortcut-fe` | `kmod-shortcut-fe` / `kmod-fast-classifier` |
 
-`25-config-common` 里默认打开了 `CONFIG_PACKAGE_kmod-nft-fullcone=y`；
-`natflow` / `shortcut-fe` / `nat6` 默认没有 `=y`（需要的话自己加到 config 里），
-它们的内核模块会由 `CONFIG_ALL_KMODS=y` 编出来，只是不装进镜像。
+`25-config-common` enables `CONFIG_PACKAGE_kmod-nft-fullcone=y` by default;
+`natflow` / `shortcut-fe` / `nat6` are not `=y` by default (add them to the config if needed);
+their kernel modules are built by `CONFIG_ALL_KMODS=y` but are not installed into the image.
 
-## 内核侧补丁（`01` 里，来自 r4s 的 linux-6.12 分支）
+## Kernel-side patches (in `01`, from the linux-6.12 branch of r4s)
 
 ```
 zerowrt/patch/kernel-6.12/net/
-  601-netfilter-export-udp_get_timeouts-function.patch          # SFE 需要
-  952-net-conntrack-events-support-multiple-registrant.patch    # SFE + bcm-fullcone 需要
+  601-netfilter-export-udp_get_timeouts-function.patch          # required by SFE
+  952-net-conntrack-events-support-multiple-registrant.patch    # required by SFE + bcm-fullcone
   953-net-patch-linux-kernel-to-support-shortcut-fe.patch       # SHORTCUT_FE
   982-add-bcm-fullcone-support.patch                            # bcm-fullcone
-  983-add-bcm-fullcone-nft_masq-support.patch                   # bcm-fullcone 的 nft_masq
+  983-add-bcm-fullcone-nft_masq-support.patch                   # nft_masq of bcm-fullcone
 ```
 
-全部放进 `target/linux/generic/hack-6.12/`（在 backport/pending 之后应用），
-并在 `target/linux/generic/config-6.12` 里加：
+All of them go into `target/linux/generic/hack-6.12/` (applied after backport/pending),
+and the following is added to `target/linux/generic/config-6.12`:
 
 ```
 CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y
 CONFIG_SHORTCUT_FE=y
 ```
 
-**953 做过适配**：原补丁在 `include/linux/skbuff.h` 的 hunk 上下文是 6.18 的
-（`unreadable:1;` 后面直接是 `#if defined(CONFIG_NET_SCHED)...`），而 6.12.112 里
-中间多了 `__u8 tc_depth:2;`。已按 6.12.112 的真实上下文重写该 hunk（起始行 1010）。
+**953 has been adapted**: in the original patch the hunk context in `include/linux/skbuff.h` is from 6.18
+(`unreadable:1;` is directly followed by `#if defined(CONFIG_NET_SCHED)...`), while in 6.12.112
+an extra `__u8 tc_depth:2;` sits in between. The hunk has been rewritten against the real 6.12.112 context (starting line 1010).
 
-实测（linux-6.12.112 源码，按文件名顺序累积）：5 个补丁 **全部 OK**，无 `.rej`。
+Measured (linux-6.12.112 source, applied cumulatively in filename order): all 5 patches **OK**, no `.rej`.
 
-## 运行时还需要什么
+## What is still needed at runtime
 
-补丁只让 `firewall4`/`nftables`/`libnftnl` 认识 `fullcone` 语句、让 LuCI 露出开关。
-要真的生效还需要：
+The patches only teach `firewall4`/`nftables`/`libnftnl` the `fullcone` statement and make LuCI show the switches.
+For them to take effect, the following is also needed:
 
-- **`kmod-nft-fullcone`** — 已加（`package/new/nft-fullcone` + config 默认 `=y`）
-- 可选：`kmod-natflow` / `kmod-shortcut-fe` / `kmod-fast-classifier` / `nat6` —
-  包已经 clone 进来，但默认没装；要用就在 `25-config-common` 里加 `CONFIG_PACKAGE_...=y`
+- **`kmod-nft-fullcone`**: already added (`package/new/nft-fullcone` + default `=y` in config)
+- Optional: `kmod-natflow` / `kmod-shortcut-fe` / `kmod-fast-classifier` / `nat6`:
+  the packages are cloned in but not installed by default; to use them add `CONFIG_PACKAGE_...=y` in `25-config-common`
 
-> **bcm-fullcone**：内核侧 982/983 已加，但还需要 `libnftnl`/`nftables` 的补丁（已加）
-> 和 `CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y`（已在 `01` 里追加）。
-> **shortcut-fe**：内核侧 601/952/953 已加，包在 `package/new/shortcut-fe`。
+> **bcm-fullcone**: kernel side 982/983 is added, but the `libnftnl`/`nftables` patches (added)
+> and `CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y` (appended in `01`) are also required.
+> **shortcut-fe**: kernel side 601/952/953 is added, the package is in `package/new/shortcut-fe`.
 
-## 「流量卸载类型」里的 Shortcut-FE / Natflow
+## Shortcut-FE / Natflow in "Traffic offload type"
 
-这两个选项的显示条件是 **模块在不在**（源码 `/usr/share/rpcd/ucode/luci`）：
+Both options are shown depending on **whether the module is present** (source `/usr/share/rpcd/ucode/luci`):
 
 ```ucode
 shortcutfe: access('/sys/module/shortcut_fe/refcnt') == true,
 natflow:    access('/dev/natflow_ctl') == true,
 ```
 
-所以只要装上对应模块就会出现：
+So they appear as soon as the corresponding module is installed:
 
-| 选项 | 需要的包 | 我们的配置 |
+| Option | Required package | Our config |
 | --- | --- | --- |
-| Shortcut-FE | `kmod-shortcut-fe-cm`（依赖 `kmod-shortcut-fe`）+ `kmod-fast-classifier` | `=y`（都装进镜像） |
-| Natflow | `kmod-natflow` | `=m`（编出来但不装，和 r4s 一致，所以默认不显示） |
+| Shortcut-FE | `kmod-shortcut-fe-cm` (depends on `kmod-shortcut-fe`) + `kmod-fast-classifier` | `=y` (both installed into the image) |
+| Natflow | `kmod-natflow` | `=m` (built but not installed, same as r4s, so not shown by default) |
 
-短接引擎的规则由 `shortcut-fe` 模块自己接管转发路径，`fw4` 不需要认识 `shortcut_fe`
-选项（fw4 只把 `flow_offloading` 关掉，SFE 生效后由内核模块处理）。
+The shortcut engine takes over the forwarding path in the `shortcut-fe` module itself; `fw4` does not need to know the `shortcut_fe`
+option (fw4 only turns `flow_offloading` off, and once SFE is effective the kernel module handles it).

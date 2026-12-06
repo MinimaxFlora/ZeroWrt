@@ -1,115 +1,115 @@
-# 架构：一次构建发生了什么
+# Architecture: what happens in a build
 
-## 全景
+## Overview
 
 ```
-GitHub Actions (build-release.yml)                本地
+GitHub Actions (build-release.yml)               local
         │                                           │
         └──────────────► zerowrt/build.sh ◄─────────┘
                               │
       ┌───────────────────────┼────────────────────────────┐
       │                       │                            │
-  拉取脚本               克隆源码                     工具链
+  fetch scripts         clone source                 toolchain
   (mirror)              openwrt v25.12.x           openwrt_caches
       │                       │                    toolchain_*.tar.zst
       ▼                       ▼                            │
-  00/01/02/05/10  ──────► 打补丁 / 改源码 / 加包             │
+  00/01/02/05/10  ──────► patch / edit source / add packages │
       │                       │                            │
-      └──────────► 拼 .config (common + 设备 + generic)  ◄──┘
+      └──────────► merge .config (common+device+generic) ◄──┘
                               │
                         make defconfig
                               │
-                       校验 CONFIG_GCC_USE_VERSION_16=y
+                     verify CONFIG_GCC_USE_VERSION_16=y
                               │
-                   解 key.tar.gz → CONFIG_SIGNED_PACKAGES=y
+               unpack key.tar.gz → CONFIG_SIGNED_PACKAGES=y
                               │
                         make -j world
                               │
                      bin/targets/x86/64/*  +  ota-meta.json
 ```
 
-## 阶段 1：`build.sh` 的前半段（拉取与准备）
+## Stage 1: first half of `build.sh` (fetch and prepare)
 
-1. **解析参数**：`release|snapshot-25.12` + `x86_64`，一堆 `ENABLE_*` 环境变量。
-   gcc 版本来源优先级：`ZEROWRT_GCC_VERSION` > `USE_GCC16/USE_GCC15/USE_GCC14` > 默认 15。
-2. **镜像源**：默认 `raw.githubusercontent.com/MinimaxFlora/ZeroWrt/openwrt-25.12`；
-   `ZEROWRT_MIRROR` 可覆盖；探活失败自动回退。CI 里 caddy 起在 `127.0.0.1:8080`。
-3. **克隆源码**：`release` → `git clone -b v25.12.x --depth=1`；`snapshot-25.12` → 分支。
-4. **feeds**：写 `feeds.conf`，packages/luci/routing/telephony/video 全部 **pin 到固定 commit**。
-5. **工具链缓存**（`BUILD_FAST=y`）：下载 `toolchain_<libc>_<arch>_gcc-<ver>[_ccache].tar.zst`
-   解到当前目录（内含 `build_dir/ dl/ staging_dir/ tmp/`）。
-6. **拼 `.config`**：`25-config-common` + `25-config-musl-<device>` + `generic/config-*`
-   （按 `ENABLE_BPF/LTO/MOLD/DPDK/WWAN/GLIBC` 选）+ 脚本写入的开关（`CONFIG_TARGET_*`、
-   `CONFIG_SIGNED_PACKAGES`、`CONFIG_GCC_USE_VERSION_*`…）。
-7. `make defconfig`，然后**校验** `CONFIG_GCC_USE_VERSION_16=y` 真的在 `.config` 里
-   （不在就说明 gcc16 补丁没生效，直接退出）。
+1. **Parse arguments**: `release|snapshot-25.12` + `x86_64`, plus a set of `ENABLE_*` environment variables.
+   gcc version precedence: `ZEROWRT_GCC_VERSION` > `USE_GCC16/USE_GCC15/USE_GCC14` > default 15.
+2. **Mirror**: defaults to `raw.githubusercontent.com/MinimaxFlora/ZeroWrt/openwrt-25.12`;
+   `ZEROWRT_MIRROR` overrides it; falls back automatically if the probe fails. In CI, caddy runs on `127.0.0.1:8080`.
+3. **Clone source**: `release` → `git clone -b v25.12.x --depth=1`; `snapshot-25.12` → branch.
+4. **feeds**: write `feeds.conf`; packages/luci/routing/telephony/video are all **pinned to fixed commits**.
+5. **Toolchain cache** (`BUILD_FAST=y`): download `toolchain_<libc>_<arch>_gcc-<ver>[_ccache].tar.zst`
+   and unpack it into the current directory (it contains `build_dir/ dl/ staging_dir/ tmp/`).
+6. **Assemble `.config`**: `25-config-common` + `25-config-musl-<device>` + `generic/config-*`
+   (selected by `ENABLE_BPF/LTO/MOLD/DPDK/WWAN/GLIBC`) + switches written by scripts (`CONFIG_TARGET_*`,
+   `CONFIG_SIGNED_PACKAGES`, `CONFIG_GCC_USE_VERSION_*`, ...).
+7. `make defconfig`, then **verify** that `CONFIG_GCC_USE_VERSION_16=y` is really in `.config`
+   (if not, the gcc16 patch did not take effect; exit immediately).
 
-## 阶段 2：五个脚本（顺序固定）
+## Stage 2: the five scripts (fixed order)
 
-| 脚本 | 职责 | 典型动作 |
+| Script | Responsibility | Typical actions |
 | --- | --- | --- |
-| `00-prepare_base.sh` | 通用改造 | 打 15 个 `generic-25.12` 补丁 + 8 个 `patch/luci` 界面补丁 + `patch/firewall4` 补丁组 + clone `nft-fullcone`/`nat6`/`natflow`/`shortcut-fe`；UPX/mold/LTO 的 sed；`target-modify`（`CPU_CFLAGS=-O2 -mtune=generic`）；`wireless-regdb` 6GHz；LAN IP、主机名、时区、root 密码 |
-| `01-prepare_base-mainline.sh` | 内核与平台 | 克隆 autocore；`.vermagic` 处理；BBRv3 20 个 → `backport-6.12`；LRNG 30 个 → `hack-6.12`；BTF 2 个 → `hack-6.12`；**插入 olddefconfig hook** |
-| `02-prepare_package.sh` | 加第三方包 | 克隆 golang/rust/node/docker/luci-app-*/驱动/helloworld…；改默认配置 |
-| `05-fix-source.sh` | 修编译 | clang 段（xtables-addons / netatop / dmx_usb_module / macremapper / coova-chilli / linux-atm，Realtek 标 `@BROKEN`）；gcc15/16 段（xl2tpd、elfutils、libwebsockets、bash）；libsodium、haproxy、ksmbd |
-| `10-custom.sh` | 用户钩子 | 默认空，留给你自己 |
+| `00-prepare_base.sh` | General rework | apply 15 `generic-25.12` patches + 8 `patch/luci` UI patches + the `patch/firewall4` patch set + clone `nft-fullcone`/`nat6`/`natflow`/`shortcut-fe`; UPX/mold/LTO sed; `target-modify` (`CPU_CFLAGS=-O2 -mtune=generic`); `wireless-regdb` 6GHz; LAN IP, hostname, timezone, root password |
+| `01-prepare_base-mainline.sh` | Kernel and platform | clone autocore; `.vermagic` handling; 20 BBRv3 patches → `backport-6.12`; 30 LRNG patches → `hack-6.12`; 2 BTF patches → `hack-6.12`; **insert the olddefconfig hook** |
+| `02-prepare_package.sh` | Add third-party packages | clone golang/rust/node/docker/luci-app-*/drivers/helloworld...; change default config |
+| `05-fix-source.sh` | Fix compilation | clang section (xtables-addons / netatop / dmx_usb_module / macremapper / coova-chilli / linux-atm, Realtek marked `@BROKEN`); gcc15/16 section (xl2tpd, elfutils, libwebsockets, bash); libsodium, haproxy, ksmbd |
+| `10-custom.sh` | User hook | empty by default, left to you |
 
-## 阶段 3：`.config` 的合并规则
+## Stage 3: `.config` merge rules
 
 ```
-25-config-common        ← 共用包清单（luci、nginx、docker、主题…）
-25-config-musl-x86      ← 目标平台（CONFIG_TARGET_x86=y 等）+ 分区大小
-generic/config-bpf      ← ENABLE_BPF=y 时追加
+25-config-common        ← shared package list (luci, nginx, docker, themes...)
+25-config-musl-x86      ← target platform (CONFIG_TARGET_x86=y etc.) + partition sizes
+generic/config-bpf      ← appended when ENABLE_BPF=y
 generic/config-lto      ← ENABLE_LTO=y
 generic/config-mold     ← ENABLE_MOLD=y
 generic/config-dpdk     ← ENABLE_DPDK=y
-scripts/* 里的 echo      ← TARGET、SIGNED_PACKAGES、GCC_USE_VERSION、CCACHE…
+echo in scripts/*       ← TARGET, SIGNED_PACKAGES, GCC_USE_VERSION, CCACHE...
 ```
 
-后写的覆盖先写的；`make defconfig` 再按 Kconfig 依赖关系收敛一次。
+Later entries override earlier ones; `make defconfig` then converges once more along the Kconfig dependency graph.
 
-## 阶段 4：编译与收尾
+## Stage 4: compile and finish
 
-- `make -j$(nproc+1) IGNORE_ERRORS="n m"`（stdout 用 `tee` 落盘，供失败诊断用）
-- 失败时：`dump_package_logs` + `diag_failed_pkgs_from_log`（对失败包逐个 `V=s` 复编）
-- 成功时：调 `luci-app-ota/tools/embed_ota_meta.py` 生成 `ota-meta.json`，
-  再把 `ota-meta.json` 复制到 `bin/targets/x86/64/`
-- 判定成功：`bin/targets/*/*/sha256sums` 存在
+- `make -j$(nproc+1) IGNORE_ERRORS="n m"` (stdout is saved through `tee` for failure diagnosis)
+- On failure: `dump_package_logs` + `diag_failed_pkgs_from_log` (rebuild each failed package with `V=s`)
+- On success: call `luci-app-ota/tools/embed_ota_meta.py` to generate `ota-meta.json`,
+  then copy `ota-meta.json` to `bin/targets/x86/64/`
+- Success criterion: `bin/targets/*/*/sha256sums` exists
 
-## 阶段 5：workflow 的打包
+## Stage 5: workflow packaging
 
 ```
-Compile OpenWrt → Prepare firmware files(改名 zerowrt-*, 收 manifest/config) →
+Compile OpenWrt → Prepare firmware files(rename to zerowrt-*, collect manifest/config) →
 Generate OTA index(gen_ota_index.py --dir rom) → Create release notes →
 Upload package build logs(always) → Upload artifact → ncipollo/release-action
 ```
 
-命名规则：`openwrt-25.12.6-x86-64-generic-squashfs-combined-efi.img.gz`
-→ 去掉 `openwrt-<ver>-` 前缀，加 `zerowrt-` 前缀
-→ `zerowrt-x86-64-generic-squashfs-combined-efi.img.gz`。
+Naming rule: `openwrt-25.12.6-x86-64-generic-squashfs-combined-efi.img.gz`
+→ strip the `openwrt-<ver>-` prefix, add a `zerowrt-` prefix
+→ `zerowrt-x86-64-generic-squashfs-combined-efi.img.gz`.
 
-## 设计取舍
+## Design tradeoffs
 
-| 取舍 | 原因 |
+| Tradeoff | Reason |
 | --- | --- |
-| 只支持 x86_64 | 没有其它平台的 `25-config-musl-*`，`build.sh` 的 case 里只有 x86_64 |
-| 内核补丁无条件打 | BBRv3/LRNG/BTF 不设开关，和 r4s 一致；`ENABLE_LRNG` 只负责写 `CONFIG_KERNEL_LRNG` 和关 `urandom-seed`/`urngd` |
-| 工具链缓存外置 | 工具链 30-60 分钟，缓存后固件构建从 3h 降到 ~3h（大头在包编译），但省了重复编工具链 |
-| `IGNORE_ERRORS` | 跟 r4s 一样容忍非关键包失败；但依赖包失败仍会中断，所以脚本要能打印失败原因 |
+| x86_64 only | there is no `25-config-musl-*` for other platforms, and `build.sh` only has x86_64 in its case statement |
+| kernel patches applied unconditionally | BBRv3/LRNG/BTF have no switch, same as r4s; `ENABLE_LRNG` only writes `CONFIG_KERNEL_LRNG` and disables `urandom-seed`/`urngd` |
+| toolchain cache kept external | the toolchain takes 30-60 minutes; with the cache the firmware build drops from 3h to ~3h (most of it is package compilation), but the repeated toolchain build is avoided |
+| `IGNORE_ERRORS` | tolerates non-critical package failures like r4s; a dependency package failure still aborts, so the script must be able to print the failure reason |
 
-## 阶段 N：kmods 打包与分发
+## Stage N: kmods packaging and distribution
 
-`make` 结束后 `build.sh` 还会做一件事（`NO_KMOD=y` 时跳过）：
+After `make` finishes, `build.sh` does one more thing (skipped when `NO_KMOD=y`):
 
 ```bash
-kmodpkg_name="${kernel_version}~${kmod_hash}-r1"   # 与 kernel 包版本同源
+kmodpkg_name="${kernel_version}~${kmod_hash}-r1"   # same source as the kernel package version
 cp -a bin/targets/x86/64/packages "$kmodpkg_name"
-bash kmod-sign "$kmodpkg_name"                     # 重建 + 签名 packages.adb
+bash kmod-sign "$kmodpkg_name"                     # rebuild + sign packages.adb
 kmod_archive="x86_64-${kernel_version}-${kmod_hash}-r1.tar.gz"
 tar zcf "$kmod_archive" "$kmodpkg_name"
 ```
 
-然后 workflow：
+Then the workflow:
 
 ```
 Upload kmods to kmod-snapshot  →  repository_dispatch "sync"
@@ -117,6 +117,6 @@ Upload kmods to kmod-snapshot  →  repository_dispatch "sync"
                                     └─ Zerowrt-Website   → ota.tatalvpai.vip/ota.json
 ```
 
-`kmod_hash` 就是写进 `.vermagic` 的那个 md5，所以目录名、kernel 包版本、固件里
-`grep kernel /etc/apk/world` 三者一致，`default-settings` 才能直接拼出源地址。
-详见 [`kmods.md`](kmods.md)。
+`kmod_hash` is the md5 written into `.vermagic`, so the directory name, the kernel package version, and
+`grep kernel /etc/apk/world` inside the firmware all agree, and only then can `default-settings` assemble the
+source URL directly. See [`kmods.md`](kmods.md) for details.

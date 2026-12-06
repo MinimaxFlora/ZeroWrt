@@ -1,10 +1,11 @@
-# OTA 升级索引
+# OTA upgrade index
 
-固件里内置 `luci-app-ota`，它读一份 JSON 索引来判断"有没有新版本、该下哪个镜像"。
-索引地址默认 `https://ota.tatalvpai.vip/ota.json`，由 `MinimaxFlora/Zerowrt-Website`
-这个仓库生成并托管。
+The firmware ships `luci-app-ota`, which reads a JSON index to decide "whether there is a new
+version and which image to download". The index URL defaults to
+`https://ota.tatalvpai.vip/ota.json`, generated and hosted by the `MinimaxFlora/Zerowrt-Website`
+repository.
 
-## 1. 索引结构（schema 2）
+## 1. Index structure (schema 2)
 
 ```json
 {
@@ -25,30 +26,30 @@
       "sha256": "fa068f7f…",
       "size": 272952349
     },
-    "generic+bios": { "...": "同上, variant=bios" },
-    "ruijie_rg-x60-new": { "...": "路由器类设备，用不带后缀的键" }
+    "generic+bios": { "...": "same as above, variant=bios" },
+    "ruijie_rg-x60-new": { "...": "router device, use the key without a suffix" }
   }
 }
 ```
 
-键的规则：
+Key rules:
 
-| 镜像 | 键 |
+| Image | Key |
 | --- | --- |
 | `*-squashfs-combined-efi.img.gz` | `<device>+efi` |
 | `*-squashfs-combined.img.gz` | `<device>+bios` |
 | `*-squashfs-sysupgrade.bin` / `.itb` | `<device>` |
 
-## 2. 三段生成链路
+## 2. Three-stage generation chain
 
 ```
 build.sh                CI: Generate OTA index        Zerowrt-Website
 ota-meta.json     →     rom/ota.json (per release) →  ota.tatalvpai.vip/ota.json
 ```
 
-### 2.1 构建时写 `ota-meta.json`
+### 2.1 Writing `ota-meta.json` at build time
 
-`build.sh`（`ENABLE_OTA=y` 且找到 `package/new/luci-app-ota/tools/embed_ota_meta.py`）：
+`build.sh` (with `ENABLE_OTA=y` and `package/new/luci-app-ota/tools/embed_ota_meta.py` found):
 
 ```bash
 python3 "$ota_tool" --tree . --device "$device" --target "$target_dir" \
@@ -62,9 +63,10 @@ cp -f ota-meta.json "bin/targets/$target_dir/ota-meta.json"
 { "device": "x86_64", "version": "25.12.6", "target": "x86/64", "build_date": 1796222777 }
 ```
 
-firmware 内部也会嵌一份到 `/etc/ota/build.json`，设备端就是靠它的 `build_date` 判断新旧。
+The firmware also embeds a copy at `/etc/ota/build.json`; the device uses its `build_date` to decide
+which version is newer.
 
-### 2.2 CI 生成本次 release 的 `ota.json`
+### 2.2 CI generates `ota.json` for this release
 
 ```yaml
 - name: Generate OTA index
@@ -80,27 +82,33 @@ firmware 内部也会嵌一份到 `/etc/ota/build.json`，设备端就是靠它�
       --out /builder/rom/ota.json
 ```
 
-- `--dir` 指向 **`rom/`（改名后的产物目录）**：索引里的 `file` 必须等于 release 里真实的
-  资产名（`zerowrt-*`），不能是 `bin/targets/...` 里的 `openwrt-*`。
-- 先把 `ota-meta.json` 拷进 `rom/`，脚本才会用 `device: x86_64` 生成 `x86_64+*` 键；
-  否则会退回读 `profiles.json`，生成 `generic+*`，导致索引里长期存在两套键。
-- `--merge` 把站上已有索引里**其它设备**的条目并进来，只替换本设备的键。
+- `--dir` points at **`rom/` (the renamed artifact directory)**: the `file` in the index must equal
+  the real asset name in the release (`zerowrt-*`), not the `openwrt-*` name under
+  `bin/targets/...`.
+- Copy `ota-meta.json` into `rom/` first; only then does the script use `device: x86_64` to generate
+  `x86_64+*` keys. Otherwise it falls back to reading `profiles.json`, generates `generic+*`, and
+  two sets of keys coexist in the index long term.
+- `--merge` pulls entries for **other devices** from the existing index on the site; only this
+  device's key is replaced.
 
-### 2.3 站点汇总
+### 2.3 Site aggregation
 
-`Zerowrt-Website/.github/workflows/update-index.yml`：
+`Zerowrt-Website/.github/workflows/update-index.yml`:
 
-- 触发：`workflow_dispatch`、`repository_dispatch: types: [sync]`、每 30 分钟定时
-- `python3 tools/gen_site_data.py --out .` 拉取 release 列表，合并每个 release 的 `ota.json`
-  （或从 `ota-meta.json` + `sha256sums.txt` 还原），按 `build_date` 取最新
-- 新增一条清洗规则：release 里带了从旧索引合并进来的条目时，**只保留本 release 真实
-  存在的文件**，其余丢弃（否则会出现指向已删除资产的 404 链接）
+- Triggers: `workflow_dispatch`, `repository_dispatch: types: [sync]`, and a 30-minute schedule
+- `python3 tools/gen_site_data.py --out .` fetches the release list and merges each release's
+  `ota.json` (or reconstructs it from `ota-meta.json` + `sha256sums.txt`), taking the newest by
+  `build_date`
+- A cleanup rule was added: when a release carries entries merged in from an old index, **keep only
+  files that actually exist in this release** and drop the rest (otherwise the index points at
+  deleted assets and produces 404 links)
 
-提交后 `ota.json` / `history.json` 推到 main，由 Pages 发布到 https://ota.tatalvpai.vip/。
+After the commit, `ota.json` / `history.json` are pushed to main and published by Pages at
+https://ota.tatalvpai.vip/.
 
-## 3. 设备端如何选条目
+## 3. How the device picks an entry
 
-`/usr/bin/ota` 会构造一串候选键，顺序大致是：
+`/usr/bin/ota` builds a list of candidate keys, roughly in this order:
 
 ```
 x86_64+efi, x86_64, x86,64+efi, x86,64,
@@ -108,7 +116,8 @@ x86_64+efi, x86_64, x86,64+efi, x86,64,
 x86/64+efi, x86/64, generic+efi, generic
 ```
 
-然后在索引里挑一条。**规则是"所有候选键里 build_date 最大的那条"**，不是第一个命中的：
+Then it picks one entry from the index. **The rule is "the entry with the largest build_date among
+all candidate keys"**, not the first match:
 
 ```ucode
 for (let i = 0; i < length(candidates); i++) {
@@ -121,17 +130,18 @@ for (let i = 0; i < length(candidates); i++) {
 }
 ```
 
-> 历史坑：以前是 `break` 在第一个命中的键上。索引里同时存在 `x86_64+efi`（旧构建，
-> URL 已 404）和 `generic+efi`（新构建）时，永远命中旧的那条，界面就一直是"已是最新版本"。
+> Historical pitfall: this used to `break` on the first matching key. When the index held both
+> `x86_64+efi` (an old build whose URL was already 404) and `generic+efi` (a new build), the old
+> entry always matched and the UI kept showing "already up to date".
 
-版本比较（`is_newer`）：
+Version comparison (`is_newer`):
 
-1. 两边都有 `build_date` → 比 `build_date`
-2. 否则比 `version` 字符串（按数字/字符分段比较）
+1. Both sides have `build_date` → compare `build_date`
+2. Otherwise compare the `version` string (segment by segment, numeric/alphabetic)
 
-## 4. 自动触发
+## 4. Automatic trigger
 
-ZeroWrt 编译成功后（`build-release.yml` 末尾）：
+After a successful ZeroWrt compile (end of `build-release.yml`):
 
 ```yaml
 - name: Sync kernel modules
@@ -151,33 +161,33 @@ ZeroWrt 编译成功后（`build-release.yml` 末尾）：
     event-type: sync
 ```
 
-`repository_dispatch` 大约是**3 分钟后**才会在工作流列表里出现（实测：t=0 返回 204，
-t≈194s 出现运行），不是失败，也不需要额外兜底。
+`repository_dispatch` shows up in the workflow list only after about **3 minutes** (measured: HTTP
+204 at t=0, run appears at t≈194s). This is not a failure and needs no extra fallback.
 
-## 5. 验证
+## 5. Verification
 
-在路由器上：
+On the router:
 
 ```bash
-ota info      # 本机版本、build_date、候选键
-ota check     # 拉索引并比较，关注 matched_key / newer
-ota download  # 后台下载，ota status 看进度，ota cancel 取消
+ota info      # local version, build_date, candidate keys
+ota check     # fetch the index and compare, watch matched_key / newer
+ota download  # download in the background, ota status for progress, ota cancel to cancel
 ota apply --keep 1
 ```
 
-手工核对索引：
+Check the index manually:
 
 ```bash
 curl -fsSL https://ota.tatalvpai.vip/ota.json | head -40
 ```
 
-## 常见问题
+## Common issues
 
-| 现象 | 原因 |
+| Symptom | Cause |
 | --- | --- |
-| 一直显示"已是最新版本" | 索引里存在更新日期更早的同设备键，且插件是旧版（`break` 在第一个命中）→ 升级 `luci-app-ota` |
-| `remote.url` 404 | release 的 `ota.json` 里合并进了旧条目，URL 指向已删除资产 → 站点清洗规则会丢掉 |
-| `no_device` | 索引里没有本机的任何候选键，核对 `ota info` 里的 `keys` |
-| `unknown_version` | 两边都没有 `build_date`，且 `version` 无法比较 |
-| 下载很慢/失败 | 检查 `uci get ota.@ota[0].download_proxy`（默认 `https://gh-proxy.tatalvpai.vip`）是否可用 |
-| `index URL is not https` | `api_url` 不是 https 且没有开 `allow_insecure` |
+| Keeps showing "already up to date" | The index contains a same-device key with an older date, and the plugin is an old version (`break` on the first match) → upgrade `luci-app-ota` |
+| `remote.url` 404 | The release's `ota.json` merged in old entries whose URL points at a deleted asset → the site cleanup rule drops them |
+| `no_device` | The index contains none of this device's candidate keys; check `keys` in `ota info` |
+| `unknown_version` | Neither side has `build_date`, and the `version` strings cannot be compared |
+| Slow or failed download | Check whether `uci get ota.@ota[0].download_proxy` (default `https://gh-proxy.tatalvpai.vip`) is reachable |
+| `index URL is not https` | `api_url` is not https and `allow_insecure` is not enabled |

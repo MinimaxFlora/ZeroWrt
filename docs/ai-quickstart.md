@@ -1,125 +1,126 @@
-# AI 快速上手（5 分钟）
+# AI quickstart (5 minutes)
 
-> 这份文档的目标：让一个没有任何上下文的 AI/新人，读完就能安全地改这个仓库。
-> 只写事实和约束，不写愿景。
+> Goal of this document: an AI or newcomer with no context can read it and then safely change this repository.
+> Facts and constraints only, no vision statement.
 
-## 1. 这是什么
+## 1. What this is
 
-**ZeroWrt** = 一套在 `openwrt/openwrt` **v25.12.x** 之上构建 **x86_64** 固件的脚本集合。
-结构照抄 [sbwml/r4s_build_script](https://github.com/sbwml/r4s_build_script)，但目标平台是
-**x86/64、内核 6.12、clang 编内核**。
+**ZeroWrt** is a set of scripts that build **x86_64** firmware on top of `openwrt/openwrt` **v25.12.x**.
+The structure is copied from [sbwml/r4s_build_script](https://github.com/sbwml/r4s_build_script), but the target
+platform is **x86/64, kernel 6.12, kernel compiled with clang**.
 
-两个仓库配套：
+Two repositories work together:
 
-| 仓库 | 作用 |
+| Repository | Role |
 | --- | --- |
-| `MinimaxFlora/ZeroWrt` | 构建脚本 + 补丁 + `.config` 片段（默认分支 **`openwrt-25.12`**） |
-| `MinimaxFlora/openwrt_caches` | 预编译工具链（tag **`openwrt-25.12`**，分支 `main`） |
+| `MinimaxFlora/ZeroWrt` | Build scripts + patches + `.config` fragments (default branch **`openwrt-25.12`**) |
+| `MinimaxFlora/openwrt_caches` | Prebuilt toolchain (tag **`openwrt-25.12`**, branch `main`) |
 
-## 2. 构建链路（唯一正确顺序）
-
-```
-① 改代码 → 推 ZeroWrt(openwrt-25.12)
-② 触发 openwrt_caches 的 gcc14/15/16（3 个，各含 noccache/ccache 两个 job）
-③ 三个都 success → 触发 ZeroWrt 的 Build release（gcc16）
-```
-
-**② 必须在 ③ 之前完成**。固件构建会下 `toolchain_musl_x86_64_gcc-16.tar.zst` 并解压成
-`build_dir/ dl/ staging_dir/ tmp/`，缓存和脚本不同源会得到不可预期的行为。
-
-`build.sh` 实际做的事（顺序很重要）：
+## 2. Build chain (the only correct order)
 
 ```
-拉脚本(00/01/02/05/10) → git clone openwrt(v25.12.x) → 写 feeds.conf(带 pin) →
-feeds update/install → 拼 .config → 【BUILD_FAST】下载解压工具链缓存 →
-跑 00/01/02/05/10 → 解 key.tar.gz(apk 密钥) → CONFIG_SIGNED_PACKAGES=y →
-make defconfig → 校验 gcc 版本真的生效 → make -j world → 生成 ota-meta.json
+① change code → push ZeroWrt(openwrt-25.12)
+② trigger gcc14/15/16 in openwrt_caches (3 of them, each with two jobs, noccache and ccache)
+③ all three success → trigger ZeroWrt's Build release (gcc16)
 ```
 
-## 3. 目录速查
+**② must complete before ③**. The firmware build downloads `toolchain_musl_x86_64_gcc-16.tar.zst` and unpacks it into
+`build_dir/ dl/ staging_dir/ tmp/`; a cache and scripts that do not come from the same source give unpredictable behavior.
+
+`build.sh` actually does this (order matters):
 
 ```
-build.sh                    软链接 -> zerowrt/build.sh
-zerowrt/build.sh            主脚本（~700 行），所有环境变量在这里解析
-zerowrt/scripts/00..10      构建阶段脚本，按编号顺序执行
-zerowrt/patch/generic-25.12/  15 个 OpenWrt 树补丁（UPX/LTO/mold/gcc16/clang…）
-zerowrt/patch/kernel-6.12/    bbr3(20) / lrng(30) / btf(2)，给 linux 6.12
+fetch scripts(00/01/02/05/10) → git clone openwrt(v25.12.x) → write feeds.conf(with pins) →
+feeds update/install → assemble .config → [BUILD_FAST] download and unpack toolchain cache →
+run 00/01/02/05/10 → unpack key.tar.gz(apk keys) → CONFIG_SIGNED_PACKAGES=y →
+make defconfig → verify the gcc version really took effect → make -j world → generate ota-meta.json
+```
+
+## 3. Directory cheat sheet
+
+```
+build.sh                    symlink -> zerowrt/build.sh
+zerowrt/build.sh            main script (~700 lines), all environment variables are resolved here
+zerowrt/scripts/00..10      build stage scripts, run in numeric order
+zerowrt/patch/generic-25.12/  15 OpenWrt tree patches (UPX/LTO/mold/gcc16/clang...)
+zerowrt/patch/kernel-6.12/    bbr3(20) / lrng(30) / btf(2), for linux 6.12
 zerowrt/patch/clang/          linux-atm / macremapper / netatop
-zerowrt/patch/luci/           8 个 LuCI 界面补丁(重启弹窗/内存/存储/dmesg 颜色…)
-zerowrt/patch/firewall4/      fullcone / bcm-fullcone / flow-offload / 自定义 nft 命令
-zerowrt/patch/sqm-scripts/    r4s 的 sqm-scripts Makefile（去掉 iptables 依赖）
-zerowrt/patch/key.tar.gz     apk 签名私钥（公开的，见 SECURITY.md）
+zerowrt/patch/luci/           8 LuCI UI patches (restart dialog/memory/storage/dmesg colors...)
+zerowrt/patch/firewall4/      fullcone / bcm-fullcone / flow-offload / custom nft commands
+zerowrt/patch/sqm-scripts/    r4s sqm-scripts Makefile (drops the iptables dependency)
+zerowrt/patch/key.tar.gz     apk signing private key (public, see SECURITY.md)
 zerowrt/patch/packages-patches_gcc16/  elfutils / libwebsockets
-zerowrt/25-config-common     所有设备共用的 .config
-zerowrt/25-config-musl-x86   x86_64 专属 .config
-zerowrt/generic/config-*     bpf / lto / mold / dpdk / glibc 片段 + upx_list.txt
-.github/workflows/build-release.yml   固件构建
-docs/                        本目录
+zerowrt/25-config-common     .config shared by all devices
+zerowrt/25-config-musl-x86   x86_64-only .config
+zerowrt/generic/config-*     bpf / lto / mold / dpdk / glibc fragments + upx_list.txt
+.github/workflows/build-release.yml   firmware build
+.github/workflows/cleanup-workflow-runs.yml  scheduled cleanup of old run records
+docs/                        this directory
 ```
 
-## 4. 硬约束（违反就会炸，都是有代价换来的）
+## 4. Hard constraints (break one and the build breaks; each of these cost a broken build)
 
-### 4.1 内核配置不能重复赋值
+### 4.1 Kernel config must not assign the same symbol twice
 
-- `.config` 里的 `CONFIG_KERNEL_<X>` 会被 OpenWrt 用 awk 转成内核 `.config.target` 里的 `CONFIG_<X>`
-- `generic-25.12/0006` 补丁给 `include/kernel-defaults.mk` 加了 `Kernel/Configure` hook，
-  会往 `.config.set` 追加 `CONFIG_LRNG*` / BTF 选项
-- **同一个符号出现两次 → kconfig `Restart config` → 交互提问 → CI 无 stdin → `syncconfig Error 1`**
+- `CONFIG_KERNEL_<X>` in `.config` is turned into `CONFIG_<X>` in the kernel `.config.target` by OpenWrt with awk
+- patch `generic-25.12/0006` adds a `Kernel/Configure` hook to `include/kernel-defaults.mk`
+  that appends `CONFIG_LRNG*` / BTF options to `.config.set`
+- **the same symbol twice → kconfig `Restart config` → interactive prompt → CI has no stdin → `syncconfig Error 1`**
 
-兜底是 `01-prepare_base-mainline.sh` 往 `Kernel/CompileModules/Default` 和
-`Kernel/CompileImage/Default` 开头插的一行：
+The fallback is a line that `01-prepare_base-mainline.sh` inserts at the start of
+`Kernel/CompileModules/Default` and `Kernel/CompileImage/Default`:
 
 ```make
 $(KERNEL_MAKE) olddefconfig >/dev/null 2>&1 || true
 ```
 
-它把 `.config` 按默认值补全，syncconfig 就没有"新符号"可问。
-**不要删这一行**，删了内核配置阶段会重新变成交互式。
+It fills `.config` with defaults, so syncconfig has no "new symbol" to ask about.
+**Do not delete this line**; without it the kernel config stage becomes interactive again.
 
-### 4.2 不要用 `CCACHE` 当环境变量名
+### 4.2 Do not use `CCACHE` as an environment variable name
 
-工作流里曾用 `CCACHE: 'false'`，被 `make` 继承后，`sqlite3`（用 autosetup）把它当成
-ccache 命令，编译命令变成 `false x86_64-...-gcc`，configure 直接判定"编译器不可用"。
-现在叫 `CCACHE_ENABLED`，并且在调用 `build.sh` 前 `unset CCACHE`。
+The workflow once used `CCACHE: 'false'`; `make` inherited it and `sqlite3` (which uses autosetup) treated it as
+the ccache command, so the compile command became `false x86_64-...-gcc` and configure decided "compiler unavailable".
+It is now `CCACHE_ENABLED`, and `unset CCACHE` runs before `build.sh` is called.
 
-### 4.3 `IGNORE_ERRORS="n m"` 会吞掉包失败
+### 4.3 `IGNORE_ERRORS="n m"` swallows package failures
 
-主构建是 `make -j$cores IGNORE_ERRORS="n m"`，所以普通包失败只打印一行
-`ERROR: package/xxx failed to build.` 就继续。**但依赖包失败会让 `package/compile` 整体中断**
-（例如 `elfutils` 是别人的依赖，它挂了整个构建就退出）。
+The main build is `make -j$cores IGNORE_ERRORS="n m"`, so an ordinary package failure prints one line,
+`ERROR: package/xxx failed to build.`, and then continues. **But a dependency package failure aborts `package/compile`
+as a whole** (for example `elfutils` is someone else's dependency; if it breaks, the whole build exits).
 
-构建脚本末尾会自动做两件事：
+At the end the build script does two things automatically:
 
-1. `dump_package_logs`：把 `logs/package/**` 里含 error 的日志尾部打出来
-2. `diag_failed_pkgs_from_log`：从构建日志里 grep 失败包，逐个 `make <pkg>/compile V=s | tail -30`
+1. `dump_package_logs`: print the tail of every log under `logs/package/**` that contains error
+2. `diag_failed_pkgs_from_log`: grep failed packages from the build log and run `make <pkg>/compile V=s | tail -30` for each
 
-所以**任何包失败，真实报错都会出现在 CI 日志里**，不要靠猜。
+So **any package failure puts the real error in the CI log**; do not guess.
 
-### 4.4 `@BROKEN` 只能用 sed 加在单行 `DEPENDS` 上
+### 4.4 `@BROKEN` can only be added with sed to a single-line `DEPENDS`
 
-`sed 's/^\([[:space:]]*DEPENDS:=.*\)$/\1 @BROKEN/'` 对**多行 DEPENDS**（行尾有 `\`）
-会破坏 Makefile，报 `recipe commences before first target`。
+`sed 's/^\([[:space:]]*DEPENDS:=.*\)$/\1 @BROKEN/'` on a **multi-line DEPENDS** (line ends with `\`)
+breaks the Makefile and reports `recipe commences before first target`.
 
-### 4.5 补丁目录与应用顺序
+### 4.5 Patch directories and application order
 
-OpenWrt 按 `backport-<ver>` → `pending-<ver>` → `hack-<ver>` 应用。
-LRNG 里有回退 OpenWrt backport 的补丁（`0026~0029`），所以只能在 `hack-6.12`。
+OpenWrt applies `backport-<ver>` → `pending-<ver>` → `hack-<ver>`.
+LRNG contains patches that revert OpenWrt backports (`0026~0029`), so they can only go in `hack-6.12`.
 
-## 5. 常见失败 → 结论（详见 troubleshooting.md）
+## 5. Common failures → conclusions (details in troubleshooting.md)
 
-| 现象 | 结论 |
+| Symptom | Conclusion |
 | --- | --- |
-| `KMSAN ... (NEW)` / `LTO_CLANG_THIN (NEW)` / `LRNG_AIS2031...(NEW)` + `Restart config` | 内核配置重复赋值，靠 olddefconfig hook 兜底；不要手动往 `config-6.12` 再写一遍 LRNG |
-| `sqlite3` : `C compiler...false ...` / `Checking for stdlib.h...not found` | 环境变量 `CCACHE` 泄漏，见 4.2 |
-| `elfutils` 失败 | 缺 gcc16 的 `900-fix-gcc16-null-dereference-with-lto.patch`（在 `05` 里） |
-| `xtables-addons`: `No rule to make target '../mconfig'` | sbwml 的 fork 跳过了 `Makefile.extra`，`XA_ABSTOPSRCDIR` 为空；用 `MinimaxFlora/kmod_packages_net_xtables-addons@openwrt-25.12`（补丁 0008 已修：`include $(src)/../mconfig`） |
-| `xtables-addons`/`coova-chilli`/`dmx_usb_module` 在 clang 下编不过 | 换 sbwml 的 fork（`05` 的 clang 段） |
-| `rtl8812au-ct`/`rtl8852au`/`rtl8822cs` 失败 | clang 不兼容，`05` 里标 `@BROKEN` |
-| `No rule to make target 'package/feeds/...'` | feeds 没装（`feeds install -a` 失败），不是代码问题 |
-| 镜像名是 `openwrt-25.12.6-*` | workflow 的 Prepare 步骤会改名成 `zerowrt-*`，没改名说明那步没跑 |
-| `Node.js 20 is deprecated` | action 版本旧了，`.github/dependabot.yml` 每周自动提 PR |
+| `KMSAN ... (NEW)` / `LTO_CLANG_THIN (NEW)` / `LRNG_AIS2031...(NEW)` + `Restart config` | Kernel config assigns the same symbol twice; the olddefconfig hook covers it; do not write LRNG into `config-6.12` by hand again |
+| `sqlite3` : `C compiler...false ...` / `Checking for stdlib.h...not found` | `CCACHE` environment variable leak, see 4.2 |
+| `elfutils` fails | missing the gcc16 `900-fix-gcc16-null-dereference-with-lto.patch` (in `05`) |
+| `xtables-addons`: `No rule to make target '../mconfig'` | sbwml's fork skips `Makefile.extra`, so `XA_ABSTOPSRCDIR` is empty; use `MinimaxFlora/kmod_packages_net_xtables-addons@openwrt-25.12` (patch 0008 already fixes it: `include $(src)/../mconfig`) |
+| `xtables-addons`/`coova-chilli`/`dmx_usb_module` do not compile under clang | switch to sbwml's fork (clang section of `05`) |
+| `rtl8812au-ct`/`rtl8852au`/`rtl8822cs` fail | incompatible with clang, marked `@BROKEN` in `05` |
+| `No rule to make target 'package/feeds/...'` | feeds not installed (`feeds install -a` failed), not a code problem |
+| image name is `openwrt-25.12.6-*` | the workflow Prepare step renames it to `zerowrt-*`; if it was not renamed, that step did not run |
+| `Node.js 20 is deprecated` | action versions are old; `.github/dependabot.yml` opens a PR automatically every week |
 
-## 6. 改代码时的最小验证
+## 6. Minimal validation when changing code
 
 ```bash
 bash -n zerowrt/build.sh
@@ -127,14 +128,14 @@ bash -n zerowrt/scripts/*.sh
 python3 -c "import yaml;yaml.safe_load(open('.github/workflows/build-release.yml'))"
 ```
 
-只验证配置、不编译：
+Config check only, no compile:
 
 ```bash
 BUILD=n ENABLE_LTO=y ENABLE_MOLD=y ENABLE_LRNG=y KERNEL_CLANG_LTO=y USE_GCC16=y \
   bash zerowrt/build.sh release x86_64
 ```
 
-## 7. 安全注意
+## 7. Security note
 
-`zerowrt/patch/key.tar.gz` 里有**公开的 apk 签名私钥**。它让 `apk` 信任本固件的包，
-但因为私钥公开，任何人也都能签。分发固件前请读 [`../SECURITY.md`](../SECURITY.md)。
+`zerowrt/patch/key.tar.gz` contains a **public apk signing private key**. It makes `apk` trust this firmware's packages,
+but because the private key is public, anyone can sign with it. Read [`../SECURITY.md`](../SECURITY.md) before distributing firmware.

@@ -57,7 +57,9 @@
      | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync
    ```
 
-   On Windows use balenaEtcher or Rufus (**DD mode**) with the decompressed `.img`.
+   On Windows use balenaEtcher or Rufus (**DD/raw mode**, with the `.img` or a raw `.iso` copy).
+   Virtual machines (PVE / ESXi) import the same combined image as a disk: see
+   `skills/flash-firmware/VM.md`.
 
 3. Boot it — LuCI at <http://10.0.0.1/>, SSH as `root` / `password`
 
@@ -287,8 +289,9 @@ Two more axes:
 * **squashfs vs ext4** — `squashfs` keeps the root filesystem read-only and sends changes to an overlay:
   it can be factory-reset (`firstboot`) and is the recommended default. `ext4` writes straight to the
   root partition (no reset, easier to poke at, but a bad write can break the system).
-* **combined vs rootfs / kernel.bin** — `combined` is loader + kernel + rootfs, ready for dd/Etcher.
-  `rootfs` and `kernel.bin` are for PVE / ESXi / GRUB setups where you assemble the boot yourself.
+* **combined vs rootfs / kernel.bin** — `combined` is loader + kernel + rootfs, ready for dd/Etcher and
+  for direct import into PVE / ESXi. `rootfs` and `kernel.bin` are for custom GRUB or PXE setups and are
+  not bootable on their own.
 
 Picking the wrong boot mode damages nothing, it simply will not boot — re-flash with the other file.
 </details>

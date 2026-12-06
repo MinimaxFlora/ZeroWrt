@@ -1,11 +1,11 @@
 #!/bin/bash -e
 #
 # 00-prepare_base.sh
-# 在 OpenWrt 源码树里执行: 基础系统、驱动、Web 服务、默认配置
+# Run inside the OpenWrt source tree: base system, drivers, web server, default config
 #
 
 # ---------------------------------------------------------------------------
-# generic-25.12 系列补丁 (来源: sbwml/r4s_build_script), 必须按编号顺序应用
+# generic-25.12 patch series (source: sbwml/r4s_build_script), must be applied in numeric order
 # ---------------------------------------------------------------------------
 for gp in \
     0001-tools-add-upx-tools.patch \
@@ -32,25 +32,25 @@ do
 done
 
 # ---------------------------------------------------------------------------
-# CPU 优化: CPU_CFLAGS 从 -Os -pipe 改成 -O2 -mtune=generic -pipe
+# CPU tuning: CPU_CFLAGS changes from -Os -pipe to -O2 -mtune=generic -pipe
 # ---------------------------------------------------------------------------
 if curl -fsS "$mirror/zerowrt/patch/target-modify_for_aarch64_x86_64.patch" \
         | patch -p1 --forward >/dev/null 2>&1; then
     echo "  target-modify: CPU_CFLAGS = -O2 -mtune=generic -pipe"
 else
-    echo "  note: target-modify 未应用 (可能已打过)"
+    echo "  note: target-modify not applied (may already be patched)"
 fi
 rm -f include/target.mk.rej
 rm -f include/target.mke
 
-# wireless-regdb: 放开 5GHz/6GHz 的 NO-IR 限制 (覆盖上游同名补丁)
+# wireless-regdb: relax the 5GHz/6GHz NO-IR restriction (overrides the upstream patch of the same name)
 if [ -d package/firmware/wireless-regdb/patches ]; then
     curl -fsS "$mirror/zerowrt/patch/wireless-regdb/500-world-regd-5GHz.patch" \
         > package/firmware/wireless-regdb/patches/500-world-regd-5GHz.patch \
         || echo "  note: wireless-regdb patch download failed"
 fi
 
-# LuCI 界面增强 (来自 r4s 的 patch/luci/0001-0008), 以 feeds/luci 为根(-p1)
+# LuCI UI enhancements (r4s patch/luci/0001-0008), rooted at feeds/luci (-p1)
 if [ -d feeds/luci ]; then
     pushd feeds/luci >/dev/null
     for lp in \
@@ -75,11 +75,11 @@ if [ -d feeds/luci ]; then
 fi
 
 # ---------------------------------------------------------------------------
-# Firewall4 增强（fullcone / bcm-fullcone / flow offload / 自定义 nft 命令）
-# 补丁来自 sbwml 的 25.12 版, 已对 firewall4 b6e5157 / libnftnl 1.3.1 / nftables 1.1.6 验证
+# Firewall4 enhancements (fullcone / bcm-fullcone / flow offload / custom nft commands)
+# Patches come from the sbwml 25.12 set, verified against firewall4 b6e5157 / libnftnl 1.3.1 / nftables 1.1.6
 # ---------------------------------------------------------------------------
 if [ -d package/network/config/firewall4 ]; then
-    # fw4 的源码镜像改成 github（默认的 git.openwrt.org 偶尔连不上）
+    # Point the fw4 source mirror at github (the default git.openwrt.org is sometimes unreachable)
     sed -i 's|$(PROJECT_GIT)/project|https://github.com/openwrt|g' \
         package/network/config/firewall4/Makefile
 
@@ -91,16 +91,16 @@ if [ -d package/network/config/firewall4 ]; then
     do
         curl -fsS "$mirror/zerowrt/patch/firewall4/firewall4_patches/$fp" \
             > "package/network/config/firewall4/patches/$fp" \
-            || echo "  note: firewall4/$fp 下载失败"
+            || echo "  note: firewall4/$fp download failed"
     done
 
-    # 自定义 nft 命令支持（同时会给 firewall4 增加一个包内补丁）
+    # Custom nft command support (also adds an in-package patch to firewall4)
     curl -fsS "$mirror/zerowrt/patch/firewall4/100-openwrt-firewall4-add-custom-nft-command-support.patch" \
         | patch -p1 --forward >/dev/null 2>&1 \
-        || echo "  note: firewall4 100-custom-nft patch 未应用(可能已打)"
+        || echo "  note: firewall4 100-custom-nft patch not applied (may already be patched)"
     rm -f package/network/config/firewall4/Makefile.rej
 
-    # libnftnl：fullcone / brcm-fullcone 表达式
+    # libnftnl: fullcone / brcm-fullcone expressions
     mkdir -p package/libs/libnftnl/patches
     for lp in \
         0001-libnftnl-add-fullcone-expression-support.patch \
@@ -108,15 +108,15 @@ if [ -d package/network/config/firewall4 ]; then
     do
         curl -fsS "$mirror/zerowrt/patch/firewall4/libnftnl/$lp" \
             > "package/libs/libnftnl/patches/$lp" \
-            || echo "  note: libnftnl/$lp 下载失败"
+            || echo "  note: libnftnl/$lp download failed"
     done
-    # 补丁改了 src/Makefile.am, 必须重新生成 Makefile.in 才会把 fullcone.c 编进去;
-    # tarball 里的 automake 版本和 OpenWrt host 不一致, 用 PKG_FIXUP:=autoreconf 重生成
+    # The patch edits src/Makefile.am, so Makefile.in must be regenerated to compile fullcone.c in;
+    # the automake version in the tarball differs from the OpenWrt host one, regenerate with PKG_FIXUP:=autoreconf
     if ! grep -q '^PKG_FIXUP' package/libs/libnftnl/Makefile; then
         sed -i '/^PKG_BUILD_FLAGS[[:space:]]*:/aPKG_FIXUP:=autoreconf' package/libs/libnftnl/Makefile
     fi
 
-    # nftables：fullcone / brcm-fullconenat 语句
+    # nftables: fullcone / brcm-fullconenat statements
     mkdir -p package/network/utils/nftables/patches
     for np in \
         0001-nftables-add-fullcone-expression-support.patch \
@@ -124,11 +124,11 @@ if [ -d package/network/config/firewall4 ]; then
     do
         curl -fsS "$mirror/zerowrt/patch/firewall4/nftables/$np" \
             > "package/network/utils/nftables/patches/$np" \
-            || echo "  note: nftables/$np 下载失败"
+            || echo "  note: nftables/$np download failed"
     done
 
-    # luci-app-firewall：fullcone / bcm-fullcone / shortcut-fe / ipv6-nat /
-    # natflow / 自定义 nft 规则 / fullcone6 开关
+    # luci-app-firewall: fullcone / bcm-fullcone / shortcut-fe / ipv6-nat /
+    # natflow / custom nft rules / fullcone6 switch
     if [ -d feeds/luci ]; then
         pushd feeds/luci >/dev/null
         for lu in \
@@ -142,15 +142,15 @@ if [ -d package/network/config/firewall4 ]; then
         do
             curl -fsS "$mirror/zerowrt/patch/firewall4/luci-25.12/$lu" \
                 | patch -p1 --forward >/dev/null 2>&1 \
-                || echo "  warning: luci/$lu 未应用"
+                || echo "  warning: luci/$lu not applied"
         done
         popd >/dev/null
     fi
 fi
 
 # ---------------------------------------------------------------------------
-# Firewall4 各功能的后端包 (nft-fullcone / nat6 / natflow / shortcut-fe)
-# 没有这些 kmod, LuCI 里对应的开关只是摆设
+# Backend packages for the Firewall4 features (nft-fullcone / nat6 / natflow / shortcut-fe)
+# Without these kmods the matching LuCI switches do nothing
 # ---------------------------------------------------------------------------
 [ -d package/new/nft-fullcone ] || \
     git clone --depth=1 https://github.com/MinimaxFlora/nft-fullcone package/new/nft-fullcone
@@ -161,42 +161,42 @@ fi
 [ -d package/new/shortcut-fe ] || \
     git clone --depth=1 https://github.com/MinimaxFlora/shortcut-fe package/new/shortcut-fe
 
-# 优化 LTO 并行编译
+# Improve LTO parallel builds
 sed -i 's/-flto=auto/-flto=jobserver/g' include/package.mk
 
-# 禁用 attr 的 Mold 链接器
+# Disable the mold linker for attr
 sed -i '/PKG_BUILD_PARALLEL/aPKG_BUILD_FLAGS:=no-mold' feeds/packages/utils/attr/Makefile
 
-# 关闭 CPU 安全缓解措施
+# Disable CPU security mitigations
 [ -f target/linux/x86/image/grub-efi.cfg ] && \
     sed -i 's/noinitrd/noinitrd mitigations=off/g' target/linux/x86/image/grub-efi.cfg
 
-# 默认 LAN IP
+# Default LAN IP
 sed -i "s/192\.168\.1\.1/${LAN:-10.0.0.1}/g" package/base-files/files/bin/config_generate
 
-# 默认主机名 ZeroWrt
+# Default hostname ZeroWrt
 sed -i "s/OpenWrt/ZeroWrt/g" package/base-files/files/bin/config_generate
 
-# 版本设置: VERSION_DIST 的默认值在 image-config.in 的 Kconfig 里,
-# 只改 version.mk 没用(defconfig 会写回 OpenWrt)
+# Version setup: the VERSION_DIST default lives in the Kconfig of image-config.in,
+# editing version.mk alone is useless (defconfig writes OpenWrt back)
 sed -i 's/^\t\tdefault "OpenWrt"$/\t\tdefault "ZeroWrt"/' package/base-files/image-config.in
-#   兜底: version.mk 里的默认值(VERSION_DIST / VERSION_MANUFACTURER)
+#   Fallback: defaults in version.mk (VERSION_DIST / VERSION_MANUFACTURER)
 sed -i 's/,OpenWrt)/,ZeroWrt)/g' include/version.mk
-#   /etc/openwrt_release 的文案
+#   Text of /etc/openwrt_release
 sed -i "s/DISTRIB_DESCRIPTION='[^']*'/DISTRIB_DESCRIPTION='ZeroWrt-$(date +%Y%m%d)'/g" \
     package/base-files/files/etc/openwrt_release
 sed -i "s/DISTRIB_REVISION='[^']*'/DISTRIB_REVISION=' By MinimaxFlora'/g" \
     package/base-files/files/etc/openwrt_release
-#   /usr/lib/os-release 的 OPENWRT_RELEASE 文案
+#   OPENWRT_RELEASE text in /usr/lib/os-release
 sed -i "s|^OPENWRT_RELEASE=\".*\"|OPENWRT_RELEASE=\"ZeroWrt 标准版 @R$(date +%Y%m%d) BY MinimaxFlora\"|" \
     package/base-files/files/usr/lib/os-release
 
-# 默认 root 密码 (ROOT_PASSWORD 为空时保持 password)
+# Default root password (stays password when ROOT_PASSWORD is empty)
 default_password=$(openssl passwd -5 "${ROOT_PASSWORD:-password}")
 sed -i "s|^root:[^:]*:|root:${default_password}:|" package/base-files/files/etc/shadow
 
 # ---------------------------------------------------------------------------
-# Web 服务: uhttpd -> nginx
+# Web server: uhttpd -> nginx
 # ---------------------------------------------------------------------------
 sed -i 's/+uhttpd /+luci-nginx /g' feeds/luci/collections/luci/Makefile
 sed -i 's/+uhttpd-mod-ubus //' feeds/luci/collections/luci/Makefile
@@ -205,16 +205,16 @@ sed -i "s/+luci /+luci-nginx /g" feeds/luci/collections/luci-ssl-openssl/Makefil
 sed -i "s/+luci /+luci-nginx /g" feeds/luci/collections/luci-ssl/Makefile
 sed -i 's/+uhttpd +uhttpd-mod-ubus /+luci-nginx /g' feeds/packages/net/wg-installer/Makefile
 
-# 移除 LuCI Light 中的 uhttpd-mod-ubus 依赖
+# Drop the uhttpd-mod-ubus dependency from LuCI Light
 sed -i '/uhttpd-mod-ubus/d' feeds/luci/collections/luci-light/Makefile
 
-# 修正 LuCI Nginx 依赖配置
+# Fix the LuCI Nginx dependency config
 sed -i 's/+luci-nginx \\$/+luci-nginx/' feeds/luci/collections/luci-light/Makefile
 
 # ---------------------------------------------------------------------------
-# 内核驱动
+# Kernel drivers
 # ---------------------------------------------------------------------------
-# 替换 Realtek 有线网卡驱动 (R8168/8101/8125/8126/8127/8152)
+# Replace the Realtek wired NIC drivers (R8168/8101/8125/8126/8127/8152)
 rm -rf package/kernel/{r8168,r8101,r8125,r8126,r8127}
 git clone --depth=1 https://github.com/sbwml/package_kernel_r8168 package/kernel/r8168
 git clone --depth=1 https://github.com/sbwml/package_kernel_r8152 package/kernel/r8152
@@ -223,20 +223,20 @@ git clone --depth=1 https://github.com/sbwml/package_kernel_r8125 package/kernel
 git clone --depth=1 https://github.com/sbwml/package_kernel_r8126 package/kernel/r8126
 git clone --depth=1 https://github.com/sbwml/package_kernel_r8127 package/kernel/r8127
 
-# Realtek 无线网卡驱动 (RTL8822CS / RTL8852AU)
+# Realtek wireless NIC drivers (RTL8822CS / RTL8852AU)
 git clone --depth=1 https://github.com/sbwml/package_kernel_rtl8822cs package/kernel/rtl8822cs
 git clone --depth=1 https://github.com/sbwml/package_kernel_rtl8852au package/kernel/rtl8852au
 
-# TCP Brutal 拥塞控制
+# TCP Brutal congestion control
 git clone --depth=1 https://github.com/sbwml/package_kernel_tcp-brutal package/kernel/tcp-brutal
 
 # ---------------------------------------------------------------------------
-# 基础库 / 网络库
+# Base libraries / network libraries
 # ---------------------------------------------------------------------------
 # libubox -O2
 sed -i '/TARGET_CFLAGS/ s/$/ -O2/' package/libs/libubox/Makefile
 
-# OpenSSL: KTLS + 固定随机数设备 + LTO
+# OpenSSL: KTLS + fixed random device + LTO
 sed -i "/-openwrt/iOPENSSL_OPTIONS += enable-ktls '-DDEVRANDOM=\"\\\\\"/dev/urandom\\\\\"\"\'\n" package/libs/openssl/Makefile
 sed -i "s/ no-lto//g" package/libs/openssl/Makefile
 sed -i "/TARGET_CFLAGS +=/ s/\$/ -ffat-lto-objects/" package/libs/openssl/Makefile
@@ -247,7 +247,7 @@ git clone --depth=1 https://github.com/sbwml/package_libs_nghttp3 package/libs/n
 rm -rf feeds/packages/libs/ngtcp2
 git clone --depth=1 https://github.com/sbwml/package_libs_ngtcp2 package/libs/ngtcp2
 
-# curl: HTTP/3, 修复 Passwall time_pretransfer 检测
+# curl: HTTP/3, fixes the Passwall time_pretransfer check
 rm -rf feeds/packages/net/curl
 git clone --depth=1 https://github.com/sbwml/feeds_packages_net_curl feeds/packages/net/curl
 
@@ -302,37 +302,37 @@ sed -i 's/cheaper-initial = 1/cheaper-initial = 2/g' feeds/packages/net/uwsgi/fi
 sed -i 's/option timeout 30/option timeout 60/g' package/system/rpcd/files/rpcd.config
 sed -i 's#20) \* 1000#60) \* 1000#g' feeds/luci/modules/luci-base/htdocs/luci-static/resources/rpc.js
 
-# 移除 LuCI 描述中的多余换行
+# Remove extra line breaks from LuCI descriptions
 sed -i '/<br \/>/d' feeds/luci/modules/luci-compat/luasrc/view/cbi/full_valuefooter.htm
 
 # ---------------------------------------------------------------------------
-# Shell / profile / 字体
+# Shell / profile / font
 # ---------------------------------------------------------------------------
 sed -i 's#\\u@\\h:\\w\\\$#\\[\\e[32;1m\\][\\u@\\h\\[\\e[0m\\] \\[\\033[01;34m\\]\\W\\[\\033[00m\\]\\[\\e[32;1m\\]]\\[\\e[0m\\]\\\$#g' package/base-files/files/etc/profile
 sed -ri 's/(export PATH=")[^"]*/\1%PATH%:\/opt\/bin:\/opt\/sbin:\/opt\/usr\/bin:\/opt\/usr\/sbin/' package/base-files/files/etc/profile
 sed -i '/ENV/i\export TERM=xterm-color' package/base-files/files/etc/profile
 
-# bash 作为默认 shell
+# bash as the default shell
 sed -i 's#ash#bash#g' package/base-files/files/etc/passwd
 sed -i '\#export ENV=/etc/shinit#a export HISTCONTROL=ignoredups' package/base-files/files/etc/profile
 mkdir -p files/root
 curl -fsS "$mirror/zerowrt/files/root/.bash_profile" -o files/root/.bash_profile
 curl -fsS "$mirror/zerowrt/files/root/.bashrc" -o files/root/.bashrc
 
-# BusyBox 的 profile.d
+# BusyBox profile.d
 sed -i '/profile\.d/d' package/utils/busybox/Makefile
 
-# 登录横幅
+# Login banner
 mkdir -p files/etc
 curl -fsS "$mirror/zerowrt/files/etc/banner" -o files/etc/banner
 
-# sysctl / 内核参数
+# sysctl / kernel parameters
 mkdir -p files/etc/sysctl.d
 for conf in 10-default.conf 15-vm-swappiness.conf 16-udp-buffer-size.conf; do
     curl -fsS "$mirror/zerowrt/files/etc/sysctl.d/$conf" -o "files/etc/sysctl.d/$conf"
 done
 
-# NTP: 国内时间服务器
+# NTP: mainland China time servers
 sed -i 's/0.openwrt.pool.ntp.org/ntp1.aliyun.com/g' package/base-files/files/bin/config_generate
 sed -i 's/1.openwrt.pool.ntp.org/ntp2.aliyun.com/g' package/base-files/files/bin/config_generate
 sed -i 's/2.openwrt.pool.ntp.org/time1.cloud.tencent.com/g' package/base-files/files/bin/config_generate

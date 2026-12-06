@@ -1,25 +1,25 @@
 #!/bin/bash -e
 #
 # 01-prepare_base-mainline.sh
-# 主线相关: AutoCore、kernel vermagic、BBRv3 / LRNG / BTF 内核补丁
+# Mainline bits: AutoCore, kernel vermagic, BBRv3 / LRNG / BTF kernel patches
 #
-# 内核补丁: BBRv3 放 backport-6.12, LRNG/BTF 放 hack-6.12(顺序最后), 本体在
-# zerowrt/patch/kernel-6.12/ 下
+# Kernel patches: BBRv3 goes to backport-6.12, LRNG/BTF to hack-6.12 (last in order), bodies live under
+# zerowrt/patch/kernel-6.12/
 #
 
-# AutoCore: 系统信息与硬件监控组件 (sbwml 版, 和我们 00 里的 luci 补丁不冲突)
+# AutoCore: system info and hardware monitoring (sbwml build, no conflict with the luci patches in 00)
 git clone --depth=1 -b openwrt-25.12 https://github.com/sbwml/autocore-arm package/system/autocore
 
-# kernel vermagic: kernel-defaults.mk 改成 cp $(TOPDIR)/.vermagic $(LINUX_DIR)/.vermagic
+# kernel vermagic: change kernel-defaults.mk to cp $(TOPDIR)/.vermagic $(LINUX_DIR)/.vermagic
 sed -ie 's/^\(.\).*vermagic$/\1cp $(TOPDIR)\/.vermagic $(LINUX_DIR)\/.vermagic/' include/kernel-defaults.mk
 
-# vermagic 用 kernel-6.12 的 HASH 行算 md5, 让 kmods 目录名 / 内核包版本 / .vermagic
-# 三者一致 (build.sh 打包 kmods 时用同一个公式)
+# vermagic is the md5 of the HASH line in kernel-6.12, so the kmods directory name / kernel package version / .vermagic
+# all agree (build.sh uses the same formula when packaging kmods)
 grep HASH target/linux/generic/kernel-6.12 | awk -F'HASH-' '{print $2}' | awk '{print $1}' \
     | md5sum | awk '{print $1}' > .vermagic
 echo "  vermagic: $(cat .vermagic)"
 
-# BBRv3 - linux-6.12 (无条件应用; 25-config-common 里的 kmod-tcp-bbr=y 负责编成模块)
+# BBRv3 - linux-6.12 (always applied; kmod-tcp-bbr=y in 25-config-common builds it as a module)
 pushd target/linux/generic/backport-6.12
     curl -Os "$mirror/zerowrt/patch/kernel-6.12/bbr3/010-bbr3-0001-net-tcp_bbr-broaden-app-limited-rate-sample-detectio.patch"
     curl -Os "$mirror/zerowrt/patch/kernel-6.12/bbr3/010-bbr3-0002-net-tcp_bbr-v2-shrink-delivered_mstamp-first_tx_msta.patch"
@@ -43,10 +43,10 @@ pushd target/linux/generic/backport-6.12
     curl -Os "$mirror/zerowrt/patch/kernel-6.12/bbr3/010-bbr3-0020-net-tcp_bbr-add-lfn-loss-tolerance.patch"
     popd
     n=$(ls target/linux/generic/backport-6.12/010-bbr3-*.patch 2>/dev/null | wc -l)
-    [ "$n" -eq 20 ] || { echo "BBRv3 补丁数量不对: $n / 20"; exit 1; }
+    [ "$n" -eq 20 ] || { echo "wrong number of BBRv3 patches: $n / 20"; exit 1; }
     echo "  BBRv3: $n patch(es)"
 
-# LRNG - linux-6.12 (同样默认无条件应用)
+# LRNG - linux-6.12 (also always applied by default)
 pushd target/linux/generic/hack-6.12
     curl -Os "$mirror/zerowrt/patch/kernel-6.12/lrng/011-LRNG-0000-000001-backport-scheduler-add.patch"
     curl -Os "$mirror/zerowrt/patch/kernel-6.12/lrng/011-LRNG-0001-LRNG-Entropy-Source-and-DRNG-Manager.patch"
@@ -80,13 +80,13 @@ pushd target/linux/generic/hack-6.12
     curl -Os "$mirror/zerowrt/patch/kernel-6.12/lrng/011-LRNG-0029-04-revert_sysctl_api_update.patch"
     popd
     n=$(ls target/linux/generic/hack-6.12/011-LRNG-*.patch 2>/dev/null | wc -l)
-    [ "$n" -eq 30 ] || { echo "LRNG 补丁数量不对: $n / 30"; exit 1; }
+    [ "$n" -eq 30 ] || { echo "wrong number of LRNG patches: $n / 30"; exit 1; }
     echo "  LRNG: $n patch(es)"
 
 # ---------------------------------------------------------------------------
-# kconfig 一旦认为配置被 override 就会 "Restart config" 并交互提问, CI 没有 stdin,
-# 问到第一个 (NEW) 符号就 syncconfig Error 1。这里在 OpenWrt 写完内核 .config 之后
-# 补一步 olddefconfig, 把所有符号按默认值补全。
+# Once kconfig thinks the config is overridden it runs "Restart config" and prompts, and CI has no stdin,
+# so it dies with syncconfig Error 1 at the first (NEW) symbol. After OpenWrt writes the kernel .config,
+# add an olddefconfig step that fills every symbol with its default.
 # ---------------------------------------------------------------------------
 python3 - <<'PY' || echo "  note: kernel-defaults.mk olddefconfig hook skipped"
 p = "include/kernel-defaults.mk"
@@ -94,7 +94,7 @@ s = open(p).read()
 if "ZeroWrt: olddefconfig" in s:
     print("  olddefconfig hook: already present")
 else:
-    add = ("\t# ZeroWrt: olddefconfig -- 补全内核符号, 避免 syncconfig 交互提问\n"
+    add = ("\t# ZeroWrt: olddefconfig -- fill in kernel symbols, avoid interactive syncconfig prompts\n"
            "\t$(KERNEL_MAKE) olddefconfig >/dev/null 2>&1 || true\n")
     n = 0
     for name in ("Kernel/CompileModules/Default", "Kernel/CompileImage/Default"):
@@ -108,8 +108,8 @@ else:
     print("  olddefconfig hook: inserted into %d define(s)" % n)
 PY
 
-# netfilter 扩展补丁 (来自 r4s 的 linux-6.12 分支, 已对 linux-6.12.112 验证):
-# 601 导出 udp_get_timeouts / 952 ct events 多注册者 / 953 shortcut-fe / 982+983 bcm-fullcone
+# netfilter extension patches (from the r4s linux-6.12 branch, verified against linux-6.12.112):
+# 601 exports udp_get_timeouts / 952 multiple ct event registrants / 953 shortcut-fe / 982+983 bcm-fullcone
 for np in \
     601-netfilter-export-udp_get_timeouts-function.patch \
     952-net-conntrack-events-support-multiple-registrant.patch \
@@ -119,22 +119,22 @@ for np in \
 do
     curl -fsS "$mirror/zerowrt/patch/kernel-6.12/net/$np" \
         > "target/linux/generic/hack-6.12/$np" \
-        || echo "  warning: kernel net/$np 下载失败"
+        || echo "  warning: kernel net/$np download failed"
 done
 echo "  net: 5 patches -> hack-6.12 (601/952/953/982/983)"
 
-# 上面补丁引入的两个内核选项
+# Two kernel options introduced by the patches above
 nconf=target/linux/generic/config-6.12
 if [ -f "$nconf" ] && ! grep -q '^CONFIG_SHORTCUT_FE=y' "$nconf"; then
     cat >> "$nconf" <<'EOF'
 
-# netfilter 扩展 (ZeroWrt: bcm-fullcone / shortcut-fe, 见 hack-6.12/601,952,953,982,983)
+# netfilter extensions (ZeroWrt: bcm-fullcone / shortcut-fe, see hack-6.12/601,952,953,982,983)
 CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y
 CONFIG_SHORTCUT_FE=y
 EOF
     echo "  net: config-6.12 += NF_CONNTRACK_CHAIN_EVENTS / SHORTCUT_FE"
 fi
 
-# BTF: 关掉 BTF 模块告警 + 跳过 struct module 尺寸校验
+# BTF: silence BTF module warnings + skip the struct module size check
 curl -fsS "$mirror/zerowrt/patch/kernel-6.12/btf/990-btf-silence-btf-module-warning-messages.patch" > "target/linux/generic/hack-6.12/990-btf-silence-btf-module-warning-messages.patch"
 curl -fsS "$mirror/zerowrt/patch/kernel-6.12/btf/991-skip-struct-module-size-validation.patch" > "target/linux/generic/hack-6.12/991-skip-struct-module-size-validation.patch"

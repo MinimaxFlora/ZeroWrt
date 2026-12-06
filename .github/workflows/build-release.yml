@@ -1,6 +1,6 @@
 name: Build release
 
-# 手动构建 + 每周自动构建 (每周五 18:00 UTC = 周六 02:00 北京时间)
+# Manual dispatch plus a weekly scheduled build (Friday 18:00 UTC = Saturday 02:00 Asia/Shanghai)
 on:
   workflow_dispatch:
     inputs:
@@ -64,7 +64,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # 所有输入都带默认值, 这样 schedule 触发时也能正常工作
+  # Every input has a default, so scheduled runs work without dispatch inputs
   DEVICE: ${{ github.event.inputs.device || 'x86_64' }}
   VERSION: ${{ github.event.inputs.version || 'release' }}
   GCC_VERSION: ${{ github.event.inputs.gcc_version || '15' }}
@@ -76,7 +76,8 @@ env:
   OTA_INDEX_URL: https://ota.tatalvpai.vip/ota.json
   TZ: Asia/Shanghai
   build_dir: /builder
-  # 配置/脚本的下载源: 用当前仓库 + 当前分支, 以后改仓库名或换默认分支都不用动代码
+  # Config/script source: this repository and branch, so renaming the repo or
+  # switching the default branch needs no change here
   ZEROWRT_REPO: ${{ github.repository }}
   ZEROWRT_BRANCH: ${{ github.ref_name }}
 
@@ -124,8 +125,9 @@ jobs:
         uname -a
         echo
 
-    # 用 caddy 把仓库目录挂到 127.0.0.1:8080, build.sh 从本地取配置/脚本/补丁 (比走 GitHub 快且稳定)
-    # 失败也不影响: build.sh 会自动回退到 raw.githubusercontent.com
+    # Serve the repository over 127.0.0.1:8080 with caddy so build.sh reads
+    # config/scripts/patches locally (faster and more reliable than GitHub).
+    # Failure is harmless: build.sh falls back to raw.githubusercontent.com
     - name: Install Caddy Server
       run: |
         sudo curl -sL -o /usr/bin/caddy https://github.com/sbwml/r4s_build_script/releases/download/caddy/caddy
@@ -207,8 +209,8 @@ jobs:
         esac
         [ -d "$TARGET" ] || { echo "::error::$TARGET not found"; exit 1; }
 
-        # 构建产物的名字由 CONFIG_VERSION_DIST 决定, 现在是 zerowrt-<版本>-<board>-<profile>-...
-        # (VERSION_DIST=ZeroWrt 经 sanitize 转小写), 直接用原名放进 release
+        # Artifact names come from CONFIG_VERSION_DIST and look like
+        # zerowrt-<version>-<board>-<profile>-...; publish them unchanged
         for f in "$TARGET"/*.img.gz; do
           [ -e "$f" ] || continue
           cp -a "$f" "rom/$(basename "$f")"
@@ -234,8 +236,9 @@ jobs:
           x86_64) TARGET="openwrt/bin/targets/x86/64" ;;
           *) echo "no OTA index rule for $DEVICE, skip"; exit 0 ;;
         esac
-        # 让索引里的设备名和固件里 /etc/ota/build.json 的 device 保持一致，
-        # 否则会生成 generic+efi，而机器上报的是 x86_64，索引里就会长期有两套 key
+        # Keep the device key in the index identical to /etc/ota/build.json.
+        # Otherwise the index gets generic+efi while the box reports x86_64,
+        # leaving two keys for the same device.
         cp -f /builder/openwrt/ota-meta.json /builder/rom/ota-meta.json 2>/dev/null || true
         python3 "$GITHUB_WORKSPACE/ZeroWrt/zerowrt/scripts/gen_ota_index.py" \
           --dir /builder/rom \
@@ -254,26 +257,26 @@ jobs:
         {
           echo "## ZeroWrt ${RELEASE_TAG}"
           echo
-          echo "| 项目 | 值 |"
+          echo "| Item | Value |"
           echo "| --- | --- |"
-          echo "| 平台 | \`x86_64\` (x86/64 generic, EFI) |"
-          echo "| 源码 | [openwrt/openwrt](https://github.com/openwrt/openwrt) \`${VERSION}\` |"
-          echo "| 源码版本 | \`${source_rev:-unknown}\` |"
-          echo "| 内核 | \`${kernel:-unknown}\` |"
-          echo "| 工具链 | gcc ${GCC_VERSION} |"
-          echo "| 构建时间 | $(date -u +'%Y-%m-%d %H:%M:%S UTC') |"
-          echo "| 默认地址 | \`http://${LAN_ADDR}\` |"
-          echo "| 默认密码 | \`${ROOT_PASSWORD}\` |"
+          echo "| Platform | \`x86_64\` (x86/64 generic, EFI) |"
+          echo "| Source | [openwrt/openwrt](https://github.com/openwrt/openwrt) \`${VERSION}\` |"
+          echo "| Source revision | \`${source_rev:-unknown}\` |"
+          echo "| Kernel | \`${kernel:-unknown}\` |"
+          echo "| Toolchain | gcc ${GCC_VERSION} |"
+          echo "| Build time | $(date -u +'%Y-%m-%d %H:%M:%S UTC') |"
+          echo "| Default address | \`http://${LAN_ADDR}\` |"
+          echo "| Default password | \`${ROOT_PASSWORD}\` |"
           echo
-          echo "### 安装"
+          echo "### Install"
           echo
           echo '```sh'
           echo "gunzip -c ${EFI_IMG} | sudo dd of=/dev/sdX bs=4M status=progress"
           echo '```'
           echo
-          echo "开机请用 UEFI 引导, 镜像为 \`squashfs-combined-efi\`。校验请使用附件里的 \`sha256sums.txt\`。"
+          echo "Boot in UEFI mode; the image is \`squashfs-combined-efi\`. Verify it with the attached \`sha256sums.txt\`."
           echo
-          echo "内置 \`luci-app-ota\` 在线升级, 索引 \`ota.json\` 见附件。"
+          echo "\`luci-app-ota\` handles online upgrades; the index is attached as \`ota.json\`."
         } > info/release-body.md
         cat info/release-body.md
 
@@ -311,9 +314,10 @@ jobs:
         artifacts: |
           ${{ env.build_dir }}/rom/*
 
-    # kmod-snapshot 只保留当前内核的归档。这里用 gh 而不是 release-action:
-    # 后者的 replacesArtifacts 按原始文件名找旧资产, 而 GitHub 会把资产名里的 "~"
-    # 改写掉, 找不到就删不掉, 再上传同一个名字就报 already_exists。
+    # kmod-snapshot keeps only the archives of the current kernel. This uses gh
+    # instead of release-action: the latter matches old assets by original file
+    # name, but GitHub rewrites "~" in asset names, so it cannot find them, and
+    # uploading the same name again fails with already_exists.
     - name: Upload kmods to kmod-snapshot
       if: steps.compile.outcome == 'success'
       env:

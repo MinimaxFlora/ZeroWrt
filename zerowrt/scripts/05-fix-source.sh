@@ -3,9 +3,9 @@
 # ---------------------------------------------------------------------------
 # clang (KERNEL_CLANG_LTO=y)
 # ---------------------------------------------------------------------------
-# 这几个内核模块在 clang 下编不过: 换 fork 或打补丁
+# These kernel modules do not build under clang: switch to a fork or apply a patch
 if [ "$KERNEL_CLANG_LTO" = "y" ]; then
-    # xtables-addons: 用我们的 fork (3.27 + 8 个补丁, 0008 修 mconfig 路径)
+    # xtables-addons: use our fork (3.27 + 8 patches, 0008 fixes the mconfig path)
     rm -rf feeds/packages/net/xtables-addons
     git clone --depth=1 -b openwrt-25.12 \
         https://github.com/MinimaxFlora/kmod_packages_net_xtables-addons \
@@ -30,19 +30,19 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
     git clone --depth=1 https://github.com/sbwml/kmod_packages_net_coova-chilli \
         feeds/packages/net/coova-chilli
 
-    # linux-atm: clang 下 MAKE 被重定义, include 顺序要换
+    # linux-atm: clang redefines MAKE, so the include order must change
     curl -fsS "$mirror/zerowrt/patch/clang/linux-atm/openwrt-fix-build-with-clang.patch" \
         | patch -p1
 
-    # Realtek 无线驱动在 clang 下编不过, 标 @BROKEN 让构建跳过
+    # The Realtek wireless drivers do not build under clang, mark them @BROKEN to skip the build
     for d in package/kernel/rtl8812au-ct package/kernel/rtl8822cs package/kernel/rtl8852au; do
         [ -f "$d/Makefile" ] && sed -i 's/^\([[:space:]]*DEPENDS:=.*\)$/\1 @BROKEN/' "$d/Makefile"
     done
 fi
 
-# jool: common / nat64 / siit 是三次独立的 make M=, modpost 看不到 common 导出的符号,
-# 会报 jool_nat64_get 等 undefined。补丁把 common 的 Module.symvers 传给 modpost;
-# 打不上就直接停, 否则 jool 会悄悄从镜像里消失。
+# jool: common / nat64 / siit are three separate make M= runs, so modpost misses the symbols exported by common,
+# and reports jool_nat64_get and friends as undefined. The patch passes the common Module.symvers to modpost;
+# if it does not apply we stop, otherwise jool silently disappears from the image.
 if ! curl -fsS "$mirror/zerowrt/patch/jool/0001-jool-Makefile-modpost-see-common-symvers.patch" \
         | (cd feeds/packages && patch -p1); then
     echo "  error: jool Makefile patch failed to apply"
@@ -55,7 +55,7 @@ sed -i "/CONFIGURE_ARGS/i\TARGET_CFLAGS += -ffat-lto-objects\n" feeds/packages/l
 # haproxy - fix build with quictls
 sed -i '/USE_QUIC_OPENSSL_COMPAT/d' feeds/packages/net/haproxy/Makefile
 
-# ksmbd luci - 权限收紧
+# ksmbd luci - tighten permissions
 sed -i 's/0666/0644/g;s/0777/0755/g' feeds/luci/applications/luci-app-ksmbd/htdocs/luci-static/resources/view/ksmbd.js
 
 # ksmbd tools

@@ -1,6 +1,7 @@
-# Dependabot：自动把 GitHub Actions 升到最新版本
-# 之前 actions/checkout@v4、upload-artifact@v4 因为用 Node 20 被弃用报警告，就是版本太旧，
-# 有了这个文件每周一会自动提 PR（同一批改动合成一个 PR，不会刷屏）。
+# Dependabot: keep GitHub Actions up to date.
+# actions/checkout@v4 and upload-artifact@v4 raised Node 20 deprecation warnings
+# because they were too old; this file opens a weekly PR on Mondays and groups
+# related updates into one PR instead of one per action.
 version: 2
 updates:
   - package-ecosystem: "github-actions"

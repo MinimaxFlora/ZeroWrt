@@ -2,24 +2,24 @@
 #
 # ZeroWrt build script
 # ---------------------------------------------------------------------------
-# 用法 / Usage
+# Usage
 #   bash build.sh <release|snapshot-25.12> [device]
 #
-# 示例 / Examples
-#   bash build.sh release x86_64          # 克隆最新的 v25.12.x 发布 tag
-#   bash build.sh snapshot-25.12 x86_64   # 克隆 openwrt-25.12 开发分支
+# Examples
+#   bash build.sh release x86_64          # clone the latest v25.12.x release tag
+#   bash build.sh snapshot-25.12 x86_64   # clone the openwrt-25.12 dev branch
 #
-# 常用环境变量 / Environment
-#   USE_GCC14=y | USE_GCC15=y | USE_GCC16=y   gcc 版本, 默认 15
-#   ZEROWRT_GCC_VERSION=16  同上(优先级更高, 供工作流直接传版本号)
-#   BUILD_FAST=y        下载预制工具链 (MinimaxFlora/openwrt_caches)
-#   BUILD_TOOLCHAIN=y   只编译工具链, 打包到 toolchain-cache/ (供缓存仓库使用)
-#   BUILD=n             只生成 .config, 不编译
+# Common environment variables
+#   USE_GCC14=y | USE_GCC15=y | USE_GCC16=y   gcc version, default 15
+#   ZEROWRT_GCC_VERSION=16  same as above (higher priority, lets a workflow pass the version directly)
+#   BUILD_FAST=y        download the prebuilt toolchain (MinimaxFlora/openwrt_caches)
+#   BUILD_TOOLCHAIN=y   build the toolchain only, pack it into toolchain-cache/ (for the cache repo)
+#   BUILD=n             generate .config only, do not compile
 #   ENABLE_LTO / ENABLE_MOLD / ENABLE_BPF / ENABLE_GLIBC / ENABLE_CCACHE / ENABLE_OTA
 #   ENABLE_LRNG / ENABLE_UPX / ENABLE_DPDK / KERNEL_CLANG_LTO / NO_KMOD
 #   LAN=10.0.0.1  ROOT_PASSWORD=xxx
-#   ZEROWRT_MIRROR=<url>   配置与脚本的下载源, 默认 raw.githubusercontent.com
-#   ZEROWRT_TOOLCHAIN_URL=<url> 工具链缓存地址, 默认 MinimaxFlora/openwrt_caches
+#   ZEROWRT_MIRROR=<url>   download source for configs and scripts, default raw.githubusercontent.com
+#   ZEROWRT_TOOLCHAIN_URL=<url> toolchain cache location, default MinimaxFlora/openwrt_caches
 # ---------------------------------------------------------------------------
 export RED_COLOR='\e[1;31m'
 export GREEN_COLOR='\e[1;32m'
@@ -30,7 +30,7 @@ export SHAN='\e[1;33;5m'
 export RES='\e[0m'
 
 
-# 从构建日志里找出失败的包, 用 V=s 复编一次, 把真实报错打出来
+# Find failed packages in the build log, rebuild each once with V=s and print the real error
 diag_failed_pkgs_from_log() {
     local p
     local log=/tmp/zw-build.log
@@ -72,7 +72,7 @@ endgroup() {
     GROUP=
 }
 
-# 配置/脚本的下载源: CI 里由 caddy 提供 http://127.0.0.1:8080, 本地走 raw.githubusercontent.com
+# Download source for configs and scripts: caddy serves http://127.0.0.1:8080 in CI, locally raw.githubusercontent.com
 ZEROWRT_REPO=${ZEROWRT_REPO:-MinimaxFlora/ZeroWrt}
 ZEROWRT_BRANCH=${ZEROWRT_BRANCH:-openwrt-25.12}
 default_mirror="https://raw.githubusercontent.com/${ZEROWRT_REPO}/${ZEROWRT_BRANCH}"
@@ -98,10 +98,10 @@ TOOLCHAIN_CACHE_REPO=${TOOLCHAIN_CACHE_REPO:-MinimaxFlora/openwrt_caches}
 TOOLCHAIN_CACHE_TAG=${TOOLCHAIN_CACHE_TAG:-openwrt-25.12}
 
 #####################################
-#  设备 / 平台                       #
+#  Device / platform             #
 #####################################
-# 新增设备: 放 zerowrt/25-config-musl-<device>, 在下面 case 里加分支, 并加进
-#           build-release.yml 的 device 选项
+# New device: add zerowrt/25-config-musl-<device>, add a branch in the case below, and add it to
+#           the device options in build-release.yml
 SUPPORTED_BOARDS="x86_64"
 
 usage() {
@@ -134,7 +134,7 @@ case "$device" in
 esac
 export platform target_dir toolchain_arch device
 
-# 镜像源探测: 不可用时回退到 raw.githubusercontent.com
+# Mirror probe: fall back to raw.githubusercontent.com when it is unreachable
 if ! curl -fsIL --connect-timeout 10 --max-time 20 "$mirror/zerowrt/25-config-common" >/dev/null 2>&1; then
     echo -e "${YELLOW_COLOR}mirror unreachable: $mirror${RES}"
     echo -e "${YELLOW_COLOR}fallback to: $default_mirror${RES}"
@@ -143,7 +143,7 @@ fi
 export mirror
 
 #####################################
-#  源码分支 / 版本                    #
+#  Source branch / version       #
 #####################################
 if [ "$1" = "snapshot-25.12" ]; then
     export branch=openwrt-25.12
@@ -163,9 +163,9 @@ else
 fi
 
 #####################################
-#  gcc 版本: 14 / 15 / 16             #
+#  gcc version: 14 / 15 / 16     #
 #####################################
-# 25.12 自带 gcc 14/15, gcc 16 由 0013-toolchain-gcc-add-support-for-GCC-16.patch 引入
+# 25.12 ships gcc 14/15, gcc 16 comes from 0013-toolchain-gcc-add-support-for-GCC-16.patch
 if [ -n "$USE_GCC14" ]; then
     requested_gcc=14
 elif [ -n "$USE_GCC15" ]; then
@@ -259,8 +259,8 @@ if [ ! -d openwrt ]; then
 fi
 cd openwrt || exit 1
 
-# apk 签名密钥: rules.mk 从源码树根目录读 private/public-key.pem
-# public-key.pem 会随 package/base-files 进固件的 /etc/apk/keys/
+# apk signing keys: rules.mk reads private/public-key.pem from the source tree root
+# public-key.pem ships in the firmware through package/base-files, at /etc/apk/keys/
 if curl -fsS "$mirror/zerowrt/patch/key.tar.gz" -o key.tar.gz; then
     tar zxf key.tar.gz && rm -f key.tar.gz
     echo -e "${GREEN_COLOR}apk keys:${RES} $(ls -1 private-key.pem public-key.pem kmod-sign 2>/dev/null | tr '\n' ' ')"
@@ -281,7 +281,7 @@ else
     git branch | awk '{print $2}' > version.txt
 fi
 
-# Feeds mirror: release 固定到 tag 里的 commit, snapshot 跟随分支
+# Feeds mirror: release pins to the commit in the tag, snapshot follows the branch
 feed_pin() {
     local pin
     pin=$(grep -E "^src-git $1 " feeds.conf.default | awk -F'^' '{print $2}')
@@ -335,7 +335,7 @@ fi
 
 echo -e "\n${GREEN_COLOR}Patching ...${RES}\n"
 
-# scripts - 全部来自 $mirror/zerowrt/scripts/, 与仓库目录保持一致
+# scripts - all from $mirror/zerowrt/scripts/, mirroring the repo layout
 scripts=(
   00-prepare_base.sh
   01-prepare_base-mainline.sh
@@ -348,7 +348,7 @@ for script in "${scripts[@]}"; do
     exit 1
   }
 done
-# 可选的自定义脚本, 没有也不影响构建
+# Optional custom script, the build works without it
 curl -fsS -o 10-custom.sh "$mirror/zerowrt/scripts/10-custom.sh" \
     || echo -e "${YELLOW_COLOR}10-custom.sh not found, skip${RES}"
 chmod 0755 ./*.sh
@@ -387,13 +387,13 @@ if [ "$ENABLE_OTA" = "y" ] && [ "$version" = "release" ]; then
     grep -q '^CONFIG_PACKAGE_luci-app-ota=y' .config || echo 'CONFIG_PACKAGE_luci-app-ota=y' >> .config
 fi
 
-# apk 签名: 源码树里有 private-key.pem (key.tar.gz 解出来的) 才签 packages.adb
+# apk signing: packages.adb is signed only when private-key.pem (unpacked from key.tar.gz) exists
 if [ -f private-key.pem ]; then
     echo 'CONFIG_SIGNED_PACKAGES=y' >> .config
 fi
 
-# 发行版标识: IMG_PREFIX = <VERSION_DIST 小写>-<版本>-<board>-<subtarget>
-# 重复赋值会让 kconfig 取到旧的 OpenWrt, 所以先删再加
+# Distro identity: IMG_PREFIX = <lowercase VERSION_DIST>-<version>-<board>-<subtarget>
+# A repeated assignment makes kconfig keep the old OpenWrt value, so delete first, then append
 sed -i '/^CONFIG_VERSION_DIST=/d;/^CONFIG_VERSION_MANUFACTURER=/d' .config
 echo 'CONFIG_VERSION_DIST="ZeroWrt"' >> .config
 echo 'CONFIG_VERSION_MANUFACTURER="ZeroWrt"' >> .config
@@ -420,7 +420,7 @@ if [ "$ENABLE_GLIBC" = "y" ]; then
         echo -e "${RED_COLOR}Failed to download zerowrt/generic/config-glibc${RES}"
         exit 1
     }
-    # glibc 下这些包不需要/不支持
+    # These packages are unneeded or unsupported under glibc
     sed -i '/NaiveProxy/d' .config
 fi
 
@@ -433,7 +433,7 @@ if [ "$ENABLE_DPDK" = "y" ]; then
 fi
 
 # UPX
-# 依赖 generic-25.12 的 0001/0002 补丁; 根目录出现 upx_list.txt 就会按它压缩二进制
+# Needs generic-25.12 patches 0001/0002; upx_list.txt in the root drives binary compression
 if [ "$ENABLE_UPX" = "y" ]; then
     curl -fsS "$mirror/zerowrt/generic/upx_list.txt" -o upx_list.txt || {
         echo -e "${RED_COLOR}Failed to download zerowrt/generic/upx_list.txt${RES}"
@@ -446,7 +446,7 @@ if [ "$ENABLE_MOLD" = "y" ]; then
     curl -fsS "$mirror/zerowrt/generic/config-mold" >> .config || echo 'CONFIG_USE_MOLD=y' >> .config
 fi
 
-# kernel - CLANG (generic-25.12/0005 补丁提供 CONFIG_KERNEL_CC 和 LLVM 的 make flags)
+# kernel - CLANG (generic-25.12/0005 provides CONFIG_KERNEL_CC and the LLVM make flags)
 if [ "$KERNEL_CLANG_LTO" = "y" ]; then
     echo -e "\n# Kernel - CLANG" >> .config
     if [ "$ENABLE_CCACHE" = "y" ]; then
@@ -454,14 +454,14 @@ if [ "$KERNEL_CLANG_LTO" = "y" ]; then
     else
         echo 'CONFIG_KERNEL_CC="clang"' >> .config
     fi
-    # gcc 专用的 -falign-functions=32 在 clang 下会报错
+    # The gcc-only -falign-functions=32 fails under clang
     echo 'CONFIG_EXTRA_OPTIMIZATION=""' >> .config
-    # kselftests-bpf 在 clang 下编不过
+    # kselftests-bpf does not build under clang
     echo '# CONFIG_PACKAGE_kselftests-bpf is not set' >> .config
     command -v clang >/dev/null 2>&1 || echo -e "${YELLOW_COLOR}WARNING: clang not found, kernel would fail to build${RES}"
 fi
 
-# kernel - LRNG: generic-25.12/0006 的 Kernel/Configure hook 会把 CONFIG_LRNG* 写进内核配置
+# kernel - LRNG: the Kernel/Configure hook in generic-25.12/0006 writes CONFIG_LRNG* into the kernel config
 if [ "$ENABLE_LRNG" = "y" ]; then
     echo -e "\n# Kernel - LRNG" >> .config
     echo "CONFIG_KERNEL_LRNG=y" >> .config
@@ -469,7 +469,7 @@ if [ "$ENABLE_LRNG" = "y" ]; then
     echo "# CONFIG_PACKAGE_urngd is not set" >> .config
 fi
 
-# kernel - BBRv3: 补丁由 01-prepare_base-mainline.sh 无条件打, 这里只保证 kmod 被选中
+# kernel - BBRv3: 01-prepare_base-mainline.sh always applies the patches, here we only select the kmod
 grep -q '^CONFIG_PACKAGE_kmod-tcp-bbr=y' .config || echo 'CONFIG_PACKAGE_kmod-tcp-bbr=y' >> .config
 
 # gcc config
@@ -490,7 +490,7 @@ if [ "$ENABLE_CCACHE" = "y" ]; then    echo "CONFIG_CCACHE=y" >> .config
     tools_suffix="_ccache"
 fi
 
-# Toolchain Cache: BUILD_FAST=y 时下载预制工具链, 下载失败就退回完整编译
+# Toolchain Cache: with BUILD_FAST=y download the prebuilt toolchain, fall back to a full build on failure
 if [ "$BUILD_FAST" = "y" ]; then
     [ "$ENABLE_GLIBC" = "y" ] && LIBC=glibc || LIBC=musl
     TOOLCHAIN_URL=${ZEROWRT_TOOLCHAIN_URL:-https://github.com/${TOOLCHAIN_CACHE_REPO}/releases/download/${TOOLCHAIN_CACHE_TAG}}
@@ -533,7 +533,7 @@ fi
 
 [ -s .config ] || { echo -e "${RED_COLOR}Empty .config${RES}"; exit 1; }
 
-# 确认 kconfig 真的选中了请求的 gcc 版本
+# Confirm that kconfig really selected the requested gcc version
 if ! grep -q "^CONFIG_GCC_USE_VERSION_${gcc_version}=y" .config; then
     echo -e "\n${RED_COLOR}gcc ${gcc_version} is not available in this source tree.${RES}"
     if [ "$gcc_version" = "16" ]; then
@@ -542,7 +542,7 @@ if ! grep -q "^CONFIG_GCC_USE_VERSION_${gcc_version}=y" .config; then
     exit 1
 fi
 
-# OTA metadata: 写入 /etc/ota/build.json, 并给 ota.json 生成脚本留一份副本
+# OTA metadata: written to /etc/ota/build.json, with a copy left for the ota.json generator script
 if [ "$ENABLE_OTA" = "y" ]; then
     ota_tool="package/new/luci-app-ota/tools/embed_ota_meta.py"
     if [ -f "$ota_tool" ]; then
@@ -575,13 +575,13 @@ if [ "$BUILD_TOOLCHAIN" = "y" ]; then
     echo -e "\n${GREEN_COLOR} Build success! ${RES}"
     exit 0
 else
-    # ZEROWRT_ONLY_PACKAGE=package/feeds/packages/xxx 时只编这一个包(用于 CI 里单独验证某个包)
+    # With ZEROWRT_ONLY_PACKAGE=package/feeds/packages/xxx build only that package (to verify one package in CI)
     if [ -n "${ZEROWRT_ONLY_PACKAGE:-}" ]; then
         echo -e "\r\n${GREEN_COLOR}Building only: $ZEROWRT_ONLY_PACKAGE${RES}\r\n"
-        # 先保证 host 工具和工具链就绪; 单包目标本身不会去编 tools/toolchain
+        # Make sure host tools and toolchain are ready; a single-package target does not build tools/toolchain
         make -j$cores tools/install || make -j$cores tools/install V=s || exit 1
         make -j$cores toolchain/install || make -j$cores toolchain/install V=s || exit 1
-        # kmod 依赖内核已配置并编好(.config / Module.symvers), 否则报
+        # kmod needs the kernel configured and built (.config / Module.symvers), otherwise it reports
         #   No rule to make target '.../linux-6.12.x/.config'
         make -j$cores target/linux/prepare || make -j$cores target/linux/prepare V=s || exit 1
         make -j$cores target/linux/compile || make -j$cores target/linux/compile V=s || exit 1
@@ -602,7 +602,7 @@ else
     fi
 
     echo -e "\r\n${GREEN_COLOR}Building OpenWrt ...${RES}\r\n"
-    # 只刷新自己写入的构建时间, 保留上游 os-release 里的 OPENWRT_BUILD_DATE(%B)
+    # Refresh only the build date we write, keep OPENWRT_BUILD_DATE (%B) from the upstream os-release
     if [ -f package/base-files/files/usr/lib/os-release ]; then
         sed -i '/^BUILD_DATE=/d' package/base-files/files/usr/lib/os-release
         sed -i "/^BUILD_ID=/aBUILD_DATE=\"$CURRENT_DATE\"" package/base-files/files/usr/lib/os-release
@@ -638,20 +638,20 @@ else
     exit 1
 fi
 
-# OTA 元数据副本放到固件目录, 供 gen_ota_index.py 使用
+# Copy the OTA metadata into the firmware directory for gen_ota_index.py
 if [ -f ota-meta.json ] && [ -d "bin/targets/$target_dir" ]; then
     cp -f ota-meta.json "bin/targets/$target_dir/ota-meta.json"
 fi
 
 # ---------------------------------------------------------------------------
-# kmods 打包: 目录名 = <内核版本>~<vermagic>-r1 (必须和 kernel 包版本一致)
-# 目录里补了 rtl88xx 固件包, 原索引已过期, 所以要用 kmod-sign 重建 packages.adb
+# kmods packaging: directory name = <kernel version>~<vermagic>-r1 (must match the kernel package version)
+# The directory gained rtl88xx firmware packages, the old index is stale, so rebuild packages.adb with kmod-sign
 # ---------------------------------------------------------------------------
 if [ "${NO_KMOD:-}" != "y" ] && [ -d bin/targets/x86/64/packages ] && [ -f private-key.pem ]; then
     kmod_hash=$(grep HASH target/linux/generic/kernel-6.12 | awk -F'HASH-' '{print $2}' | awk '{print $1}' | md5sum | awk '{print $1}')
     kmodpkg_name="${kernel_version}~${kmod_hash}-r1"
-    # 归档名不能带 "~": GitHub 上传 release 资产时会把 "~" 换成 ".", 下一次构建
-    # 就找不到同名资产可覆盖, 上传报 already_exists
+    # Archive names must not contain "~": GitHub renames it to "." when uploading release assets, so the next build
+    # cannot find an asset with the same name to overwrite and the upload fails with already_exists
     kmod_archive="x86_64-${kernel_version}-${kmod_hash}-r1.tar.gz"
     echo -e "${GREEN_COLOR}kmods:${RES} $kmodpkg_name"
 

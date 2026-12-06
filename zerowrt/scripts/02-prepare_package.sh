@@ -73,6 +73,10 @@ git clone --depth=1 -b main https://github.com/sbwml/OpenAppFilter package/new/O
 rm -rf feeds/packages/net/zerotier
 git clone --depth=1 https://github.com/sbwml/feeds_packages_net_zerotier feeds/packages/net/zerotier
 
+# AdguardHome JS 版本
+rm -rf feeds/luci/applications/luci-app-adguardhome
+git clone --depth=1 https://github.com/MinimaxFlora/luci-app-adguardhome package/new/luci-app-adguardhome
+
 # vmlinux-btf: 内核 BTF 信息
 git clone --depth=1 https://github.com/kenzok8/vmlinux-btf package/new/vmlinux-btf
 
@@ -121,7 +125,7 @@ rm -rf feeds/packages/utils/coremark
 git clone --depth=1 https://github.com/sbwml/openwrt_pkgs package/new/custom
 
 # 删除不需要的插件 (OTA 使用上面的 MinimaxFlora 版本)
-rm -rf package/new/custom/ddns-scripts-aliyun package/new/custom/otahelper package/new/custom/luci-app-ota
+rm -rf package/new/custom/ddns-scripts-aliyun package/new/custom/otahelper package/new/custom/luci-app-ota package/new/luci-app-adguardhome
 
 # ---------------------------------------------------------------------------
 # 杂项修补

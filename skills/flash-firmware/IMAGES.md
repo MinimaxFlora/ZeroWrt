@@ -29,11 +29,17 @@ Detect it:
 
 | File | Use |
 | --- | --- |
-| `*-combined-efi.img.gz` / `*-combined.img.gz` | bootloader + kernel + rootfs, dd/Etcher directly |
-| `*-rootfs.img.gz` | root filesystem only, for PVE / ESXi / custom GRUB |
+| `*-combined-efi.img.gz` / `*-combined.img.gz` | bootloader + kernel + rootfs; write with dd/Etcher, or import as a PVE/ESXi disk |
+| `*-rootfs.img.gz` | root filesystem only; no bootloader, not bootable by itself |
 | `*-kernel.bin` | kernel only, for PXE or manual boot entries |
 | `*.manifest` | package list, for auditing |
 | `sha256sums.txt` | checksums, **required** by `verify-image.sh` |
+
+## Virtual machines
+
+Use the same combined image as bare metal: `-efi` for a UEFI VM (PVE q35 + OVMF, ESXi EFI),
+`combined` for a legacy BIOS VM. `qm importdisk` and `qemu-img convert` need the decompressed `.img`;
+there is no separate VM image. See `VM.md`.
 
 ## Naming
 

@@ -39,23 +39,7 @@ jobs:
       - name: Collect OTA indexes from latest releases
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          mkdir -p site
-          for series in 24.10 25.12; do
-            version="$(bash scripts/detect-version.sh "$series")"
-            # Before the first OTA-enabled release exists there is no
-            # index asset yet; serve an empty schema 2 index so the
-            # firmware default URL already resolves.
-            if ! gh release download "v${version}" \
-                --pattern "openwrt-${series}.json" --dir site --clobber; then
-              printf '{"schema": 2, "dist": "ZeroWrt", "series": "%s", "devices": {}}\n' \
-                "$series" >"site/openwrt-${series}.json"
-            fi
-            python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert d['schema']==2" \
-              "site/openwrt-${series}.json"
-          done
-          ls -lh site
+        run: bash scripts/collect-ota-index.sh site
 
       - uses: actions/configure-pages@v6
 

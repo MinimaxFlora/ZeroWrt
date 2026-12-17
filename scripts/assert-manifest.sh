@@ -32,6 +32,14 @@ while IFS= read -r pkg; do
     fi
 done <"${list}"
 
+# The local OTA defaults package is passed to ImageBuilder as a file,
+# so it is not in packages.txt; assert it separately or a silently
+# dropped local package would ship firmware without OTA defaults.
+if ! grep -q '^zerowrt-ota-defaults ' "${manifest}"; then
+    echo "::error::manifest is missing package: zerowrt-ota-defaults"
+    missing=1
+fi
+
 # dnsmasq-full replaces dnsmasq; both present means the swap broke.
 if grep -q '^dnsmasq ' "${manifest}"; then
     echo "::error::dnsmasq and dnsmasq-full coexist in manifest"

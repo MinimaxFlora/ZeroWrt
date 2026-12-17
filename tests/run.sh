@@ -20,12 +20,18 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "${tmp}"' EXIT
 
 bash scripts/packages-for.sh 25.12 x86-64 >"${tmp}/packages.txt"
-grep -Ev '^-' "${tmp}/packages.txt" | sed 's/$/ 1.0-r1/' >"${tmp}/full.manifest"
+{
+    grep -Ev '^-' "${tmp}/packages.txt" | sed 's/$/ 1.0-r1/'
+    echo "zerowrt-ota-defaults 1.0.0-r1"
+} >"${tmp}/full.manifest"
 check "assert-manifest accepts complete manifest" 0 \
     bash scripts/assert-manifest.sh "${tmp}/full.manifest" "${tmp}/packages.txt"
 grep -v '^luci-app-nikki ' "${tmp}/full.manifest" >"${tmp}/missing.manifest"
 check "assert-manifest rejects missing package" 1 \
     bash scripts/assert-manifest.sh "${tmp}/missing.manifest" "${tmp}/packages.txt"
+grep -v '^zerowrt-ota-defaults ' "${tmp}/full.manifest" >"${tmp}/nodefaults.manifest"
+check "assert-manifest rejects missing ota defaults" 1 \
+    bash scripts/assert-manifest.sh "${tmp}/nodefaults.manifest" "${tmp}/packages.txt"
 {
     cat "${tmp}/full.manifest"
     echo "dnsmasq 2.90-r1"
@@ -160,6 +166,74 @@ PYEOF
 else
     echo "FAIL - ota defaults ipk contents"
     fail=1
+fi
+
+# Pages index collection falls back to the newest release that actually
+# has an index asset, instead of serving an empty index when the latest
+# point release has not been rebuilt yet.
+mkdir -p "${tmp}/bin" "${tmp}/site"
+cat >"${tmp}/bin/gh" <<'GHEOF'
+#!/usr/bin/env bash
+if [[ "$1 $2" == "release list" ]]; then
+    printf '%s\n' v25.12.7 v25.12.6 v24.10.9 v24.10.8
+    exit 0
+fi
+if [[ "$1 $2" == "release download" ]]; then
+    tag="$3"; dir=""; pattern=""
+    shift 3
+    while (($#)); do
+        case "$1" in
+        --pattern) pattern="$2"; shift 2 ;;
+        --dir) dir="$2"; shift 2 ;;
+        *) shift ;;
+        esac
+    done
+    case "${tag}" in
+    v25.12.6 | v24.10.8)
+        printf '{"schema": 2, "from": "%s"}\n' "${tag}" >"${dir}/${pattern}"
+        ;;
+    *) exit 1 ;;
+    esac
+    exit 0
+fi
+exit 1
+GHEOF
+chmod +x "${tmp}/bin/gh"
+check "collect-ota-index falls back to existing release" 0 \
+    env PATH="${tmp}/bin:${PATH}" bash scripts/collect-ota-index.sh "${tmp}/site"
+if grep -q '"from": "v25.12.6"' "${tmp}/site/openwrt-25.12.json" &&
+    grep -q '"from": "v24.10.8"' "${tmp}/site/openwrt-24.10.json"; then
+    echo "ok - collect-ota-index fallback contents"
+else
+    echo "FAIL - collect-ota-index fallback contents"
+    fail=1
+fi
+
+# apk defaults package is built in an Alpine container when no local apk.
+cat >"${tmp}/bin/docker" <<'DKEOF'
+#!/usr/bin/env bash
+echo "$@" >"${DOCKER_LOG}"
+out=""
+prev=""
+for arg in "$@"; do
+    [[ "${prev}" == "-v" && "${arg}" == *":/out" ]] && out="${arg%:/out}"
+    prev="${arg}"
+done
+touch "${out}/zerowrt-ota-defaults.apk"
+DKEOF
+chmod +x "${tmp}/bin/docker"
+if ! command -v apk >/dev/null; then
+    check "make-ota-defaults writes apk via Alpine container" 0 \
+        env PATH="${tmp}/bin:${PATH}" DOCKER_LOG="${tmp}/docker.log" \
+        python3 scripts/make-ota-defaults.py 25.12 25.12.6 generic x86-64 "${tmp}/ota-apk"
+    if grep -q "alpine:3.22" "${tmp}/docker.log" &&
+        grep -q "mkpkg" "${tmp}/docker.log" &&
+        [[ -f "${tmp}/ota-apk/zerowrt-ota-defaults.apk" ]]; then
+        echo "ok - ota defaults apk container invocation"
+    else
+        echo "FAIL - ota defaults apk container invocation"
+        fail=1
+    fi
 fi
 
 exit "${fail}"

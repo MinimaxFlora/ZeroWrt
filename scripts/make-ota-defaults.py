@@ -97,33 +97,48 @@ def make_ipk(files, out: Path) -> None:
 
 
 def make_apk(files, out: Path, work: Path) -> None:
-    apk = shutil.which("apk")
-    if not apk:
-        raise SystemExit("error: apk tool not found, install apk-tools first")
     root = work / "root"
     for name, (text, mode) in files.items():
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         path.chmod(mode)
+    infos = [
+        f"name:{PKG_NAME}",
+        f"version:{PKG_VERSION}",
+        "arch:noarch",
+        "description:ZeroWrt OTA update defaults (index URL and build metadata)",
+        "depends:luci-app-ota",
+    ]
+    apk = shutil.which("apk")
+    if apk:
+        cmd = [apk, "mkpkg"]
+        for info in infos:
+            cmd += ["--info", info]
+        cmd += ["--files", str(root), "--output", str(out)]
+        subprocess.run(cmd, check=True)
+        return
+    # Ubuntu runners have no apk-tools package matching OpenWrt's apk
+    # format, so build in an Alpine container, whose apk is the same
+    # upstream tool, instead of apt-installing an untested build.
+    docker = shutil.which("docker")
+    if not docker:
+        raise SystemExit("error: neither apk nor docker found to build the apk package")
+    out = out.resolve()
+    inner = ["apk", "mkpkg"]
+    for info in infos:
+        inner += ["--info", info]
+    inner += ["--files", "/rootfs", "--output", f"/out/{out.name}"]
     subprocess.run(
         [
-            apk,
-            "mkpkg",
-            "--info",
-            f"name:{PKG_NAME}",
-            "--info",
-            f"version:{PKG_VERSION}",
-            "--info",
-            "arch:noarch",
-            "--info",
-            "description:ZeroWrt OTA update defaults (index URL and build metadata)",
-            "--info",
-            "depends:luci-app-ota",
-            "--files",
-            str(root),
-            "--output",
-            str(out),
+            docker, "run", "--rm",
+            "-v", f"{root.resolve()}:/rootfs:ro",
+            "-v", f"{out.parent}:/out",
+            "alpine:3.22",
+            "sh", "-c",
+            'name="$1"; shift; apk mkpkg "$@" && chmod 644 "/out/$name"',
+            "sh", out.name,
+            *inner[2:],
         ],
         check=True,
     )

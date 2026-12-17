@@ -99,6 +99,19 @@ The full expected set lives in [`config/24-config-common`](config/24-config-comm
 - `luci-app-eqos`
 - `luci-app-netspeedtest`
 - `speedtest-cli`
+- `luci-app-daeuniverse`
+- `vmlinux-btf`
+- `luci-app-airconnect`
+- `zram-swap`
+- `ethtool`
+- `kmod-fs-f2fs`
+- `luci-proto-wireguard`
+- `qrencode`
+- `kmod-usb-net-rndis`
+- `kmod-usb-net-ipheth`
+- `usbmuxd`
+- `kmod-usb-net-cdc-ether`
+- `kmod-tcp-bbr` (rockchip only, x86-64 uses BBRv3)
 - `kmod-tcp-bbr3` (x86-64 only)
 - `luci-app-commands`
 - `ddns-scripts`

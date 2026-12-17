@@ -5,6 +5,7 @@
 # Argon via theme: argon, autocore per arch) are not repeated here.
 
 # Proxy & DNS
+luci-app-daeuniverse
 luci-app-homeproxy
 luci-app-nikki
 luci-app-mosdns
@@ -25,6 +26,12 @@ luci-app-wol
 luci-app-frpc
 luci-app-eqos
 luci-app-socat
+luci-app-airconnect
+luci-proto-wireguard
+kmod-usb-net-rndis
+kmod-usb-net-ipheth
+usbmuxd
+kmod-usb-net-cdc-ether
 
 # System & Files
 luci-app-ramfree
@@ -34,6 +41,12 @@ luci-app-nlbwmon
 luci-app-netspeedtest
 luci-app-commands
 speedtest-cli
+vmlinux-btf
+zram-swap
+ethtool
+kmod-fs-f2fs
+qrencode
+kmod-tcp-bbr
 
 # Translations
 luci-i18n-homeproxy-zh-cn

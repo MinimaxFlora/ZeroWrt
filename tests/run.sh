@@ -71,12 +71,33 @@ if grep -qx "kmod-hwmon-pwmfan" <<<"${pkgs24_rock}" &&
     grep -qx "kmod-tcp-bbr3" <<<"${pkgs24_x86}" &&
     grep -qx "kmod-tcp-bbr3" <<<"${pkgs25_x86}" &&
     grep -qx "kmod-igc" <<<"${pkgs25_x86}" &&
-    ! grep -qx "kmod-hwmon-pwmfan" <<<"${pkgs25_x86}"; then
+    ! grep -qx "kmod-hwmon-pwmfan" <<<"${pkgs25_x86}" &&
+    grep -qx "kmod-tcp-bbr" <<<"${pkgs24_rock}" &&
+    grep -qx "kmod-tcp-bbr" <<<"${pkgs25_rock}" &&
+    grep -qx -- "-kmod-tcp-bbr" <<<"${pkgs24_x86}" &&
+    grep -qx -- "-kmod-tcp-bbr" <<<"${pkgs25_x86}" &&
+    ! grep -qx "kmod-tcp-bbr" <<<"${pkgs24_x86}" &&
+    ! grep -qx "kmod-tcp-bbr" <<<"${pkgs25_x86}"; then
     echo "ok - packages-for splits 24/25 and x86/rockchip sets"
 else
     echo "FAIL - packages-for series/arch split"
     fail=1
 fi
 check "packages-for rejects unknown series" 1 bash scripts/packages-for.sh 23.05 x86-64
+
+common_missing=""
+for pkgs in "${pkgs24_rock}" "${pkgs24_x86}" "${pkgs25_rock}" "${pkgs25_x86}"; do
+    for pkg in luci-app-daeuniverse vmlinux-btf luci-app-airconnect zram-swap \
+        ethtool kmod-fs-f2fs luci-proto-wireguard qrencode kmod-usb-net-rndis \
+        kmod-usb-net-ipheth usbmuxd kmod-usb-net-cdc-ether; do
+        grep -qx "${pkg}" <<<"${pkgs}" || common_missing="${common_missing} ${pkg}"
+    done
+done
+if [[ -z "${common_missing}" ]]; then
+    echo "ok - common packages present in all series/arch sets"
+else
+    echo "FAIL - common packages missing:${common_missing}"
+    fail=1
+fi
 
 exit "${fail}"

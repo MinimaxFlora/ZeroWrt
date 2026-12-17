@@ -41,6 +41,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/collect-ota-index.sh site
 
+      - name: Generate directory listing pages
+        run: |
+          cp .github/pages/favicon.ico site/
+          python3 .github/pages/make_index.py site
+
       - uses: actions/configure-pages@v6
 
       - uses: actions/upload-pages-artifact@v5

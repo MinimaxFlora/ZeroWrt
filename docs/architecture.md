@@ -22,7 +22,7 @@ GitHub Actions (build.yml)
   ├─ scripts/assert-manifest.sh ──► every expected package present?
   ├─ scripts/make-ota-defaults.py ──► zerowrt-ota-defaults package (OTA index URL + build metadata)
   ├─ gh release create v<version> ──► zerowrt-<version>-*.img.gz + manifest + sha256sums + openwrt-<series>.json
-  └─ pages.yml ──► minimaxflora.github.io/ZeroWrt/openwrt-<series>.json (luci-app-ota index)
+  └─ pages.yml ──► ota.tatalvpai.vip/openwrt-<series>.json (luci-app-ota index)
 ```
 
 ## Design decisions

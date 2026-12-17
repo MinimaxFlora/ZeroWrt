@@ -28,7 +28,7 @@ import tarfile
 import time
 from pathlib import Path
 
-PAGES_BASE = "https://minimaxflora.github.io/ZeroWrt"
+PAGES_BASE = "https://ota.tatalvpai.vip"
 PKG_NAME = "zerowrt-ota-defaults"
 PKG_VERSION = "1.0.0-r1"
 

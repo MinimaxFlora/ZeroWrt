@@ -160,7 +160,7 @@ data = tarfile.open(fileobj=io.BytesIO(outer.extractfile("./data.tar.gz").read()
 names = data.getnames()
 assert "./etc/ota/build.json" in names
 defaults = data.extractfile("./etc/uci-defaults/90-luci-app-ota").read().decode()
-assert "https://minimaxflora.github.io/ZeroWrt/openwrt-24.10.json" in defaults
+assert "https://ota.tatalvpai.vip/openwrt-24.10.json" in defaults
 PYEOF
     echo "ok - ota defaults ipk contents"
 else

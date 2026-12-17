@@ -99,8 +99,8 @@ README_BLOCK = """			<div class="readme">
 				<hr />
 				<br>本站托管 luci-app-ota 的更新索引，固件已默认配置，无需手动设置：<br><br>
 				<div class="well code">
-					OpenWrt 25.12: <font color="#e90">https://minimaxflora.github.io/ZeroWrt/openwrt-25.12.json</font><br><br>
-					OpenWrt 24.10: <font color="#e90">https://minimaxflora.github.io/ZeroWrt/openwrt-24.10.json</font>
+					OpenWrt 25.12: <font color="#e90">https://ota.tatalvpai.vip/openwrt-25.12.json</font><br><br>
+					OpenWrt 24.10: <font color="#e90">https://ota.tatalvpai.vip/openwrt-24.10.json</font>
 				</div>
 				<br>在 LuCI「系统 → 在线更新」中检查更新即可。固件下载见 <a href="https://github.com/MinimaxFlora/ZeroWrt/releases">GitHub Releases</a>。<br><br><br>
 			</div>"""

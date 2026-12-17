@@ -62,16 +62,16 @@ pkgs24_rock="$(bash scripts/packages-for.sh 24.10 rockchip-armv8)"
 pkgs24_x86="$(bash scripts/packages-for.sh 24.10 x86-64)"
 pkgs25_rock="$(bash scripts/packages-for.sh 25.12 rockchip-armv8)"
 pkgs25_x86="$(bash scripts/packages-for.sh 25.12 x86-64)"
-if grep -qx "kmod-hwmon-pwmfan" <<<"${pkgs24_rock}" \
-    && grep -qx "kmod-hwmon-pwmfan" <<<"${pkgs25_rock}" \
-    && ! grep -qE "^(ddns-scripts-aliyun|kmod-tcp-bbr3|kmod-igc)$" <<<"${pkgs24_rock}" \
-    && ! grep -qx "ddns-scripts-aliyun" <<<"${pkgs24_x86}" \
-    && grep -qx "ddns-scripts-aliyun" <<<"${pkgs25_rock}" \
-    && grep -qx "ddns-scripts-aliyun" <<<"${pkgs25_x86}" \
-    && grep -qx "kmod-tcp-bbr3" <<<"${pkgs24_x86}" \
-    && grep -qx "kmod-tcp-bbr3" <<<"${pkgs25_x86}" \
-    && grep -qx "kmod-igc" <<<"${pkgs25_x86}" \
-    && ! grep -qx "kmod-hwmon-pwmfan" <<<"${pkgs25_x86}"; then
+if grep -qx "kmod-hwmon-pwmfan" <<<"${pkgs24_rock}" &&
+    grep -qx "kmod-hwmon-pwmfan" <<<"${pkgs25_rock}" &&
+    ! grep -qE "^(ddns-scripts-aliyun|kmod-tcp-bbr3|kmod-igc)$" <<<"${pkgs24_rock}" &&
+    ! grep -qx "ddns-scripts-aliyun" <<<"${pkgs24_x86}" &&
+    grep -qx "ddns-scripts-aliyun" <<<"${pkgs25_rock}" &&
+    grep -qx "ddns-scripts-aliyun" <<<"${pkgs25_x86}" &&
+    grep -qx "kmod-tcp-bbr3" <<<"${pkgs24_x86}" &&
+    grep -qx "kmod-tcp-bbr3" <<<"${pkgs25_x86}" &&
+    grep -qx "kmod-igc" <<<"${pkgs25_x86}" &&
+    ! grep -qx "kmod-hwmon-pwmfan" <<<"${pkgs25_x86}"; then
     echo "ok - packages-for splits 24/25 and x86/rockchip sets"
 else
     echo "FAIL - packages-for series/arch split"

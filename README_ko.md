@@ -106,4 +106,12 @@ fork의 `.github/workflows/build.yml`에서 `lan_ip` / `root_password`를 편집
 
 ## 📄 라이선스
 
-[MIT](LICENSE)
+이 저장소의 빌드 스크립트는 **MIT 라이선스**로 배포됩니다 — [LICENSE](LICENSE)를 참조하세요.
+
+```
+Copyright (c) 2026 MinimaxFlora
+```
+
+빌드에 포함되는 모든 것은 각자의 라이선스를 유지합니다: OpenWrt와 공식 피드는 GPL-2.0이며,
+모든 서드파티 패키지나 테마는 해당 업스트림 프로젝트를 따릅니다(감사의 글 참조).
+펌웨어 플래싱에는 항상 위험이 따릅니다. 이 스크립트에는 어떤 종류의 보증도 없습니다.

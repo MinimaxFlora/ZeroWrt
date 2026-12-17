@@ -106,4 +106,12 @@ Agent/贡献者文档位于 [`docs/`](docs/README.md)——先读 [`docs/ai-quic
 
 ## 📄 许可证
 
-[MIT](LICENSE)
+本仓库的构建脚本以 **MIT 许可证**发布——见 [LICENSE](LICENSE)。
+
+```
+Copyright (c) 2026 MinimaxFlora
+```
+
+构建引入的一切内容保留其各自的许可证：OpenWrt 及其官方源为 GPL-2.0，
+每个第三方软件包或主题遵循其上游项目（见致谢）。
+刷机始终有风险；这些脚本不提供任何形式的担保。

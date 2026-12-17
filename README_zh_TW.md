@@ -106,4 +106,12 @@ Agent/貢獻者文件位於 [`docs/`](docs/README.md)——先讀 [`docs/ai-quic
 
 ## 📄 授權
 
-[MIT](LICENSE)
+本倉庫的建置腳本以 **MIT 授權**發布——見 [LICENSE](LICENSE)。
+
+```
+Copyright (c) 2026 MinimaxFlora
+```
+
+建置引入的一切內容保留其各自的授權：OpenWrt 及其官方來源為 GPL-2.0，
+每個第三方套件或主題遵循其上游專案（見致謝）。
+刷機始終有風險；這些腳本不提供任何形式的擔保。

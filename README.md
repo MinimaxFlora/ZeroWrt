@@ -106,4 +106,12 @@ Built on [OpenWrt](https://openwrt.org), [gh-action-imagebuilder](https://github
 
 ## 📄 License
 
-[MIT](LICENSE)
+The build scripts in this repository are released under the **MIT License** — see [LICENSE](LICENSE).
+
+```
+Copyright (c) 2026 MinimaxFlora
+```
+
+Everything the build pulls in keeps its own license: OpenWrt and its official feeds are GPL-2.0,
+and every third-party package or theme follows its upstream project (see the acknowledgements).
+Flashing firmware always carries risk; these scripts come with no warranty of any kind.

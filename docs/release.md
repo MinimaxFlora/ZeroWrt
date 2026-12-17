@@ -14,7 +14,8 @@
   `…-combined-efi.img.gz`, rockchip `zerowrt-<version>-rockchip-armv8-friendlyarm_nanopi-r2s/r4s/r5s-…`
   (plus `…-r76s-…` on 25.12 only),
   both targets' `.manifest` files,
-  `sha256sums.txt`.
+  `sha256sums.txt`, and the OTA update index
+  `openwrt-<series>.json` (synced to GitHub Pages at ota.tatalvpai.vip).
 
 ## When a release happens
 

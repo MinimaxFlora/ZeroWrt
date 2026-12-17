@@ -40,6 +40,7 @@
 | 🌐 **簽名軟體源** | 第三方軟體包來自簽名源 [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) 與 [openwrt_package](https://github.com/MinimaxFlora/openwrt_package)，共享簽名公鑰已預置 |
 | 🧾 **內容可驗證** | `config/24-config-common` / `config/25-config-common` + `config/<24|25>-config-musl-<x86_64|rockchip>` 中任一軟體包不在韌體 manifest 中，建置直接失敗 |
 | 🏷️ **發布可追溯** | tag 與 release 按 OpenWrt 版本命名，附 SHA256 校驗與完整軟體包清單 |
+| 🔄 **OTA 線上更新** | 內建 luci-app-ota，更新索引位址已預設配置（ota.tatalvpai.vip），LuCI 內直接檢查升級 |
 
 ## ⬇️ 下載與刷機
 

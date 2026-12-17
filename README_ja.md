@@ -40,6 +40,7 @@
 | 🌐 **署名付きフィード** | サードパーティパッケージは署名付き [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) と [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) から取得し、共有署名鍵は組み込み済み |
 | 🧾 **内容を検証** | `config/24-config-common` / `config/25-config-common` + `config/<24|25>-config-musl-<x86_64|rockchip>` のパッケージが manifest に無ければビルドは失敗します |
 | 🏷️ **追跡可能なリリース** | タグとリリースは OpenWrt バージョン名で、SHA256 とパッケージ manifest を添付 |
+| 🔄 **OTA オンライン更新** | luci-app-ota 内蔵、更新インデックス設定済み（ota.tatalvpai.vip）。LuCI から確認・アップグレード |
 
 ## ⬇️ ダウンロードと書き込み
 

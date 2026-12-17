@@ -18,7 +18,14 @@ cat <<EOF
 
 ### 📦 内置软件包
 
-HomeProxy、Nikki、MosDNS、AdGuard Home、QuickFile、DiskMan、Socat、RamFree、ttyd、autocore 及对应中文语言包，完整清单见随附的 manifest 文件。
+| 类别 | 软件包 |
+| --- | --- |
+| 代理与 DNS | DAE Universe、HomeProxy、Nikki、MosDNS、AdGuard Home |
+| 网络与服务 | DDNS（Cloudflare/DNSPod，25.12 另含阿里云）、NATMap、Samba4、UPnP、Watchcat、WOL、FRPC、EQoS、Socat、AirConnect、OTA 在线更新、AP Modem、RTP2HTTPD、WebDAV、VLMCSd、WireGuard 协议 |
+| 系统与文件 | RamFree、QuickFile、DiskMan、NLBWMon、NetSpeedTest、Commands、ttyd、autocore、speedtest-cli、vmlinux-btf、zram-swap、ethtool、qrencode、usbmuxd |
+| 驱动 | F2FS、USB 网卡（RNDIS/iPhone tethering/CDC-Ether）、BBR（rockchip）/ BBRv3（x86-64）及 x86-64 网卡/显卡驱动（Intel、Realtek、Mellanox、VMware） |
+
+以上 LuCI 应用均带简体中文语言包，完整清单见随附的 manifest 文件。在线更新：LuCI「OTA」页面已默认配置索引地址，可直接检查并升级新固件。
 
 ### 🔐 SHA256
 

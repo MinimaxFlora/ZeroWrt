@@ -41,7 +41,7 @@ check "assert-manifest rejects dnsmasq coexistence" 1 \
 
 echo "abc123  zerowrt-25.12.6-x86-64-generic-squashfs-combined.img.gz" >"${tmp}/sums"
 notes="$(bash scripts/release-notes.sh 25.12.6 "${tmp}/sums")"
-for needle in "ZeroWrt v25.12.6" "10.0.0.1" "abc123"; do
+for needle in "ZeroWrt v25.12.6" "10.0.0.1" "abc123" "OTA 在线更新" "AP Modem" "RTP2HTTPD" "WebDAV" "VLMCSd" "DAE Universe" "AirConnect"; do
     if grep -qF "${needle}" <<<"${notes}"; then
         echo "ok - release notes contain ${needle}"
     else

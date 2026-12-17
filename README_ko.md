@@ -40,6 +40,7 @@
 | 🌐 **서명된 피드** | 서드파티 패키지는 서명된 [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld)와 [openwrt_package](https://github.com/MinimaxFlora/openwrt_package)에서 가져오며 공유 서명 키가 내장되어 있습니다 |
 | 🧾 **내용 검증** | `config/24-config-common` / `config/25-config-common` + `config/<24|25>-config-musl-<x86_64|rockchip>`의 패키지가 manifest에 없으면 빌드가 실패합니다 |
 | 🏷️ **추적 가능한 릴리스** | 태그와 릴리스는 OpenWrt 버전 이름이며 SHA256과 패키지 manifest를 첨부합니다 |
+| 🔄 **OTA 온라인 업데이트** | luci-app-ota 내장, 업데이트 인덱스 사전 설정(ota.tatalvpai.vip). LuCI에서 확인·업그레이드 |
 
 ## ⬇️ 다운로드와 플래싱
 

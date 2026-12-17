@@ -40,6 +40,7 @@
 | 🌐 **Signed package feeds** | Third-party packages come from the signed [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) and [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) feeds; the shared signing key is pre-installed |
 | 🧾 **Verified contents** | The build fails unless every package in `config/24-config-common` / `config/25-config-common` + `config/<24|25>-config-musl-<x86_64|rockchip>` is present in the firmware manifest |
 | 🏷️ **Traceable releases** | Tag and release are named after the OpenWrt version, with SHA256 sums and the full package manifest attached |
+| 🔄 **Online OTA updates** | Built-in luci-app-ota with the update index preconfigured (ota.tatalvpai.vip); check and upgrade from LuCI |
 
 ## ⬇️ Download & flash
 

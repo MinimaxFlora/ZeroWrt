@@ -59,102 +59,16 @@ Grab the latest image from [Releases](https://github.com/MinimaxFlora/ZeroWrt/re
 
 The full expected set lives in [`config/24-config-common`](config/24-config-common) / [`config/25-config-common`](config/25-config-common) + the matching `config/<24|25>-config-musl-<x86_64|rockchip>` and is asserted against the manifest on every build:
 
-- `dnsmasq-full`
-- `luci-compat`
-- `ip-full`
-- `kmod-tun`
-- `kmod-inet-diag`
-- `kmod-nft-tproxy`
-- `kmod-nft-socket`
-- `luci-app-ttyd`
-- `luci-i18n-ttyd-zh-cn`
-- `luci-i18n-base-zh-cn`
-- `luci-i18n-firewall-zh-cn`
-- `openssh-sftp-server`
-- `apk-openssl`
-- `libustream-openssl`
-- `luci-i18n-package-manager-zh-cn`
-- `luci-nginx`
-- `luci-theme-argon`
-- `luci-app-argon-config`
-- `luci-i18n-argon-config-zh-cn`
-- `autocore-x86` (x86-64 only)
-- `autocore-arm` (rockchip only)
-- `luci-app-homeproxy`
-- `luci-app-nikki`
-- `luci-app-mosdns`
-- `luci-app-socat`
-- `luci-app-ramfree`
-- `luci-app-quickfile`
-- `luci-app-diskman`
-- `luci-app-adguardhome`
-- `luci-app-nlbwmon`
-- `luci-app-ddns`
-- `luci-app-natmap`
-- `luci-app-samba4`
-- `luci-app-upnp`
-- `luci-app-watchcat`
-- `luci-app-wol`
-- `luci-app-frpc`
-- `luci-app-eqos`
-- `luci-app-netspeedtest`
-- `speedtest-cli`
-- `luci-app-daeuniverse`
-- `vmlinux-btf`
-- `luci-app-airconnect`
-- `zram-swap`
-- `ethtool`
-- `kmod-fs-f2fs`
-- `luci-proto-wireguard`
-- `qrencode`
-- `kmod-usb-net-rndis`
-- `kmod-usb-net-ipheth`
-- `usbmuxd`
-- `kmod-usb-net-cdc-ether`
-- `kmod-tcp-bbr` (rockchip only, x86-64 uses BBRv3)
-- `kmod-tcp-bbr3` (x86-64 only)
-- `luci-app-commands`
-- `ddns-scripts`
-- `ddns-scripts-services`
-- `ddns-scripts-cloudflare`
-- `ddns-scripts-dnspod`
-- `ddns-scripts-aliyun` (25.12 only)
-- `luci-i18n-homeproxy-zh-cn`
-- `luci-i18n-nikki-zh-cn`
-- `luci-i18n-mosdns-zh-cn`
-- `luci-i18n-socat-zh-cn`
-- `luci-i18n-ramfree-zh-cn`
-- `luci-i18n-quickfile-zh-cn`
-- `luci-i18n-diskman-zh-cn`
-- `luci-i18n-adguardhome-zh-cn`
-- `luci-i18n-nlbwmon-zh-cn`
-- `luci-i18n-ddns-zh-cn`
-- `luci-i18n-natmap-zh-cn`
-- `luci-i18n-samba4-zh-cn`
-- `luci-i18n-upnp-zh-cn`
-- `luci-i18n-watchcat-zh-cn`
-- `luci-i18n-wol-zh-cn`
-- `luci-i18n-frpc-zh-cn`
-- `luci-i18n-eqos-zh-cn`
-- `luci-i18n-netspeedtest-zh-cn`
-- `luci-i18n-commands-zh-cn`
-- `kmod-igc` (x86-64 only)
-- `kmod-igb` (x86-64 only)
-- `kmod-e1000e` (x86-64 only)
-- `kmod-i40e` (x86-64 only)
-- `kmod-iavf` (x86-64 only)
-- `kmod-ixgbe` (x86-64 only)
-- `kmod-ixgbevf` (x86-64 only)
-- `kmod-r8169` (x86-64 only)
-- `kmod-r8125` (x86-64 only)
-- `kmod-usb-net-rtl8152` (x86-64 only)
-- `r8152-firmware` (x86-64 only)
-- `kmod-mlx4-core` (x86-64 only)
-- `kmod-mlx5-core` (x86-64 only)
-- `kmod-vmxnet3` (x86-64 only)
-- `kmod-drm-i915` (x86-64 only)
-- `i915-firmware-dmc` (x86-64 only)
-- `kmod-hwmon-pwmfan` (rockchip only)
+| Category | Packages |
+| --- | --- |
+| **Core & web** | `dnsmasq-full` · `luci-compat` · `ip-full` · `kmod-tun` · `kmod-inet-diag` · `kmod-nft-tproxy` · `kmod-nft-socket` · `openssh-sftp-server` · `apk-openssl` · `libustream-openssl` · `luci-nginx` · `luci-theme-argon` · `luci-app-argon-config` |
+| **LuCI apps** | `luci-app-ttyd` · `luci-app-homeproxy` · `luci-app-nikki` · `luci-app-mosdns` · `luci-app-socat` · `luci-app-ramfree` · `luci-app-quickfile` · `luci-app-diskman` · `luci-app-adguardhome` · `luci-app-nlbwmon` · `luci-app-ddns` · `luci-app-natmap` · `luci-app-samba4` · `luci-app-upnp` · `luci-app-watchcat` · `luci-app-wol` · `luci-app-frpc` · `luci-app-eqos` · `luci-app-netspeedtest` · `luci-app-daeuniverse` · `luci-app-airconnect` · `luci-app-commands` |
+| **DDNS** | `ddns-scripts` · `ddns-scripts-services` · `ddns-scripts-cloudflare` · `ddns-scripts-dnspod` · `ddns-scripts-aliyun` (25.12 only) |
+| **System & tools** | `speedtest-cli` · `vmlinux-btf` · `zram-swap` · `ethtool` · `qrencode` · `usbmuxd` |
+| **Drivers & protocols** | `kmod-fs-f2fs` · `luci-proto-wireguard` · `kmod-usb-net-rndis` · `kmod-usb-net-ipheth` · `kmod-usb-net-cdc-ether` |
+| **Platform** | `autocore-x86` (x86-64 only) · `autocore-arm` (rockchip only) · `kmod-tcp-bbr` (rockchip only, x86-64 uses BBRv3) · `kmod-tcp-bbr3` (x86-64 only) · `kmod-hwmon-pwmfan` (rockchip only) |
+| **x86-64 drivers** | `kmod-igc` · `kmod-igb` · `kmod-e1000e` · `kmod-i40e` · `kmod-iavf` · `kmod-ixgbe` · `kmod-ixgbevf` · `kmod-r8169` · `kmod-r8125` · `kmod-usb-net-rtl8152` · `r8152-firmware` · `kmod-mlx4-core` · `kmod-mlx5-core` · `kmod-vmxnet3` · `kmod-drm-i915` · `i915-firmware-dmc` |
+| **Simplified Chinese i18n** | `luci-i18n-ttyd-zh-cn` · `luci-i18n-base-zh-cn` · `luci-i18n-firewall-zh-cn` · `luci-i18n-package-manager-zh-cn` · `luci-i18n-argon-config-zh-cn` · `luci-i18n-homeproxy-zh-cn` · `luci-i18n-nikki-zh-cn` · `luci-i18n-mosdns-zh-cn` · `luci-i18n-socat-zh-cn` · `luci-i18n-ramfree-zh-cn` · `luci-i18n-quickfile-zh-cn` · `luci-i18n-diskman-zh-cn` · `luci-i18n-adguardhome-zh-cn` · `luci-i18n-nlbwmon-zh-cn` · `luci-i18n-ddns-zh-cn` · `luci-i18n-natmap-zh-cn` · `luci-i18n-samba4-zh-cn` · `luci-i18n-upnp-zh-cn` · `luci-i18n-watchcat-zh-cn` · `luci-i18n-wol-zh-cn` · `luci-i18n-frpc-zh-cn` · `luci-i18n-eqos-zh-cn` · `luci-i18n-netspeedtest-zh-cn` · `luci-i18n-commands-zh-cn` |
 
 ## 🔨 Build it yourself
 

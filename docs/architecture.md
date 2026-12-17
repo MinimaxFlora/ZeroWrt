@@ -20,7 +20,9 @@ GitHub Actions (build.yml)
   │     ├─ first-boot defaults: LAN 10.0.0.1, root password hash, nginx, feeds + key
   │     └─ make image PROFILE=<generic|friendlyarm_nanopi-*>
   ├─ scripts/assert-manifest.sh ──► every expected package present?
-  └─ gh release create v<version> ──► zerowrt-<version>-*.img.gz + manifest + sha256sums
+  ├─ scripts/make-ota-defaults.py ──► zerowrt-ota-defaults package (OTA index URL + build metadata)
+  ├─ gh release create v<version> ──► zerowrt-<version>-*.img.gz + manifest + sha256sums + openwrt-<series>.json
+  └─ pages.yml ──► minimaxflora.github.io/ZeroWrt/openwrt-<series>.json (luci-app-ota index)
 ```
 
 ## Design decisions
@@ -44,3 +46,11 @@ GitHub Actions (build.yml)
 - **Pinned builder.** `gh-action-imagebuilder@v8.4` is pinned so a builder
   change cannot silently alter the firmware; bump deliberately (Dependabot
   proposes it weekly).
+
+- **OTA updates stay in this repository.** `luci-app-ota` needs a default
+  index URL and `/etc/ota/build.json` metadata inside the image; both are
+  ZeroWrt-specific, so `scripts/make-ota-defaults.py` builds a tiny local
+  package passed to ImageBuilder as a file, keeping gh-action-imagebuilder
+  generic. The publish job generates `openwrt-<series>.json` (schema 2)
+  from the same metadata, and `pages.yml` serves it from this repository's
+  own GitHub Pages site.

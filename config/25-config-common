@@ -27,6 +27,13 @@ luci-app-frpc
 luci-app-eqos
 luci-app-socat
 luci-app-airconnect
+luci-app-ota
+luci-app-ap-modem
+luci-app-rtp2httpd
+luci-app-webdav
+luci-app-vlmcsd
+rtp2httpd
+vlmcsd
 luci-proto-wireguard
 kmod-usb-net-rndis
 kmod-usb-net-ipheth
@@ -55,6 +62,11 @@ luci-i18n-nikki-zh-cn
 luci-i18n-mosdns-zh-cn
 luci-i18n-socat-zh-cn
 luci-i18n-airconnect-zh-cn
+luci-i18n-ota-zh-cn
+luci-i18n-ap-modem-zh-cn
+luci-i18n-rtp2httpd-zh-cn
+luci-i18n-webdav-zh-cn
+luci-i18n-vlmcsd-zh-cn
 luci-i18n-ramfree-zh-cn
 luci-i18n-quickfile-zh-cn
 luci-i18n-diskman-zh-cn

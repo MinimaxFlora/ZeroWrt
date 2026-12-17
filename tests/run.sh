@@ -90,7 +90,11 @@ for pkgs in "${pkgs24_rock}" "${pkgs24_x86}" "${pkgs25_rock}" "${pkgs25_x86}"; d
     for pkg in luci-app-daeuniverse vmlinux-btf luci-app-airconnect zram-swap \
         ethtool kmod-fs-f2fs luci-proto-wireguard qrencode kmod-usb-net-rndis \
         kmod-usb-net-ipheth usbmuxd kmod-usb-net-cdc-ether \
-        luci-i18n-daeuniverse-zh-cn luci-i18n-airconnect-zh-cn; do
+        luci-i18n-daeuniverse-zh-cn luci-i18n-airconnect-zh-cn \
+        luci-app-ota luci-app-ap-modem luci-app-rtp2httpd luci-app-webdav \
+        luci-app-vlmcsd rtp2httpd vlmcsd luci-i18n-ota-zh-cn \
+        luci-i18n-ap-modem-zh-cn luci-i18n-rtp2httpd-zh-cn \
+        luci-i18n-webdav-zh-cn luci-i18n-vlmcsd-zh-cn; do
         grep -qx "${pkg}" <<<"${pkgs}" || common_missing="${common_missing} ${pkg}"
     done
 done
@@ -98,6 +102,63 @@ if [[ -z "${common_missing}" ]]; then
     echo "ok - common packages present in all series/arch sets"
 else
     echo "FAIL - common packages missing:${common_missing}"
+    fail=1
+fi
+
+# OTA index generator: schema 2, x86 bios/efi keys, build_date from metadata.
+mkdir -p "${tmp}/dist"
+for label in x86-64 rockchip-r2s rockchip-r4s rockchip-r5s rockchip-r76s; do
+    printf '{"build_date": 1700000000, "target": "x86/64"}\n' >"${tmp}/dist/ota-meta-${label}.json"
+done
+for f in x86-64-generic-squashfs-combined.img.gz x86-64-generic-squashfs-combined-efi.img.gz \
+    rockchip-armv8-friendlyarm_nanopi-r2s-squashfs-sysupgrade.img.gz \
+    rockchip-armv8-friendlyarm_nanopi-r4s-squashfs-sysupgrade.img.gz \
+    rockchip-armv8-friendlyarm_nanopi-r5s-squashfs-sysupgrade.img.gz \
+    rockchip-armv8-friendlyarm_nanopi-r76s-squashfs-sysupgrade.img.gz; do
+    echo "image ${f}" >"${tmp}/dist/zerowrt-25.12.6-${f}"
+done
+check "gen-ota-index writes schema 2 index" 0 \
+    python3 scripts/gen-ota-index.py 25.12 25.12.6 "${tmp}/dist" \
+    "https://github.com/MinimaxFlora/ZeroWrt/releases/download/v25.12.6"
+if python3 - "${tmp}/dist/openwrt-25.12.json" <<'PYEOF'; then
+import json, sys
+index = json.load(open(sys.argv[1], encoding="utf-8"))
+assert index["schema"] == 2
+devices = index["devices"]
+for key in ("x86_64+bios", "x86_64+efi", "x86_64", "friendlyarm_nanopi-r2s",
+            "friendlyarm_nanopi-r76s"):
+    entry = devices[key]
+    assert entry["build_date"] == 1700000000, key
+    assert len(entry["sha256"]) == 64 and entry["size"] > 0, key
+    assert entry["url"].startswith("https://github.com/"), key
+PYEOF
+    echo "ok - ota index device keys and metadata"
+else
+    echo "FAIL - ota index device keys and metadata"
+    fail=1
+fi
+check "gen-ota-index rejects unknown series" 1 \
+    python3 scripts/gen-ota-index.py 23.05 23.05.0 "${tmp}/dist" "https://example.invalid"
+
+# OTA defaults package: ipk carries build.json and the api_url default.
+check "make-ota-defaults writes ipk" 0 \
+    python3 scripts/make-ota-defaults.py 24.10 24.10.8 generic x86-64 "${tmp}/ota"
+if python3 - "${tmp}/ota" <<'PYEOF'; then
+import io, json, sys, tarfile
+from pathlib import Path
+out = Path(sys.argv[1])
+meta = json.load(open(out / "ota-meta-x86-64.json", encoding="utf-8"))
+assert meta["device"] == "generic" and meta["build_date"] > 0
+outer = tarfile.open(out / "zerowrt-ota-defaults.ipk")
+data = tarfile.open(fileobj=io.BytesIO(outer.extractfile("./data.tar.gz").read()))
+names = data.getnames()
+assert "./etc/ota/build.json" in names
+defaults = data.extractfile("./etc/uci-defaults/90-luci-app-ota").read().decode()
+assert "https://minimaxflora.github.io/ZeroWrt/openwrt-24.10.json" in defaults
+PYEOF
+    echo "ok - ota defaults ipk contents"
+else
+    echo "FAIL - ota defaults ipk contents"
     fail=1
 fi
 

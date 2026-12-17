@@ -112,6 +112,23 @@ jobs:
           bash scripts/packages-for.sh "${{ matrix.series }}" "${{ matrix.arch }}" >packages.txt
           echo "packages=$(tr '\n' ' ' <packages.txt)" >>"$GITHUB_OUTPUT"
 
+      # OTA defaults are ZeroWrt-specific (Pages index URL + build
+      # metadata), so they ship as a local package built here and passed
+      # to ImageBuilder as a file, keeping gh-action-imagebuilder generic.
+      - name: Build OTA defaults package
+        if: steps.check.outputs.skip != 'true'
+        id: ota
+        run: |
+          set -euo pipefail
+          if [[ "${{ matrix.series }}" == 25* ]] && ! command -v apk >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq apk-tools
+          fi
+          package_path="$(python3 scripts/make-ota-defaults.py \
+            "${{ matrix.series }}" "${{ steps.detect.outputs.version }}" \
+            "${{ matrix.profile }}" "${{ matrix.label }}" ota-defaults)"
+          echo "package_path=${package_path}" >>"$GITHUB_OUTPUT"
+
       - name: Build firmware
         if: steps.check.outputs.skip != 'true'
         id: build
@@ -125,7 +142,7 @@ jobs:
           web_server: nginx
           theme: argon
           root_password: password
-          packages: ${{ steps.pkgs.outputs.packages }}
+          packages: ${{ steps.pkgs.outputs.packages }} ${{ steps.ota.outputs.package_path }}
 
       - name: Assert manifest
         if: steps.check.outputs.skip != 'true'
@@ -144,6 +161,7 @@ jobs:
           done <<<"${{ steps.build.outputs.firmware_files }}"
           cp "${{ steps.build.outputs.manifest_path }}" \
             "dist/zerowrt-${version}-${{ matrix.label }}.manifest"
+          cp "ota-defaults/ota-meta-${{ matrix.label }}.json" dist/
           ls -lh dist
 
       - name: Upload assets
@@ -190,6 +208,9 @@ jobs:
             echo "No assets for ${version} (release already exists), skipping."
             exit 0
           fi
+          python3 scripts/gen-ota-index.py "${{ matrix.series }}" "$version" dist \
+            "https://github.com/${{ github.repository }}/releases/download/v${version}"
+          rm -f dist/ota-meta-*.json
           (cd dist && sha256sum zerowrt-* >sha256sums.txt)
           bash scripts/release-notes.sh "$version" dist/sha256sums.txt >release-notes.md
           # A manual rebuild replaces the release in place; deleting first

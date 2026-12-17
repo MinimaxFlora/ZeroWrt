@@ -49,10 +49,12 @@ qrencode
 kmod-tcp-bbr
 
 # Translations
+luci-i18n-daeuniverse-zh-cn
 luci-i18n-homeproxy-zh-cn
 luci-i18n-nikki-zh-cn
 luci-i18n-mosdns-zh-cn
 luci-i18n-socat-zh-cn
+luci-i18n-airconnect-zh-cn
 luci-i18n-ramfree-zh-cn
 luci-i18n-quickfile-zh-cn
 luci-i18n-diskman-zh-cn

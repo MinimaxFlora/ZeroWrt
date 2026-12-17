@@ -89,7 +89,8 @@ common_missing=""
 for pkgs in "${pkgs24_rock}" "${pkgs24_x86}" "${pkgs25_rock}" "${pkgs25_x86}"; do
     for pkg in luci-app-daeuniverse vmlinux-btf luci-app-airconnect zram-swap \
         ethtool kmod-fs-f2fs luci-proto-wireguard qrencode kmod-usb-net-rndis \
-        kmod-usb-net-ipheth usbmuxd kmod-usb-net-cdc-ether; do
+        kmod-usb-net-ipheth usbmuxd kmod-usb-net-cdc-ether \
+        luci-i18n-daeuniverse-zh-cn luci-i18n-airconnect-zh-cn; do
         grep -qx "${pkg}" <<<"${pkgs}" || common_missing="${common_missing} ${pkg}"
     done
 done

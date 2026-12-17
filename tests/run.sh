@@ -226,7 +226,7 @@ if ! command -v apk >/dev/null; then
     check "make-ota-defaults writes apk via Alpine container" 0 \
         env PATH="${tmp}/bin:${PATH}" DOCKER_LOG="${tmp}/docker.log" \
         python3 scripts/make-ota-defaults.py 25.12 25.12.6 generic x86-64 "${tmp}/ota-apk"
-    if grep -q "alpine:3.22" "${tmp}/docker.log" &&
+    if grep -q "alpine:3.23" "${tmp}/docker.log" &&
         grep -q "mkpkg" "${tmp}/docker.log" &&
         [[ -f "${tmp}/ota-apk/zerowrt-ota-defaults.apk" ]]; then
         echo "ok - ota defaults apk container invocation"

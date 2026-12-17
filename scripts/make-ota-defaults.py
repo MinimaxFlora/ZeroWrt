@@ -134,7 +134,7 @@ def make_apk(files, out: Path, work: Path) -> None:
             docker, "run", "--rm",
             "-v", f"{root.resolve()}:/rootfs:ro",
             "-v", f"{out.parent}:/out",
-            "alpine:3.22",
+            "alpine:3.23",
             "sh", "-c",
             'name="$1"; shift; apk mkpkg "$@" && chmod 644 "/out/$name"',
             "sh", out.name,

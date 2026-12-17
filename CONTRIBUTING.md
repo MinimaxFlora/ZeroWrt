@@ -1,10 +1,10 @@
 # Contributing
 
-Thanks for your interest in improving **Firmware-Build** (ZeroWrt firmware).
+Thanks for your interest in improving **ZeroWrt** (ZeroWrt firmware).
 
 ## Before you start
 
-- Search existing [issues](https://github.com/MinimaxFlora/Firmware-Build/issues)
+- Search existing [issues](https://github.com/MinimaxFlora/ZeroWrt/issues)
   first — your bug or idea may already be tracked.
 - For bugs, include the firmware version (release tag), where it fails and the
   error summary. **Never paste secrets** (tokens, private keys) into issues.

@@ -9,11 +9,11 @@
   Fully automated <b>ZeroWrt</b> firmware built by GitHub Actions from the official ImageBuilder.
 </p>
 
-[![Build](https://github.com/MinimaxFlora/Firmware-Build/actions/workflows/build.yml/badge.svg)](https://github.com/MinimaxFlora/Firmware-Build/actions/workflows/build.yml)
-[![QC](https://github.com/MinimaxFlora/Firmware-Build/actions/workflows/qc.yml/badge.svg)](https://github.com/MinimaxFlora/Firmware-Build/actions/workflows/qc.yml)
-[![Release](https://img.shields.io/github/v/release/MinimaxFlora/Firmware-Build?label=release&color=blue)](https://github.com/MinimaxFlora/Firmware-Build/releases)
-[![Downloads](https://img.shields.io/github/downloads/MinimaxFlora/Firmware-Build/total?label=downloads&color=success)](https://github.com/MinimaxFlora/Firmware-Build/releases)
-[![Stars](https://img.shields.io/github/stars/MinimaxFlora/Firmware-Build?style=flat&color=yellow)](https://github.com/MinimaxFlora/Firmware-Build/stargazers)
+[![Build](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build.yml/badge.svg)](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build.yml)
+[![QC](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/qc.yml/badge.svg)](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/qc.yml)
+[![Release](https://img.shields.io/github/v/release/MinimaxFlora/ZeroWrt?label=release&color=blue)](https://github.com/MinimaxFlora/ZeroWrt/releases)
+[![Downloads](https://img.shields.io/github/downloads/MinimaxFlora/ZeroWrt/total?label=downloads&color=success)](https://github.com/MinimaxFlora/ZeroWrt/releases)
+[![Stars](https://img.shields.io/github/stars/MinimaxFlora/ZeroWrt?style=flat&color=yellow)](https://github.com/MinimaxFlora/ZeroWrt/stargazers)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 [![OpenWrt](https://img.shields.io/badge/OpenWrt-24.10%20%2B%2025.12-00A98F?logo=openwrt&logoColor=white)](#)
@@ -23,13 +23,13 @@
 
 [简体中文](README_zh.md) · [繁體中文](README_zh_TW.md) · English · [日本語](README_ja.md) · [한국어](README_ko.md)
 
-[**Download**](https://github.com/MinimaxFlora/Firmware-Build/releases) · [**Build**](https://github.com/MinimaxFlora/Firmware-Build/actions/workflows/build.yml) · [**Package feed**](https://package.tatalvpai.vip/) · [**helloworld feed**](https://opkg.tatalvpai.vip/) · [**Docs**](docs/README.md)
+[**Download**](https://github.com/MinimaxFlora/ZeroWrt/releases) · [**Build**](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build.yml) · [**Package feed**](https://package.tatalvpai.vip/) · [**helloworld feed**](https://opkg.tatalvpai.vip/) · [**Docs**](docs/README.md)
 
 </div>
 
 ---
 
-**Firmware-Build** builds the **ZeroWrt** firmware: ready-to-flash OpenWrt images for x86-64 and rockchip (NanoPi R2S/R4S/R5S, plus R76S on 25.12), produced entirely by GitHub Actions from the official ImageBuilder. Every release tag mirrors the OpenWrt version it was built from — `v25.12.6` is OpenWrt 25.12.6.
+**ZeroWrt** is ready-to-flash OpenWrt firmware for x86-64 and rockchip (NanoPi R2S/R4S/R5S, plus R76S on 25.12), produced entirely by GitHub Actions from the official ImageBuilder. Every release tag mirrors the OpenWrt version it was built from — `v25.12.6` is OpenWrt 25.12.6.
 
 ## ✨ Highlights
 
@@ -43,7 +43,7 @@
 
 ## ⬇️ Download & flash
 
-Grab the latest image from [Releases](https://github.com/MinimaxFlora/Firmware-Build/releases), verify it against `sha256sums.txt`, then flash the image for your device — x86-64: `*-squashfs-combined.img.gz` (BIOS) or `*-squashfs-combined-efi.img.gz` (UEFI); NanoPi: the `rockchip-armv8-friendlyarm_nanopi-*` image matching your board (R76S is 25.12 only).
+Grab the latest image from [Releases](https://github.com/MinimaxFlora/ZeroWrt/releases), verify it against `sha256sums.txt`, then flash the image for your device — x86-64: `*-squashfs-combined.img.gz` (BIOS) or `*-squashfs-combined-efi.img.gz` (UEFI); NanoPi: the `rockchip-armv8-friendlyarm_nanopi-*` image matching your board (R76S is 25.12 only).
 
 ## ⚙️ Defaults
 

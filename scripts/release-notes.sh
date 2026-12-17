@@ -28,5 +28,5 @@ $(cat "${sums}")
 
 ### 📌 历史版本
 
-- 历史固件见 [Releases](https://github.com/MinimaxFlora/Firmware-Build/releases) 列表，tag 与 OpenWrt 版本一一对应（v${version} 即 OpenWrt ${version}）。
+- 历史固件见 [Releases](https://github.com/MinimaxFlora/ZeroWrt/releases) 列表，tag 与 OpenWrt 版本一一对应（v${version} 即 OpenWrt ${version}）。
 EOF

@@ -1,6 +1,6 @@
 # Documentation
 
-English documentation for **Firmware-Build** (ZeroWrt firmware), written so an
+English documentation for **ZeroWrt** (ZeroWrt firmware), written so an
 AI tool or a new contributor can become productive without prior context.
 Structured like [ZeroWrt's docs](https://github.com/MinimaxFlora/ZeroWrt/tree/openwrt-25.12/docs)
 and [gh-action-imagebuilder's docs](https://github.com/MinimaxFlora/gh-action-imagebuilder/tree/master/docs).

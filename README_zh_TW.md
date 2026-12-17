@@ -9,11 +9,11 @@
   由 GitHub Actions 基於官方 ImageBuilder 全自動建置的 <b>ZeroWrt</b> 韌體。
 </p>
 
-[![Build](https://github.com/MinimaxFlora/Firmware-Build/actions/workflows/build.yml/badge.svg)](https://github.com/MinimaxFlora/Firmware-Build/actions/workflows/build.yml)
-[![QC](https://github.com/MinimaxFlora/Firmware-Build/actions/workflows/qc.yml/badge.svg)](https://github.com/MinimaxFlora/Firmware-Build/actions/workflows/qc.yml)
-[![Release](https://img.shields.io/github/v/release/MinimaxFlora/Firmware-Build?label=release&color=blue)](https://github.com/MinimaxFlora/Firmware-Build/releases)
-[![Downloads](https://img.shields.io/github/downloads/MinimaxFlora/Firmware-Build/total?label=downloads&color=success)](https://github.com/MinimaxFlora/Firmware-Build/releases)
-[![Stars](https://img.shields.io/github/stars/MinimaxFlora/Firmware-Build?style=flat&color=yellow)](https://github.com/MinimaxFlora/Firmware-Build/stargazers)
+[![Build](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build.yml/badge.svg)](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build.yml)
+[![QC](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/qc.yml/badge.svg)](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/qc.yml)
+[![Release](https://img.shields.io/github/v/release/MinimaxFlora/ZeroWrt?label=release&color=blue)](https://github.com/MinimaxFlora/ZeroWrt/releases)
+[![Downloads](https://img.shields.io/github/downloads/MinimaxFlora/ZeroWrt/total?label=downloads&color=success)](https://github.com/MinimaxFlora/ZeroWrt/releases)
+[![Stars](https://img.shields.io/github/stars/MinimaxFlora/ZeroWrt?style=flat&color=yellow)](https://github.com/MinimaxFlora/ZeroWrt/stargazers)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 [![OpenWrt](https://img.shields.io/badge/OpenWrt-24.10%20%2B%2025.12-00A98F?logo=openwrt&logoColor=white)](#)
@@ -23,13 +23,13 @@
 
 [简体中文](README_zh.md) · 繁體中文 · [English](README.md) · [日本語](README_ja.md) · [한국어](README_ko.md)
 
-[**下載**](https://github.com/MinimaxFlora/Firmware-Build/releases) · [**建置**](https://github.com/MinimaxFlora/Firmware-Build/actions/workflows/build.yml) · [**package 源**](https://package.tatalvpai.vip/) · [**helloworld 源**](https://opkg.tatalvpai.vip/) · [**文件**](docs/README.md)
+[**下載**](https://github.com/MinimaxFlora/ZeroWrt/releases) · [**建置**](https://github.com/MinimaxFlora/ZeroWrt/actions/workflows/build.yml) · [**package 源**](https://package.tatalvpai.vip/) · [**helloworld 源**](https://opkg.tatalvpai.vip/) · [**文件**](docs/README.md)
 
 </div>
 
 ---
 
-**Firmware-Build** 負責建置 **ZeroWrt** 韌體：面向 x86-64 與 rockchip（NanoPi R2S/R4S/R5S，R76S 僅 25.12）的開箱即刷 OpenWrt 映像檔，全部由 GitHub Actions 基於官方 ImageBuilder 建置。每個發布 tag 與所基於的 OpenWrt 版本一一對應——`v25.12.6` 即 OpenWrt 25.12.6。
+**ZeroWrt** 負責建置 **ZeroWrt** 韌體：面向 x86-64 與 rockchip（NanoPi R2S/R4S/R5S，R76S 僅 25.12）的開箱即刷 OpenWrt 映像檔，全部由 GitHub Actions 基於官方 ImageBuilder 建置。每個發布 tag 與所基於的 OpenWrt 版本一一對應——`v25.12.6` 即 OpenWrt 25.12.6。
 
 ## ✨ 特性
 
@@ -43,7 +43,7 @@
 
 ## ⬇️ 下載與刷機
 
-從 [Releases](https://github.com/MinimaxFlora/Firmware-Build/releases) 下載最新映像檔，先用 `sha256sums.txt` 校驗，再刷入與裝置對應的映像檔——x86-64：`*-squashfs-combined.img.gz`（BIOS）或 `*-squashfs-combined-efi.img.gz`（UEFI）；NanoPi：與板子對應的 `rockchip-armv8-friendlyarm_nanopi-*` 映像檔（R76S 僅 25.12）。
+從 [Releases](https://github.com/MinimaxFlora/ZeroWrt/releases) 下載最新映像檔，先用 `sha256sums.txt` 校驗，再刷入與裝置對應的映像檔——x86-64：`*-squashfs-combined.img.gz`（BIOS）或 `*-squashfs-combined-efi.img.gz`（UEFI）；NanoPi：與板子對應的 `rockchip-armv8-friendlyarm_nanopi-*` 映像檔（R76S 僅 25.12）。
 
 ## ⚙️ 預設設定
 

@@ -5,7 +5,7 @@
 
 ## 1. What this is
 
-**Firmware-Build** builds the **ZeroWrt** firmware: ready-to-flash OpenWrt
+**ZeroWrt** is ready-to-flash OpenWrt firmware: ready-to-flash OpenWrt
 images for **x86-64 (generic)** and **rockchip-armv8 (NanoPi R2S/R4S/R5S,
 plus R76S on 25.12 only)**, produced by GitHub Actions from the
 official ImageBuilder via

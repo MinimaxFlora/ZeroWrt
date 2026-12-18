@@ -13,7 +13,7 @@ GitHub Actions (build.yml)
   ├─ scripts/detect-version.sh ──► downloads.openwrt.org (.versions.json → listing fallback)
   ├─ gh release view v<version> ──► exists? stop (idempotent daily schedule)
   ├─ config/25-config-musl-x86_64 ──► scripts/packages-for.sh (per series/arch set)
-  ├─ MinimaxFlora/gh-action-imagebuilder@v8.4
+  ├─ MinimaxFlora/gh-action-imagebuilder@v8.5
   │     ├─ official ImageBuilder tarball (sha256-verified, cached)
   │     ├─ sparse-clone openwrt_helloworld + openwrt_package opkg branches
   │     │    (directory matching the series/arch being built)
@@ -43,7 +43,7 @@ GitHub Actions (build.yml)
 - **Asset renaming.** Upstream names (`openwrt-25.12.6-x86-64-…`) become
   `zerowrt-25.12.6-x86-64-…` so downloads are unambiguous; the manifest and
   `sha256sums.txt` travel with the images.
-- **Pinned builder.** `gh-action-imagebuilder@v8.4` is pinned so a builder
+- **Pinned builder.** `gh-action-imagebuilder@v8.5` is pinned so a builder
   change cannot silently alter the firmware; bump deliberately (Dependabot
   proposes it weekly).
 

@@ -7,6 +7,7 @@ on:
     types: [completed]
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -17,9 +18,47 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A build run that skipped every version (releases already exist) uploads
+  # no dist-* artifacts and publishes nothing, so redeploying the same OTA
+  # index is pointless; only deploy when the triggering run built something.
+  # Manual dispatch always deploys.
+  check:
+    name: Check build artifacts
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      deploy: ${{ steps.check.outputs.deploy }}
+    steps:
+      - name: Check for dist artifacts
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" != "workflow_run" ]]; then
+            echo "deploy=true" >>"$GITHUB_OUTPUT"
+            echo "Manual dispatch, deploying."
+            exit 0
+          fi
+          if [[ "${{ github.event.workflow_run.conclusion }}" != "success" ]]; then
+            echo "deploy=false" >>"$GITHUB_OUTPUT"
+            echo "Build did not succeed, skipping Pages deployment."
+            exit 0
+          fi
+          count="$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}/artifacts?per_page=100" --jq '[.artifacts[] | select(.name | startswith("dist-"))] | length')"
+          if [[ "$count" -gt 0 ]]; then
+            echo "deploy=true" >>"$GITHUB_OUTPUT"
+            echo "Found $count dist artifact(s), deploying."
+          else
+            echo "deploy=false" >>"$GITHUB_OUTPUT"
+            echo "No dist artifacts (build skipped), skipping Pages deployment."
+          fi
+
   deploy:
     name: Deploy OTA index to Pages
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    needs: check
+    if: needs.check.outputs.deploy == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     environment:

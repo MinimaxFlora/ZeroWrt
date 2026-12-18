@@ -32,6 +32,9 @@ luci-app-vlmcsd
 rtp2httpd
 vlmcsd
 luci-proto-wireguard
+ppp
+ppp-mod-pppoe
+luci-proto-ppp
 kmod-usb-net-rndis
 kmod-usb-net-ipheth
 usbmuxd

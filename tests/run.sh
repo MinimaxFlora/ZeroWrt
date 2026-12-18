@@ -94,7 +94,7 @@ check "packages-for rejects unknown series" 1 bash scripts/packages-for.sh 23.05
 common_missing=""
 for pkgs in "${pkgs24_rock}" "${pkgs24_x86}" "${pkgs25_rock}" "${pkgs25_x86}"; do
     for pkg in luci-app-daeuniverse vmlinux-btf luci-app-airconnect zram-swap \
-        ethtool kmod-fs-f2fs luci-proto-wireguard qrencode kmod-usb-net-rndis \
+        ethtool kmod-fs-f2fs luci-proto-wireguard ppp ppp-mod-pppoe luci-proto-ppp qrencode kmod-usb-net-rndis \
         kmod-usb-net-ipheth usbmuxd kmod-usb-net-cdc-ether \
         luci-i18n-daeuniverse-zh-cn luci-i18n-airconnect-zh-cn \
         luci-app-ota luci-app-ap-modem luci-app-rtp2httpd luci-app-webdav \

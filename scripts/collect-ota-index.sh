@@ -2,10 +2,8 @@
 set -euo pipefail
 
 # Usage: collect-ota-index.sh <site-dir>
-# Copies the newest existing release index of each series into the site
-# dir. Falling back to older releases matters when upstream ships a new
-# point release before ZeroWrt has rebuilt: serving the previous index
-# keeps OTA working, while an empty index would hide every update.
+# Fall back to older releases so a new upstream point release cannot
+# hide every update before ZeroWrt has rebuilt.
 site="${1:?site dir required}"
 mkdir -p "${site}"
 for series in 24.10 25.12; do
@@ -20,9 +18,7 @@ for series in 24.10 25.12; do
         fi
     done < <(gh release list --limit 100 --json tagName --jq '.[].tagName' | sort -Vr)
     if [[ -z "${found}" ]]; then
-        # Before the first OTA-enabled release exists there is no index
-        # asset yet; serve an empty schema 2 index so the firmware
-        # default URL already resolves.
+        # Empty index until the first OTA-enabled release exists.
         printf '{"schema": 2, "dist": "ZeroWrt", "series": "%s", "devices": {}}\n' \
             "${series}" >"${site}/openwrt-${series}.json"
         echo "openwrt-${series}.json: no release index yet, empty placeholder"

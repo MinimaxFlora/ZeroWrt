@@ -2,8 +2,7 @@
 set -euo pipefail
 
 # Usage: detect-version.sh [series]   (default: 25.12)
-# Prints the latest stable point release of the given series. Series are
-# adopted deliberately in the workflow matrix, never by surprise here.
+# Series are adopted deliberately in the workflow matrix, never here.
 SERIES="${1:-25.12}"
 DL="https://downloads.openwrt.org"
 

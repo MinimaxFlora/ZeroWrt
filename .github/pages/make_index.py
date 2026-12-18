@@ -147,8 +147,7 @@ def page(dir_path, url_path, site_root):
     if dir_path == site_root:
         title = "ZeroWrt OTA"
 
-    # breadcrumbs: /openwrt-24.10/x86_64/
-    # Relative links only: the site is served under the /ZeroWrt/ subpath.
+    # Relative links only: the site may be served under a subpath.
     depth = len([p for p in url_path.split("/") if p])
     crumbs = [("ZeroWrt OTA", "../" * depth or "./")]
     acc = ""

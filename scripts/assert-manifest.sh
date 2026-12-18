@@ -2,8 +2,6 @@
 set -euo pipefail
 
 # Usage: assert-manifest.sh <manifest> [package-list]
-# Fails when any package from the list is missing from the manifest, so a
-# silently dropped package can never ship in a release.
 manifest="${1:?manifest path required}"
 list="${2:-config/25-config-musl-x86_64}"
 [[ -f "${manifest}" ]] || {
@@ -32,9 +30,7 @@ while IFS= read -r pkg; do
     fi
 done <"${list}"
 
-# The local OTA defaults package is passed to ImageBuilder as a file,
-# so it is not in packages.txt; assert it separately or a silently
-# dropped local package would ship firmware without OTA defaults.
+# Not in packages.txt (passed as a file), so assert it separately.
 if ! grep -q '^zerowrt-ota-defaults ' "${manifest}"; then
     echo "::error::manifest is missing package: zerowrt-ota-defaults"
     missing=1

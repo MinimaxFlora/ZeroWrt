@@ -2,7 +2,6 @@
 set -euo pipefail
 
 # Usage: release-notes.sh <openwrt-version> <sha256-file>
-# Emits the release body in the house template (see docs/release.md).
 version="${1:?version required}"
 sums="${2:?sha256 file required}"
 

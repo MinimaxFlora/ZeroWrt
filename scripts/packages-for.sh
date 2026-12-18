@@ -2,8 +2,6 @@
 set -euo pipefail
 
 # Usage: packages-for.sh <series> <arch>
-# Series-specific lists keep packages that exist in only one series
-# (for example ddns-scripts-aliyun on 25.12) out of the other series.
 series="${1:?series required}"
 arch="${2:?arch required}"
 cd "$(dirname "$0")/.."
@@ -26,8 +24,8 @@ rockchip-armv8) list="config/${prefix}-config-musl-rockchip" ;;
     ;;
 esac
 
-# An arch exclusion (e.g. x86_64 -kmod-tcp-bbr for BBRv3) overrides the
-# common inclusion, so ImageBuilder never sees both forms of one package.
+# An arch exclusion overrides the common inclusion, so ImageBuilder
+# never sees both forms of one package.
 grep -hEv '^(#|$)' "config/${prefix}-config-common" "${list}" | awk '
     { lines[++n] = $0; if ($0 ~ /^-/) excluded[substr($0, 2)] = 1 }
     END { for (i = 1; i <= n; i++) if (lines[i] ~ /^-/ || !(lines[i] in excluded)) print lines[i] }

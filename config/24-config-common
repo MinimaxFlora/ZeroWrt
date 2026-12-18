@@ -1,8 +1,5 @@
 # OpenWrt 24.10 shared ZeroWrt packages, one per line; '-' excludes a default package.
-# Packages the gh-action-imagebuilder action adds by default (dnsmasq-full,
-# luci-compat, ip-full, kmod-tun/inet-diag/nft-*, ttyd, base/firewall zh-cn,
-# openssh-sftp-server, apk/openssl on 25.x, luci-nginx via web_server: nginx,
-# Argon via theme: argon, autocore per arch) are not repeated here.
+# Packages gh-action-imagebuilder adds by default are not repeated here.
 
 # Proxy & DNS
 luci-app-daeuniverse

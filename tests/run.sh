@@ -111,7 +111,6 @@ else
     fail=1
 fi
 
-# OTA index generator: schema 2, x86 bios/efi keys, build_date from metadata.
 mkdir -p "${tmp}/dist"
 for label in x86-64 rockchip-r2s rockchip-r4s rockchip-r5s rockchip-r76s; do
     printf '{"build_date": 1700000000, "target": "x86/64"}\n' >"${tmp}/dist/ota-meta-${label}.json"
@@ -146,7 +145,6 @@ fi
 check "gen-ota-index rejects unknown series" 1 \
     python3 scripts/gen-ota-index.py 23.05 23.05.0 "${tmp}/dist" "https://example.invalid"
 
-# OTA defaults package: ipk carries build.json and the api_url default.
 check "make-ota-defaults writes ipk" 0 \
     python3 scripts/make-ota-defaults.py 24.10 24.10.8 generic x86-64 "${tmp}/ota"
 if python3 - "${tmp}/ota" <<'PYEOF'; then
@@ -168,9 +166,6 @@ else
     fail=1
 fi
 
-# Pages index collection falls back to the newest release that actually
-# has an index asset, instead of serving an empty index when the latest
-# point release has not been rebuilt yet.
 mkdir -p "${tmp}/bin" "${tmp}/site"
 cat >"${tmp}/bin/gh" <<'GHEOF'
 #!/usr/bin/env bash
@@ -209,7 +204,6 @@ else
     fail=1
 fi
 
-# apk defaults package is built in an Alpine container when no local apk.
 cat >"${tmp}/bin/docker" <<'DKEOF'
 #!/usr/bin/env bash
 echo "$@" >"${DOCKER_LOG}"

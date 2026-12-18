@@ -42,8 +42,7 @@ def build_files(series: str, version: str, profile: str, build_date: int):
         "build_date": build_date,
         "series": series,
     }
-    # Only fill api_url when the user has not configured one, so an
-    # upgrade never clobbers a custom index or mirror setting.
+    # Never clobber a user-configured api_url on upgrade.
     defaults = (
         "#!/bin/sh\n"
         '[ -n "$(uci -q get ota.config.api_url)" ] || '
@@ -118,9 +117,7 @@ def make_apk(files, out: Path, work: Path) -> None:
         cmd += ["--files", str(root), "--output", str(out)]
         subprocess.run(cmd, check=True)
         return
-    # Ubuntu runners have no apk-tools package matching OpenWrt's apk
-    # format, so build in an Alpine container, whose apk is the same
-    # upstream tool, instead of apt-installing an untested build.
+    # Ubuntu has no matching apk-tools, so build in an Alpine container.
     docker = shutil.which("docker")
     if not docker:
         raise SystemExit("error: neither apk nor docker found to build the apk package")

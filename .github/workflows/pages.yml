@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-26.04
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -53,6 +53,21 @@ jobs:
         with:
           path: site
 
+      # deploy-pages polls the deployment status and transient API errors
+      # count against error_count, so poll less often and tolerate more
+      # errors before giving up; retry once if the deployment still fails.
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@v5
+        with:
+          reporting_interval: 10000
+          error_count: 20
+
+      - name: Retry deployment to GitHub Pages
+        if: steps.deployment.outcome == 'failure'
+        id: deployment_retry
+        uses: actions/deploy-pages@v5
+        with:
+          reporting_interval: 10000
+          error_count: 20

@@ -2,8 +2,6 @@ name: Deploy OTA index to Pages
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "30 3 * * *" # daily 11:30 Asia/Shanghai
   workflow_run:
     workflows: ["Build ZeroWrt firmware"]
     types: [completed]

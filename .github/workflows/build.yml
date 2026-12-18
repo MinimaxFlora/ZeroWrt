@@ -1,14 +1,8 @@
 name: Build ZeroWrt firmware
 
-# Detects the latest OpenWrt 24.10.x and 25.12.x releases, builds x86-64
-# and rockchip (NanoPi R2S/R4S/R5S, plus R76S on 25.12) firmware with
-# gh-action-imagebuilder, and publishes one tag + release per version:
-# v<24.10.x> and v<25.12.x>.
-# Manual dispatch always rebuilds and re-releases: publish deletes any
-# existing release and tag for the version, then recreates them, so there
-# is no force option to tick. Schedule and push runs skip a version whose
-# release already exists, so the daily schedule only builds when upstream
-# ships a new point release instead of churning the same release daily.
+# Manual dispatch always rebuilds and re-releases (publish deletes and
+# recreates the release/tag, so no force option); schedule/push skip a
+# version whose release exists, so daily runs only build new point releases.
 
 on:
   workflow_dispatch:
@@ -112,16 +106,14 @@ jobs:
           bash scripts/packages-for.sh "${{ matrix.series }}" "${{ matrix.arch }}" >packages.txt
           echo "packages=$(tr '\n' ' ' <packages.txt)" >>"$GITHUB_OUTPUT"
 
-      # OTA defaults are ZeroWrt-specific (Pages index URL + build
-      # metadata), so they ship as a local package built here and passed
-      # to ImageBuilder as a file, keeping gh-action-imagebuilder generic.
+      # OTA defaults are ZeroWrt-specific (Pages index + build metadata), so they
+      # ship as a local package, keeping gh-action-imagebuilder generic.
       - name: Build OTA defaults package
         if: steps.check.outputs.skip != 'true'
         id: ota
         run: |
           set -euo pipefail
-          # 25.12 defaults are an .apk built by make-ota-defaults.py in
-          # an Alpine container (no apk-tools on Ubuntu runners).
+          # 25.12 .apk is built in an Alpine container (no apk-tools on Ubuntu).
           package_path="$(python3 scripts/make-ota-defaults.py \
             "${{ matrix.series }}" "${{ steps.detect.outputs.version }}" \
             "${{ matrix.profile }}" "${{ matrix.label }}" ota-defaults)"
@@ -211,8 +203,7 @@ jobs:
           rm -f dist/ota-meta-*.json
           (cd dist && sha256sum zerowrt-* >sha256sums.txt)
           bash scripts/release-notes.sh "$version" dist/sha256sums.txt >release-notes.md
-          # A manual rebuild replaces the release in place; deleting first
-          # also covers a leftover tag with no release, which would
+          # Deleting first also covers a leftover tag with no release, which would
           # otherwise be reused and point at the old commit.
           gh release delete "v${version}" --cleanup-tag --yes || true
           gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/v${version}" >/dev/null 2>&1 || true

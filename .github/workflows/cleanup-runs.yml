@@ -14,8 +14,6 @@ on:
         default: '10'
         type: string
   schedule:
-    # Weekly, Sunday 11:00 Asia/Shanghai
-    - cron: '0 3 * * 0'
 
 permissions:
   actions: write
@@ -46,8 +44,7 @@ jobs:
           cutoff=$(date -u -d "-${RETAIN_DAYS} days" +%s)
           echo "保留最近 ${RETAIN_DAYS} 天，且每个工作流至少保留 ${KEEP_MINIMUM_RUNS} 条"
 
-          # Completed runs only, so in-progress/queued runs are never deleted;
-          # the API returns newest first, which the keep-minimum count relies on.
+          # Completed runs only, newest first: keep-minimum relies on that order.
           gh api --paginate \
             "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=100&status=completed" \
             --jq '.workflow_runs[] | [.id, .workflow_id, .created_at, .name, .conclusion] | @tsv' \

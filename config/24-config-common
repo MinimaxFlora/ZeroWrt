@@ -7,6 +7,11 @@ luci-app-homeproxy
 luci-app-nikki
 luci-app-mosdns
 luci-app-adguardhome
+luci-app-dockerman
+docker
+dockerd
+containerd
+runc
 
 # Network & Services
 luci-app-ddns
@@ -70,6 +75,7 @@ luci-i18n-ramfree-zh-cn
 luci-i18n-quickfile-zh-cn
 luci-i18n-diskman-zh-cn
 luci-i18n-adguardhome-zh-cn
+luci-i18n-dockerman-zh-cn
 luci-i18n-nlbwmon-zh-cn
 luci-i18n-netspeedtest-zh-cn
 luci-i18n-ddns-zh-cn

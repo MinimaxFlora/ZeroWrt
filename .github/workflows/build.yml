@@ -1,19 +1,10 @@
 name: Build ZeroWrt firmware
 
-# Manual dispatch always rebuilds and re-releases (publish deletes and
-# recreates the release/tag, so no force option); schedule/push skip a
-# version whose release exists, so daily runs only build new point releases.
+# Manual dispatch only; pushes trigger QC.
+# Dispatch always rebuilds and re-releases.
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 3 * * *" # daily 11:00 Asia/Shanghai
-  push:
-    branches: [master]
-    paths-ignore:
-      - "**.md"
-      - "assets/**"
-      - "docs/**"
 
 permissions:
   contents: write

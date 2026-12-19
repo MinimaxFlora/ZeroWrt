@@ -24,6 +24,9 @@ jobs:
   # Manual dispatch always deploys.
   check:
     name: Check build artifacts
+    # Forks have no Pages site and must not claim the OTA custom domain,
+    # so the whole deployment only runs in the upstream repository.
+    if: github.repository == 'MinimaxFlora/ZeroWrt'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
@@ -58,7 +61,7 @@ jobs:
   deploy:
     name: Deploy OTA index to Pages
     needs: check
-    if: needs.check.outputs.deploy == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    if: github.repository == 'MinimaxFlora/ZeroWrt' && needs.check.outputs.deploy == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     environment:

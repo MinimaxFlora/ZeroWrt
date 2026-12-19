@@ -15,11 +15,12 @@ structured like [gh-action-imagebuilder's docs](https://github.com/MinimaxFlora/
   version scheme.
 - `config/24-config-common` / `config/25-config-common` + `config/<24|25>-config-musl-<x86_64|rockchip>` is the single source of truth for the package set.
   Every entry must exist for its series and architecture in the official
-  feed or the two signed feeds, and the manifest assertion must stay green.
+  feed or the three signed feeds, and the manifest assertion must stay green.
 - Defaults are a public contract: LAN `10.0.0.1`, root password `password`
   (hash-only in the image), nginx + Argon, rootfs 1024 MB.
   Changing them needs a release note.
-- Third-party packages come from `openwrt_helloworld` + `openwrt_package`.
+- Third-party packages come from `openwrt_helloworld` + `openwrt_package` +
+  `openwrt_docker`.
   Fix package problems in those repositories, not by vendoring packages here.
 - Comments follow Clean Code, in English: explain *why*, not *what*.
 - User-visible behavior changes must update all five READMEs. All READMEs

@@ -13,7 +13,7 @@ cat <<EOF
 - 基于 OpenWrt **${version}** 官方 ImageBuilder 构建，含 x86-64（generic）与 rockchip-armv8（NanoPi R2S/R4S/R5S，R76S 仅 25.12）
 - 默认管理地址：\`10.0.0.1\`，用户名 \`root\`，密码 \`password\`
 - Web 服务：nginx + LuCI，主题：Argon
-- 第三方软件包来自签名源 opkg.tatalvpai.vip 与 package.tatalvpai.vip，公钥已预置
+- 第三方软件包来自签名源 opkg.tatalvpai.vip、package.tatalvpai.vip 与 docker.tatalvpai.vip，公钥已预置
 
 ### 📦 内置软件包
 
@@ -21,6 +21,7 @@ cat <<EOF
 | --- | --- |
 | 代理与 DNS | DAE Universe、HomeProxy、Nikki、MosDNS、AdGuard Home |
 | 网络与服务 | DDNS（Cloudflare/DNSPod，25.12 另含阿里云）、NATMap、Samba4、UPnP、Watchcat、WOL、FRPC、EQoS、Socat、AirConnect、OTA 在线更新、AP Modem、RTP2HTTPD、WebDAV、VLMCSd、WireGuard 协议 |
+| 容器 | Dockerman、Docker、dockerd、containerd、runc（docker 源版本） |
 | 系统与文件 | RamFree、QuickFile、DiskMan、NLBWMon、NetSpeedTest、Commands、ttyd、autocore、speedtest-cli、vmlinux-btf、zram-swap、ethtool、qrencode、usbmuxd |
 | 驱动 | F2FS、USB 网卡（RNDIS/iPhone tethering/CDC-Ether）、BBR（rockchip）/ BBRv3（x86-64）及 x86-64 网卡/显卡驱动（Intel、Realtek、Mellanox、VMware） |
 

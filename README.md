@@ -73,7 +73,7 @@ The full expected set lives in [`config/24-config-common`](config/24-config-comm
 
 ## 🔨 Build it yourself
 
-Fork the repository and run **Actions → Build ZeroWrt firmware → Run workflow**. A manual run always rebuilds and re-releases the current version: any existing release and tag for it are deleted and recreated automatically. To change the package set, edit `config/24-config-common` / `config/25-config-common` + `config/<24|25>-config-musl-<x86_64|rockchip>` — each package must exist in the official feed or the two signed feeds for the series and architecture whose config includes it.
+Fork the repository and run **Actions → Build ZeroWrt firmware → Run workflow**. A manual run always rebuilds and re-releases the current version: any existing release and tag for it are deleted and recreated automatically. To change the package set, edit `config/24-config-common` / `config/25-config-common` + `config/<24|25>-config-musl-<x86_64|rockchip>` — each package must exist in the official feed or the three signed feeds for the series and architecture whose config includes it.
 
 ## 🧩 How it works
 
@@ -99,7 +99,7 @@ Yes — edit `lan_ip` / `root_password` in `.github/workflows/build.yml` in your
 
 **Where do packages come from?**
 
-Official OpenWrt feed plus the two signed self-hosted feeds; their domains and signing key are baked into the firmware so the package manager (`opkg` on 24.10, `apk` on 25.12) keeps working after flashing.
+Official OpenWrt feed plus the three signed self-hosted feeds; their domains and signing key are baked into the firmware so the package manager (`opkg` on 24.10, `apk` on 25.12) keeps working after flashing.
 
 ## 🙏 Acknowledgements
 

@@ -130,7 +130,8 @@ import json, sys
 index = json.load(open(sys.argv[1], encoding="utf-8"))
 assert index["schema"] == 2
 devices = index["devices"]
-for key in ("x86_64+bios", "x86_64+efi", "x86_64", "friendlyarm_nanopi-r2s",
+assert "x86_64" not in devices
+for key in ("x86_64+bios", "x86_64+efi", "friendlyarm_nanopi-r2s",
             "friendlyarm_nanopi-r76s"):
     entry = devices[key]
     assert entry["build_date"] == 1700000000, key

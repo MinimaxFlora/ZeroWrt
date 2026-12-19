@@ -20,7 +20,7 @@ from pathlib import Path
 # label -> (index keys, image filename suffix, display label, variant)
 DEVICES = {
     "x86-64": [
-        (["x86_64+bios", "x86_64"], "x86-64-generic-squashfs-combined.img.gz", "x86-64 (BIOS)", "bios"),
+        (["x86_64+bios"], "x86-64-generic-squashfs-combined.img.gz", "x86-64 (BIOS)", "bios"),
         (["x86_64+efi"], "x86-64-generic-squashfs-combined-efi.img.gz", "x86-64 (UEFI)", "efi"),
     ],
     "rockchip-r2s": [(["friendlyarm_nanopi-r2s"], "rockchip-armv8-friendlyarm_nanopi-r2s-squashfs-sysupgrade.img.gz", "NanoPi R2S", "")],

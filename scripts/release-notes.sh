@@ -20,7 +20,7 @@ cat <<EOF
 | 类别 | 软件包 |
 | --- | --- |
 | 代理与 DNS | DAE Universe、HomeProxy、Nikki、MosDNS、AdGuard Home |
-| 网络与服务 | DDNS（Cloudflare/DNSPod，25.12 另含阿里云）、NATMap、Samba4、UPnP、Watchcat、WOL、FRPC、EQoS、Socat、AirConnect、OTA 在线更新、AP Modem、RTP2HTTPD、WebDAV、VLMCSd、WireGuard 协议 |
+| 网络与服务 | DDNS（Cloudflare/DNSPod，25.12 另含阿里云）、NATMap、Samba4、UPnP、Watchcat、WOL、FRPC、EQoS、SQM、ZeroTier、Socat、AirConnect、OTA 在线更新、AP Modem、RTP2HTTPD、WebDAV、VLMCSd、WireGuard 协议 |
 | 容器 | Dockerman、Docker、dockerd、containerd、runc（docker 源版本） |
 | 系统与文件 | RamFree、QuickFile、DiskMan、NLBWMon、NetSpeedTest、Commands、ttyd、autocore、speedtest-cli、vmlinux-btf、zram-swap、ethtool、qrencode、usbmuxd |
 | 驱动 | F2FS、USB 网卡（RNDIS/iPhone tethering/CDC-Ether）、BBR（rockchip）/ BBRv3（x86-64）及 x86-64 网卡/显卡驱动（Intel、Realtek、Mellanox、VMware） |

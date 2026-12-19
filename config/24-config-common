@@ -26,6 +26,10 @@ luci-app-watchcat
 luci-app-wol
 luci-app-frpc
 luci-app-eqos
+luci-app-sqm
+sqm-scripts
+luci-app-zerotier
+zerotier
 luci-app-socat
 luci-app-airconnect
 luci-app-ota
@@ -86,4 +90,6 @@ luci-i18n-watchcat-zh-cn
 luci-i18n-wol-zh-cn
 luci-i18n-frpc-zh-cn
 luci-i18n-eqos-zh-cn
+luci-i18n-sqm-zh-cn
+luci-i18n-zerotier-zh-cn
 luci-i18n-commands-zh-cn
